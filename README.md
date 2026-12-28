@@ -17,6 +17,7 @@ Danach bearbeiten Besitzer ihre Bar direkt im Rechner. Jede Änderung wird sofor
 - Postgres bei Neon, angesprochen mit `pg`; die Tabellen stehen in `migrations/`
 - Bilder und Barkarten-Uploads in Vercel Blob
 - Eigene Anmeldung: bcrypt-Passwörter, Sitzungen in der Datenbank, Passwort-Links per Resend
+- Feedback aus dem Rechner und von «Deine Bars» als E-Mail per Resend
 - Barkarten-Import mit Mistral
 - Vercel Wildcard-Domain und täglicher Cleanup-Job
 - PostHog (EU) für Statistik, Fehler und Traces
@@ -34,7 +35,7 @@ npm run db:migrate
 npm run dev
 ```
 
-Die Plattform läuft unter `http://localhost:3000`, lokale Bars unter `http://{slug}.localhost:3000`. Bilder und der Barkarten-Import brauchen zusätzlich Zugriff auf einen Blob-Store, der Import auch einen Mistral-Key. Ohne `RESEND_API_KEY` erscheinen Passwort-Links in der Konsole.
+Die Plattform läuft unter `http://localhost:3000`, lokale Bars unter `http://{slug}.localhost:3000`. Bilder und der Barkarten-Import brauchen zusätzlich Zugriff auf einen Blob-Store, der Import auch einen Mistral-Key. Ohne `RESEND_API_KEY` erscheinen Passwort-Links und Feedback in der Konsole.
 
 ## Prüfen
 
@@ -50,7 +51,7 @@ Die Tests führen die echten Migrationen in einem eingebetteten Postgres (PGlite
 
 1. **Neon:** Unter **Storage** eine Neon-Datenbank in der Region Frankfurt anlegen und mit dem Projekt verbinden. Das setzt `DATABASE_URL`. Eigene Datenbank-Branches für Preview-Deployments aktivieren, damit Previews nie die Produktionsdaten verändern.
 2. **Blob:** Unter **Storage** einen Blob-Store mit **öffentlichem** Zugriff anlegen und verbinden. Der Zugriffsmodus lässt sich später nicht ändern.
-3. **Resend:** Die Domain `barrechner.ch` hinzufügen, die angezeigten DNS-Einträge setzen und den API-Key als `RESEND_API_KEY` eintragen. Einen anderen Absender setzt `EMAIL_FROM`.
+3. **Resend:** Die Domain `barrechner.ch` hinzufügen, die angezeigten DNS-Einträge setzen und den API-Key als `RESEND_API_KEY` eintragen. Einen anderen Absender setzt `EMAIL_FROM`, einen anderen Empfänger für Feedback `FEEDBACK_EMAIL`.
 4. `CRON_SECRET` und `MISTRAL_API_KEY` setzen. Vercel sendet das Secret automatisch an den täglichen Cleanup-Endpunkt.
 5. **PostHog:** Unter **Settings > Project > Web analytics** «Enable cookieless tracking» einschalten, sonst verwirft PostHog alle Ereignisse aus dem Browser. Den Project Token (`phc_…`) als `NEXT_PUBLIC_POSTHOG_KEY` eintragen und neu deployen, weil er beim Build eingesetzt wird.
 6. `barrechner.ch`, `www.barrechner.ch` und `*.barrechner.ch` zum Projekt hinzufügen. Für das Wildcard-Zertifikat die von Vercel verlangten Nameserver verwenden.

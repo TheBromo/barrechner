@@ -2,6 +2,7 @@ import Link from "next/link";
 import { signOutAction } from "@/app/auth/actions";
 import { restoreBarAction } from "@/app/dashboard/actions";
 import BarRow from "@/components/BarRow";
+import FeedbackButton from "@/components/FeedbackButton";
 import LegalLinks from "@/components/LegalLinks";
 import { Icon } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
@@ -44,7 +45,7 @@ export default async function BarsPage() {
             <Link href="/dashboard/konto" className="danger-text">Konto löschen</Link>
           </div>
         </section>
-        <LegalLinks />
+        <LegalLinks><FeedbackButton /></LegalLinks>
       </main>
     </div>
   );

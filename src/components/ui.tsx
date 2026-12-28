@@ -13,6 +13,7 @@ const ICON_PATHS = {
   down: "M12 5v14M6 13l6 6 6-6",
   forward: "M9 5l7 7-7 7",
   image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01",
   minus: "M5 12h14",
   offline: "M3 3l18 18M8.5 15.5a5 5 0 0 1 5-1.2M5 12a10 10 0 0 1 4-2.3M13.5 9.2A10 10 0 0 1 19 12M12 19h.01",
   pencil: "M4 20l1-4L16 5l3 3L8 19z",

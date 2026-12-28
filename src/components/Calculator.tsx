@@ -48,6 +48,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
   const [staleOrder, setStaleOrder] = useState<OrderLine[]>([]);
   const [cleared, setCleared] = useState<{ order: OrderLine[]; byCard: boolean } | null>(null);
   const [billOpen, setBillOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const online = useSyncExternalStore(subscribeToConnection, () => navigator.onLine, () => true);
 
   // Restore an unfinished order after a reload or a locked phone. This has to run after hydration,
@@ -126,12 +127,14 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
 
   return (
     <div className="calculator-theme calculator" style={themeVariables(menu.theme.background, menu.theme.accent) as CSSProperties}>
-      <header className="calculator-header"><BarLogo config={menu} /><h1>{menu.displayName}</h1></header>
+      <header className="calculator-header">
+        <BarLogo config={menu} /><h1>{menu.displayName}</h1>
+        {!preview && <button type="button" className="icon-button theme-muted" aria-label="Info" onClick={() => setInfoOpen(true)}><Icon name="info" size={22} /></button>}
+      </header>
       {toolbar}
       {!online && <p role="status" className="calculator-notice"><Icon name="offline" size={22} />Kein Internet. Rechnen geht trotzdem.</p>}
 
-      {/* The link leads to the platform, because the address of a bar does not serve the privacy policy. */}
-      <MenuBoard categories={categories} footer={!preview && <p className="legal-links theme-muted mt-6"><a href={`${platformOrigin()}/datenschutz`} target="_blank" rel="noreferrer">Datenschutz</a></p>}>
+      <MenuBoard categories={categories}>
         {(category) => (
           <>
             <h2 className="category-title">{category.name}</h2>
@@ -181,6 +184,15 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
       </footer>
 
       {billOpen && <Bill order={order} total={total} onRemove={removeOne} onClose={() => setBillOpen(false)} onDone={completeOrder} />}
+      {infoOpen && (
+        <Sheet label="Info" onClose={() => setInfoOpen(false)}>
+          <h2 className="sheet-title">Info</h2>
+          <p>Dieser Rechner läuft mit Barrechner.</p>
+          {/* The link leads to the platform, because the address of a bar does not serve the privacy policy. */}
+          <a href={`${platformOrigin()}/datenschutz`} target="_blank" rel="noreferrer" className="link-button -ml-2 justify-self-start">Datenschutz</a>
+          <button type="button" className="primary-button" onClick={() => setInfoOpen(false)}>Schliessen</button>
+        </Sheet>
+      )}
       {staleOrder.length > 0 && (
         <Sheet label="Es gibt neue Preise" onClose={() => setStaleOrder([])}>
           <h2 className="sheet-title">Es gibt neue Preise</h2>

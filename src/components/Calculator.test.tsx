@@ -42,6 +42,8 @@ describe("calculator", () => {
 
   it("links to the privacy policy on the platform, because the bar's own address does not serve it", () => {
     render(<Calculator menu={starterConfig()} slug="bar" />);
+    expect(screen.queryByRole("link")).toBeNull();
+    click("Info");
     const link = screen.getByRole("link", { name: "Datenschutz" });
     expect(link.getAttribute("href")).toBe("https://barrechner.ch/datenschutz");
     expect(link.getAttribute("target")).toBe("_blank");

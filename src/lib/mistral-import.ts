@@ -8,7 +8,15 @@ const MAX_OCR_CONTEXT_CHARS = 160_000;
 type OcrPage = {
   index?: number;
   markdown?: string;
-  blocks?: Array<{ type?: string; content?: string; confidence_scores?: unknown }>;
+  blocks?: Array<{
+    type?: string;
+    content?: string;
+    confidence_scores?: unknown;
+    top_left_x?: number;
+    top_left_y?: number;
+    bottom_right_x?: number;
+    bottom_right_y?: number;
+  }>;
   confidence_scores?: unknown;
 };
 
@@ -111,6 +119,8 @@ function ocrContext(pages: OcrPage[]): string {
     const structure = (page.blocks ?? []).slice(0, 500).map((block) => ({
       type: block.type,
       content: block.content,
+      // Menus often print names and prices in separate columns; only the position tells which belong together.
+      box: [block.top_left_x, block.top_left_y, block.bottom_right_x, block.bottom_right_y],
       confidence: block.confidence_scores,
     }));
     return [
@@ -152,16 +162,26 @@ export async function importBarCard(downloadUrl: string, mimeType: ImportMimeTyp
         role: "system",
         content: [
           "Du extrahierst Barkarten in strukturiertes JSON.",
+          "Du erhältst den erkannten Text mit der Position jedes Blocks als box=[links, oben, rechts, unten] in Pixeln und bei Fotos zusätzlich das Bild.",
+          "Ordne Preise und Grössen den Getränken nach ihrer Lage auf der Karte zu: was auf derselben Höhe steht, gehört zusammen, auch wenn der Text es getrennt aufführt. Wenn ein Bild vorliegt, ist es massgebend.",
           "Bewahre ausdrücklich gedruckte Kategorien und deren Reihenfolge. Gruppiere nur ungeordnete oder unklare Positionen sinnvoll.",
           "Erfinde keine Getränke, Grössen oder Preise. Eine gedruckte Zahl ist in CHF.",
-          "Wenn eine Preis- oder Grössenzuordnung plausibel, aber nicht sicher ist, gib den besten Wert aus, setze uncertain=true und erkläre ihn kurz auf Deutsch.",
+          "Wenn eine Preis- oder Grössenzuordnung auch nach der Lage auf der Karte plausibel, aber nicht sicher ist, gib den besten Wert aus, setze uncertain=true und erkläre ihn kurz auf Deutsch.",
           "Wenn es keinen vertretbaren Preis gibt, verwende priceChf=null und uncertain=true.",
           "Wenn keine Grösse angegeben ist, verwende label='Standard'.",
           "Schlage pro Kategorie genau ein passendes einzelnes Emoji vor.",
+          "Nutze warnings nur für Probleme, die bei keiner Variante stehen. Hinweise liest der Barbetreiber: schreibe kurz, was zu prüfen ist, ohne Begriffe wie OCR.",
           "Nutze notes nur für echte Zusatzangaben aus der Karte. Gib gültiges JSON gemäss Schema zurück.",
         ].join(" "),
       },
-      { role: "user", content: ocrContext(pages) },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: ocrContext(pages) },
+          // Chat models only accept images; a PDF relies on the block positions.
+          ...(document.type === "image_url" ? [document] : []),
+        ],
+      },
     ],
   }, 200_000) as { choices?: Array<{ message?: { content?: string | Array<{ type?: string; text?: string }> } }> };
 

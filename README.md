@@ -61,6 +61,8 @@ Vercel führt vor jedem Build `npm run db:migrate` aus. Das wendet neue Dateien 
 
 ## Daten und Sicherheit
 
+Was mit Daten passiert, steht für Besucher unter `/datenschutz`, die Nutzungsregeln unter `/agb`. Beide Texte beschreiben das tatsächliche Verhalten: Neue Dienste, Cookies oder Aufbewahrungsfristen müssen dort nachgeführt werden.
+
 Der Browser spricht nie direkt mit der Datenbank. Jede Abfrage zu einer Bar prüft in `src/lib/bars.ts` den angemeldeten Besitzer. Das Limit von fünf aktiven Bars, Adresswechsel und Veröffentlichungen laufen in Transaktionen.
 
 Von Sitzungen und Passwort-Links speichert die Datenbank nur Hashes. Ein neues Passwort beendet alle Sitzungen des Kontos. Neue Konten funktionieren sofort, ihre E-Mail-Adresse wird nicht bestätigt.

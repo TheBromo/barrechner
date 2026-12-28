@@ -64,6 +64,8 @@ describe("setup flow", () => {
     await screen.findByRole("heading", { name: "Konto erstellen" });
     expect(screen.getByText("karte.jpg")).toBeTruthy();
     expect(mocks.prepare).not.toHaveBeenCalled();
+    // The chosen file would be lost if the texts replaced this page.
+    for (const name of ["AGB", "Datenschutz"]) expect(screen.getByRole("link", { name }).getAttribute("target")).toBe("_blank");
     fireEvent.change(screen.getByLabelText("E-Mail"), { target: { value: "a@b.ch" } });
     fireEvent.change(screen.getByLabelText("Passwort"), { target: { value: "geheim123" } });
     click("Weiter");

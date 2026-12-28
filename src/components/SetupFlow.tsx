@@ -12,6 +12,7 @@ import { themeVariables } from "@/lib/theme";
 import type { BarTheme, Category } from "@/lib/types";
 import { configuredRootDomain } from "@/lib/urls";
 import ColorPicker from "./ColorPicker";
+import LegalLinks from "./LegalLinks";
 import { FileButton, IMPORT_NOTE, ImportFailed, ImportProgress, ImportReview, StepHeader } from "./ImportParts";
 import { useAttempt } from "./useAttempt";
 import { useMenuImport, type ImportState } from "./useMenuImport";
@@ -202,6 +203,7 @@ export default function SetupFlow({ signedIn, landing = false }: Props) {
         <FileButton label={busy ? "Bitte warten…" : "Foto oder PDF wählen"} disabled={busy} onFile={choose} />
         <p className="muted text-center">{IMPORT_NOTE}</p>
         <button type="button" className="link-button no-underline" disabled={busy} onClick={() => choose(null)}>Ohne Karte starten</button>
+        {landing && <LegalLinks />}
       </div>
     </div>
   );
@@ -235,6 +237,7 @@ function AccountStep({ file, busy, error, authenticated, onBack, onSubmit }: Acc
       <div className="screen-actions">
         {error && <p role="alert" className="form-message error">{error}</p>}
         <button className="primary-button" disabled={busy}>{busy ? "Bitte warten…" : authenticated ? "Nochmals versuchen" : login ? "Anmelden" : "Weiter"}</button>
+        {!login && <p className="muted text-center">Mit «Weiter» akzeptierst du die <a href="/agb" target="_blank" rel="noreferrer" className="underline">AGB</a>. So gehen wir mit deinen Daten um: <a href="/datenschutz" target="_blank" rel="noreferrer" className="underline">Datenschutz</a>.</p>}
         {login && <a href="/passwort-vergessen" target="_blank" rel="noreferrer" className="link-button">Passwort vergessen?</a>}
         <button type="button" className="link-button" onClick={() => setMode(login ? "signup" : "login")}>{login ? "Neues Konto erstellen" : "Ich habe schon ein Konto"}</button>
       </div>

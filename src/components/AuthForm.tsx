@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import type { AuthState } from "@/app/auth/actions";
+import LegalLinks from "./LegalLinks";
 import { Icon } from "./ui";
 
 type Props = {
@@ -34,6 +35,7 @@ export default function AuthForm({ title, submitLabel, action, mode, resetToken 
         <button disabled={pending} className="primary-button">{pending ? "Bitte warten…" : submitLabel}</button>
         {mode === "login" && <Link href="/passwort-vergessen" className="link-button">Passwort vergessen?</Link>}
         {mode === "login" && <Link href="/" className="link-button">Neue Bar erstellen</Link>}
+        {mode === "login" && <LegalLinks />}
         {resetToken && <Link href="/passwort-vergessen" className="link-button">Neuen Link anfordern</Link>}
       </div>
     </form>

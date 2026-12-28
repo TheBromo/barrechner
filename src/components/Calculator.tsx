@@ -6,6 +6,7 @@ import type { Drink, Menu, Variant } from "@/lib/types";
 import { formatPrice, parsePrice } from "@/lib/format";
 import { DEFAULT_SIZE } from "@/lib/menu";
 import { themeVariables } from "@/lib/theme";
+import { platformOrigin } from "@/lib/urls";
 import { decodeStoredOrder, encodeStoredOrder, type OrderLine } from "@/lib/order-storage";
 import MenuBoard, { BarLogo } from "./MenuBoard";
 import { Icon, Sheet } from "./ui";
@@ -129,7 +130,8 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
       {toolbar}
       {!online && <p role="status" className="calculator-notice"><Icon name="offline" size={22} />Kein Internet. Rechnen geht trotzdem.</p>}
 
-      <MenuBoard categories={categories}>
+      {/* The link leads to the platform, because the address of a bar does not serve the privacy policy. */}
+      <MenuBoard categories={categories} footer={!preview && <p className="legal-links theme-muted mt-6"><a href={`${platformOrigin()}/datenschutz`} target="_blank" rel="noreferrer">Datenschutz</a></p>}>
         {(category) => (
           <>
             <h2 className="category-title">{category.name}</h2>

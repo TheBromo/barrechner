@@ -10,10 +10,6 @@ import { userMessage } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { logError } from "@/lib/log";
 import { platformOrigin } from "@/lib/urls";
-import {
-  EMAIL_VERIFICATION_REQUIRED_BY_KEY,
-  emailVerificationRequiredBy,
-} from "@/lib/email-verification";
 
 export type AuthState = { error?: string; success?: string } | null;
 
@@ -23,17 +19,6 @@ function credentials(formData: FormData) {
   if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Bitte eine gültige E-Mail-Adresse eingeben.");
   if (password.length < 8) throw new Error("Das Passwort muss mindestens 8 Zeichen lang sein.");
   return { email, password };
-}
-
-async function sendEmailVerification(email: string, origin: string) {
-  const supabase = await createSupabaseServerClient();
-  return supabase.auth.signInWithOtp({
-    email,
-    options: {
-      shouldCreateUser: false,
-      emailRedirectTo: `${origin}/auth/callback?next=/dashboard&verify_email=1`,
-    },
-  });
 }
 
 export async function signInAction(_state: AuthState, formData: FormData): Promise<AuthState> {
@@ -55,14 +40,12 @@ export async function signUpAction(_state: AuthState, formData: FormData): Promi
   try {
     await enforceRateLimit("signup", 5, 60 * 60);
     const { email, password } = credentials(formData);
-    const origin = platformOrigin();
     const admin = createSupabaseAdminClient();
-    const requiredBy = emailVerificationRequiredBy(new Date().toISOString()).toISOString();
     const { data: created, error: createError } = await admin.auth.admin.createUser({
       email,
       password,
+      // Accounts work right away; addresses are deliberately not confirmed.
       email_confirm: true,
-      app_metadata: { [EMAIL_VERIFICATION_REQUIRED_BY_KEY]: requiredBy },
     });
     if (createError || !created.user) {
       if (createError?.code === "email_exists" || createError?.code === "user_already_exists") {
@@ -75,32 +58,12 @@ export async function signUpAction(_state: AuthState, formData: FormData): Promi
     const supabase = await createSupabaseServerClient();
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
     if (signInError) throw signInError;
-
-    const { error: emailError } = await sendEmailVerification(email, origin);
-    if (emailError) logError("auth.verification_email", emailError);
   } catch (error) {
     unstable_rethrow(error);
     logError("auth.sign_up", error);
     return { error: userMessage(error, "Registrierung fehlgeschlagen.") };
   }
   redirect("/dashboard");
-}
-
-export async function resendEmailVerificationAction() {
-  let destination = "/email-bestaetigen?status=gesendet";
-  try {
-    await enforceRateLimit("email-verification", 4, 60 * 60);
-    const supabase = await createSupabaseServerClient();
-    const { data, error: userError } = await supabase.auth.getUser();
-    if (userError || !data.user?.email) redirect("/anmelden");
-    const { error } = await sendEmailVerification(data.user.email, platformOrigin());
-    if (error) throw error;
-  } catch (error) {
-    unstable_rethrow(error);
-    logError("auth.verification_resend", error);
-    destination = "/email-bestaetigen?status=fehler";
-  }
-  redirect(destination);
 }
 
 export async function requestPasswordResetAction(_state: AuthState, formData: FormData): Promise<AuthState> {
@@ -110,7 +73,7 @@ export async function requestPasswordResetAction(_state: AuthState, formData: Fo
     if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Bitte eine gültige E-Mail-Adresse eingeben.");
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${platformOrigin()}/auth/callback?next=/passwort-neu&verify_email=1`,
+      redirectTo: `${platformOrigin()}/auth/callback?next=/passwort-neu`,
     });
     if (error) throw error;
     return { success: "Falls ein Konto existiert, haben wir einen Link gesendet." };

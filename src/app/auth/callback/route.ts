@@ -1,8 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType, User } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { EMAIL_VERIFIED_AT_KEY } from "@/lib/email-verification";
 import { logError } from "@/lib/log";
 import { safeNextPath } from "@/lib/redirect";
 
@@ -29,19 +27,5 @@ export async function GET(request: NextRequest) {
   }
   if (!user) return NextResponse.redirect(new URL("/anmelden?fehler=link", request.url));
 
-  if (params.get("verify_email") === "1") {
-    const admin = createSupabaseAdminClient();
-    const { error: metadataError } = await admin.auth.admin.updateUserById(user.id, {
-      app_metadata: {
-        ...user.app_metadata,
-        [EMAIL_VERIFIED_AT_KEY]: new Date().toISOString(),
-      },
-    });
-    if (metadataError) {
-      logError("auth.callback.mark_verified", metadataError);
-      return NextResponse.redirect(new URL("/email-bestaetigen?status=fehler", request.url));
-    }
-    await supabase.auth.refreshSession();
-  }
   return NextResponse.redirect(new URL(next, request.url));
 }

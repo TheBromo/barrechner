@@ -250,10 +250,6 @@ otp_expiry = 3600
 subject = "Barrechner: Passwort zurücksetzen"
 content_path = "./supabase/templates/recovery.html"
 
-[auth.email.template.magic_link]
-subject = "Barrechner: E-Mail-Adresse bestätigen"
-content_path = "./supabase/templates/magic_link.html"
-
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

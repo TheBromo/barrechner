@@ -3,7 +3,6 @@ import { createClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { publicSupabaseEnv } from "@/lib/env";
-import { emailVerificationState } from "@/lib/email-verification";
 import { hasRecentEmailLinkLogin } from "@/lib/reauth";
 
 export const DELETE_ACCOUNT_CONFIRMATION = "LÖSCHEN";
@@ -18,7 +17,6 @@ export async function currentUser() {
 export async function requireUser() {
   const user = await currentUser();
   if (!user) redirect("/anmelden?next=/dashboard");
-  if (emailVerificationState(user).status === "required") redirect("/email-bestaetigen");
   return user;
 }
 

@@ -5,7 +5,7 @@ import { configuredRootDomain } from "@/lib/urls";
 
 // Paths a tenant host serves besides static assets, which the matcher already excludes.
 const TENANT_PATHS = new Set(["/", "/manifest.webmanifest"]);
-const SESSION_PATHS = ["/dashboard", "/auth", "/email-bestaetigen", "/passwort-neu"];
+const SESSION_PATHS = ["/dashboard", "/auth", "/passwort-neu"];
 
 export async function proxy(request: NextRequest) {
   const host = request.headers.get("host") ?? "";

@@ -191,7 +191,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
       {infoOpen && (
         <Sheet label="Info" onClose={() => setInfoOpen(false)}>
           <h2 className="sheet-title">Info</h2>
-          <p>Dieser Rechner läuft mit Barrechner.</p>
+          <p>Wir messen ohne Cookies, wie der Rechner genutzt wird. Getränke und Beträge erfassen wir nicht.</p>
           {/* The link leads to the platform, because the address of a bar does not serve the privacy policy. */}
           <a href={`${platformOrigin()}/datenschutz`} target="_blank" rel="noreferrer" className="link-button -ml-2 justify-self-start">Datenschutz</a>
           <button type="button" className="primary-button" onClick={() => setInfoOpen(false)}>Schliessen</button>

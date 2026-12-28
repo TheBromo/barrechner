@@ -50,7 +50,9 @@ self.addEventListener("fetch", (event) => {
       const cached = await caches.match("/");
       if (!cached) return network;
       const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), NAVIGATION_TIMEOUT_MS));
-      return Promise.race([network.catch(() => cached), timeout]);
+      // A server outage must not take the calculator away from a team that already has it.
+      const online = network.then((response) => (response.status >= 500 ? cached : response), () => cached);
+      return Promise.race([online, timeout]);
     })());
     return;
   }

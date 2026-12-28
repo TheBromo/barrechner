@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Calculator from "./Calculator";
 import { encodeStoredOrder } from "@/lib/order-storage";
 import { starterConfig } from "@/lib/seed";
+import { track } from "@/lib/analytics";
+
+vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 
 describe("calculator icons", () => {
   it("renders configured emoji and legacy fallbacks", () => {
@@ -47,6 +50,15 @@ describe("calculator", () => {
     const link = screen.getByRole("link", { name: "Datenschutz" });
     expect(link.getAttribute("href")).toBe("https://barrechner.ch/datenschutz");
     expect(link.getAttribute("target")).toBe("_blank");
+  });
+
+  it("keeps working if the browser cannot store it for offline use", async () => {
+    vi.stubGlobal("navigator", { onLine: true, serviceWorker: { register: () => Promise.reject(new TypeError("Failed to register a ServiceWorker")) } });
+    render(<Calculator menu={starterConfig()} slug="bar" />);
+    await vi.waitFor(() => expect(track).toHaveBeenCalledWith("offline_setup_failed", { reason: "TypeError" }));
+    click(/^Lager.*mehr$/);
+    expect(screen.getByRole("button", { name: /1 Getränk/ })).toBeTruthy();
+    vi.unstubAllGlobals();
   });
 
   it("adds up, works out the change and brings the last order back", () => {

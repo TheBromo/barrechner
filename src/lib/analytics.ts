@@ -12,6 +12,8 @@ type Events = {
   order_completed: { payment: "cash" | "card" };
   order_restored: undefined;
   new_prices_shown: undefined;
+  /** The calculator could not be stored on the device, so it does not open without internet. */
+  offline_setup_failed: { reason: string };
   // Admin area
   menu_chosen: { file_type: string };
   setup_without_menu: undefined;

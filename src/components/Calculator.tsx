@@ -81,7 +81,11 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
           .filter((url) => url.startsWith(location.origin));
         const tenantImages = [menu.logoUrl, ...menu.categories.map((category) => category.image)].filter(Boolean);
         registration.active?.postMessage({ type: "CACHE_PAGE", urls: ["/", ...loadedResources, ...tenantImages] });
-      })();
+      })().catch((error: unknown) => {
+        // The calculator works without the service worker, but not after a reload without internet.
+        // A failure is normal if the connection is gone, and worth knowing about if it is not.
+        if (navigator.onLine) track("offline_setup_failed", { reason: error instanceof Error ? error.name : "unknown" });
+      });
     }
   }, [menu.categories, menu.logoUrl, preview]);
   useEffect(() => {

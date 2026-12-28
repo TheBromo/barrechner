@@ -71,6 +71,12 @@ Nur die Produktion sendet Daten an PostHog. Die Eigenschaft `area` trennt `calcu
 
 Vor dem Senden entfernt `src/lib/telemetry.ts` Abfrageteile von Adressen (darin steht zum Beispiel das Token zum Zurücksetzen des Passworts), IDs und E-Mail-Adressen. `drink_sold` enthält jede Zeile einer abgeschlossenen Bestellung. Wird eine Bestellung zurückgeholt, folgen dieselben Zeilen mit negativer Anzahl, damit die Summen stimmen. Welche Daten erfasst werden, steht unter `/datenschutz`.
 
+## Verkäufe für Barbesitzer
+
+Unter `/dashboard/bars/{id}/verkauf` sehen Besitzer Umsatz, Getränke, Zahlungsart und Stunden pro Tag. Die Zahlen kommen aus der Tabelle `sales`, nicht aus PostHog, damit sie auch Verkäufe ohne Internet enthalten.
+
+`src/lib/sales-outbox.ts` legt jede abgeschlossene Bestellung im Browser ab und sendet sie an `/api/sales`, sobald eine Verbindung besteht. Der Rechner braucht kein Konto, deshalb nimmt der Server nur Getränke-IDs und Anzahl entgegen und liest Namen und Preise aus der veröffentlichten Version. Wer den Link kennt, könnte trotzdem erfundene Bestellungen senden. Eine Bestellung zählt pro ID einmal und nach «Zurückholen» nicht mehr.
+
 ## Daten und Sicherheit
 
 Was mit Daten passiert, steht für Besucher unter `/datenschutz`, die Nutzungsregeln unter `/agb`. Beide Texte beschreiben das tatsächliche Verhalten: Neue Dienste, Cookies oder Aufbewahrungsfristen müssen dort nachgeführt werden.
@@ -81,4 +87,4 @@ Von Sitzungen und Passwort-Links speichert die Datenbank nur Hashes. Ein neues P
 
 Bilder werden nur akzeptiert, wenn sie für dieselbe Bar hochgeladen wurden; nicht mehr verwendete Bilder entfernt der tägliche Cleanup nach einem Tag. Hochgeladene Barkarten werden direkt nach der Erkennung gelöscht. Besitzer können ihr Konto unter **Deine Bars** samt allen Bars und Bildern löschen.
 
-Laufende Bestellungen verlassen das Gerät nicht. Sie werden pro Bar und veröffentlichter Version im Browser gespeichert und bei einer Preislistenänderung sicher verworfen. Abgeschlossene Bestellungen gehen ohne Angaben zum Gast an die Statistik.
+Laufende Bestellungen verlassen das Gerät nicht. Sie werden pro Bar und veröffentlichter Version im Browser gespeichert und bei einer Preislistenänderung sicher verworfen. Abgeschlossene Bestellungen gehen ohne Angaben zu Personen an die Statistik und in die Tabelle `sales`. Diese Verkäufe werden mit der Bar gelöscht.

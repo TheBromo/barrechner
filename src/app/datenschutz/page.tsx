@@ -16,6 +16,7 @@ export default function PrivacyPage() {
         <h2>Das Wichtigste</h2>
         <ul>
           <li>Wer nur den Rechner einer Bar benutzt, braucht kein Konto. Die laufende Bestellung bleibt auf dem Gerät.</li>
+          <li>Abgeschlossene Bestellungen speichern wir ohne Angaben zu Personen, damit der Barbetreiber seine Verkäufe sieht.</li>
           <li>Von Barbetreibern speichern wir die E-Mail-Adresse, das verschlüsselte Passwort und die Angaben zur Bar.</li>
           <li>Wir messen ohne Cookies, wie Barrechner genutzt wird und wo Fehler auftreten. Dazu gehört auch, welche Getränke zu welchem Preis verkauft werden.</li>
           <li>Es gibt keine Werbung. Wir verkaufen keine Daten.</li>
@@ -33,7 +34,8 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>3. Wenn du den Rechner einer Bar benutzt</h2>
-        <p>Die laufende Bestellung wird nur im Browser deines Geräts gespeichert, damit sie nach einem Neuladen noch da ist. Der Rechner selbst wird dort ebenfalls abgelegt, damit er ohne Internet funktioniert. Schliesst du eine Bestellung ab, erfassen wir für die Statistik die Getränke, ihre Grösse, Anzahl und Preise, das Total und ob bar oder mit Karte bezahlt wurde (siehe Abschnitt 6). Wer bestellt hat, erfahren wir nicht. Du kannst beides löschen, indem du die Websitedaten im Browser löschst.</p>
+        <p>Die laufende Bestellung wird nur im Browser deines Geräts gespeichert, damit sie nach einem Neuladen noch da ist. Der Rechner selbst wird dort ebenfalls abgelegt, damit er ohne Internet funktioniert. Du kannst beides löschen, indem du die Websitedaten im Browser löschst.</p>
+        <p>Schliesst du eine Bestellung ab, speichern wir in unserer Datenbank die Getränke, ihre Grösse, Anzahl und Preise, den Zeitpunkt und ob bar oder mit Karte bezahlt wurde. Holst du sie zurück, vermerken wir das. Der Barbetreiber sieht daraus in seinem Konto, was wann verkauft wurde. Ohne Internet wartet die Bestellung im Browser deines Geräts, bis es wieder online ist. Wer bestellt oder bedient hat und auf welchem Gerät, speichern wir dabei nicht. Dieselben Angaben gehen auch in unsere Statistik (siehe Abschnitt 6).</p>
       </section>
       <section>
         <h2>4. Wenn du ein Konto hast</h2>
@@ -41,6 +43,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Konto:</strong> E-Mail-Adresse, Zeitpunkt der Registrierung und Passwort. Das Passwort speichern wir nur als Hash, wir können es nicht lesen.</li>
           <li><strong>Bar:</strong> Name, Webadresse, Getränke, Preise, Farben und Bilder, auch frühere veröffentlichte Versionen.</li>
+          <li><strong>Verkäufe:</strong> die abgeschlossenen Bestellungen aus dem Rechner deiner Bar (siehe Abschnitt 3). Nur du siehst sie in deinem Konto.</li>
           <li><strong>Passwort vergessen:</strong> Wir senden dir einen Link per E-Mail. Er ist eine Stunde gültig.</li>
         </ul>
         <p>Eine veröffentlichte Bar ist öffentlich. Alle mit dem Link sehen Name, Getränke, Preise und Bilder. Auch hochgeladene Bilder sind über ihre Adresse öffentlich abrufbar.</p>
@@ -60,7 +63,7 @@ export default function PrivacyPage() {
           <li><strong>Geschwindigkeit:</strong> wie lange unsere Server für eine Anfrage, eine Datenbankabfrage oder einen anderen Dienst brauchen.</li>
         </ul>
         <p>Dein Browser speichert dafür nichts, weder Cookies noch andere Kennungen. PostHog berechnet auf dem Server aus IP-Adresse, Browsertyp, Webadresse und einem täglich wechselnden Zufallswert einen Prüfwert, um Besuche zu zählen. Die IP-Adresse selbst wird nicht mit den Ereignissen gespeichert. Am nächsten Tag erkennen wir dich nicht wieder. Mit deinem Konto oder deiner E-Mail-Adresse verknüpfen wir die Statistik nicht. Aus den Verkäufen lässt sich aber der ungefähre Umsatz einer Bar ablesen. Wir geben diese Zahlen nicht an Dritte weiter, ausser an PostHog. Ausserdem zeichnen wir weder deinen Bildschirm noch auf, was du in Felder eintippst.</p>
-        <p>Du kannst die Statistik im Browser ausschalten: Sendet er das Signal «Global Privacy Control» oder «Do Not Track», erfasst er weder Nutzung, Verkäufe noch Fehler. Fehler und Geschwindigkeit auf unseren Servern erfassen wir weiterhin.</p>
+        <p>Du kannst die Statistik im Browser ausschalten: Sendet er das Signal «Global Privacy Control» oder «Do Not Track», sendet er weder Nutzung, Verkäufe noch Fehler an PostHog. Die Verkäufe für den Barbetreiber (siehe Abschnitt 3) speichern wir trotzdem, weil seine Zahlen sonst nicht stimmen. Auch Fehler und Geschwindigkeit auf unseren Servern erfassen wir weiterhin.</p>
       </section>
       <section>
         <h2>7. Cookies</h2>
@@ -70,7 +73,7 @@ export default function PrivacyPage() {
         <h2>8. Wer Daten für uns bearbeitet</h2>
         <ul>
           <li><strong>Vercel Inc., USA:</strong> Hosting und Speicher für Bilder und Karten. Die Server stehen in Frankfurt, Deutschland.</li>
-          <li><strong>Neon (Databricks, Inc.), USA:</strong> Datenbank mit Konten und Bars. Die Server stehen in Frankfurt, Deutschland.</li>
+          <li><strong>Neon (Databricks, Inc.), USA:</strong> Datenbank mit Konten, Bars und Verkäufen. Die Server stehen in Frankfurt, Deutschland.</li>
           <li><strong>Resend (Plus Five Five, Inc.), USA:</strong> Versand der E-Mail bei vergessenem Passwort. Bearbeitet wird sie in den USA.</li>
           <li><strong>Mistral AI, Frankreich:</strong> Lesen der Getränkekarten, standardmässig in der EU.</li>
           <li><strong>PostHog Inc., USA:</strong> Statistik mit Verkäufen, Fehlermeldungen und Messung der Geschwindigkeit. Die Server stehen in Frankfurt, Deutschland.</li>
@@ -81,13 +84,13 @@ export default function PrivacyPage() {
       <section>
         <h2>9. Wie lange wir Daten aufbewahren</h2>
         <ul>
-          <li>Konto und Bars bleiben gespeichert, bis du sie löschst.</li>
-          <li>Archivierte Bars löschen wir nach 30 Tagen samt Bildern.</li>
+          <li>Konto, Bars und Verkäufe bleiben gespeichert, bis du die Bar oder das Konto löschst.</li>
+          <li>Archivierte Bars löschen wir nach 30 Tagen samt Bildern und Verkäufen.</li>
           <li>Bilder, die keine Bar mehr verwendet, löschen wir beim täglichen Aufräumen, frühestens nach einem Tag.</li>
           <li>Änderst du die Adresse einer Bar, leitet die alte noch 30 Tage weiter.</li>
           <li>Statistik und Fehlermeldungen löscht PostHog nach einem Jahr.</li>
         </ul>
-        <p>Dein Konto löschst du unter «Deine Bars» mit «Konto löschen». Konto, Bars und Bilder werden dann sofort gelöscht. In Sicherungen und Protokollen unserer Anbieter können Daten noch für begrenzte Zeit vorhanden sein.</p>
+        <p>Dein Konto löschst du unter «Deine Bars» mit «Konto löschen». Konto, Bars, Verkäufe und Bilder werden dann sofort gelöscht. In Sicherungen und Protokollen unserer Anbieter können Daten noch für begrenzte Zeit vorhanden sein.</p>
       </section>
       <section>
         <h2>10. Deine Rechte</h2>

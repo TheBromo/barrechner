@@ -41,7 +41,7 @@ export function FileButton({ label, onFile, className = "primary-button", disabl
 }
 
 /** Tells the owner which files are accepted and what happens to them. */
-export const IMPORT_NOTE = "PDF oder Bild bis 10 MB. Mistral AI liest die Datei, danach wird sie gelöscht.";
+export const IMPORT_NOTE = "PDF oder Bild bis 10 MB. Mistral AI liest die Datei, danach löschen wir sie.";
 
 /** Header with a back button. Pass `step` (1 to 4) to show the progress of the setup. */
 export function StepHeader({ step, onBack }: { step?: number; onBack: () => void }) {

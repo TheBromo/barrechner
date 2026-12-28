@@ -32,6 +32,13 @@
   .link-button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .5rem; padding: 0 .5rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   .icon-button { display: grid; width: 44px; height: 44px; flex: none; place-items: center; border-radius: 14px; }
   .icon-button.outlined { border: 1px solid #87928d; }
+  .legal-links { display: flex; justify-content: center; gap: .5rem; font-size: .9375rem; }
+  .legal-links a { display: inline-flex; min-height: 44px; align-items: center; padding: 0 .5rem; text-decoration: underline; text-underline-offset: 4px; }
+  .legal-text { padding-bottom: 2.5rem; overflow-wrap: anywhere; }
+  .legal-text section { display: grid; gap: .6rem; }
+  .legal-text h2 { font-size: 1.125rem; font-weight: 700; }
+  .legal-text ul { display: grid; gap: .4rem; padding-left: 1.2rem; list-style: disc; }
+  .legal-text section a { text-decoration: underline; text-underline-offset: 4px; }
   .danger-text { color: #a12828; }
 
   .field-label { display: grid; gap: .4rem; font-size: .9375rem; font-weight: 700; }

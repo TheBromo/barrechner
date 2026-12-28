@@ -1,7 +1,5 @@
-import { randomUUID } from "crypto";
 import { isSingleEmoji } from "./types";
 
-export const BAR_IMPORT_BUCKET = "bar-imports";
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
 export const MAX_IMPORT_PAGES = 20;
 export const IMPORT_MIME_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"] as const;
@@ -39,6 +37,8 @@ export type ImportProposal = {
   warnings: ImportWarning[];
 };
 
+export type ProcessImportResult = { ok: true; proposal: ImportProposal } | { ok: false; error: string };
+
 type RawImportVariant = {
   label?: unknown;
   priceChf?: unknown;
@@ -72,7 +72,7 @@ function optionalString(value: unknown, maxLength: number): string {
 }
 
 function generatedId(prefix: string): string {
-  return `${prefix}-${randomUUID().slice(0, 12)}`;
+  return `${prefix}-${crypto.randomUUID().slice(0, 12)}`;
 }
 
 export function isImportMimeType(value: string): value is ImportMimeType {

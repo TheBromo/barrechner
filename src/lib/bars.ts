@@ -1,10 +1,16 @@
 import "server-only";
 import { query, transaction, type Query } from "@/lib/db";
+import { randomBytes } from "crypto";
+import { hasActiveDrink } from "@/lib/menu";
+import { emptyConfig } from "@/lib/seed";
+import { normalizeSlug } from "@/lib/slug";
 import type { BarConfig, BarSummary } from "@/lib/types";
 
 export const MAX_ACTIVE_BARS = 5;
 const REDIRECT_DAYS = 30;
 const ARCHIVE_DAYS = 30;
+/** Until the owner names a bar during setup, it has a random address with this shape. */
+const UNNAMED_SLUG = "^neu-[0-9a-f]{12}$";
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Serialises changes that count an owner's bars, so two requests cannot both take the last place. */
@@ -25,12 +31,13 @@ async function assertSlugFree(run: Query, slug: string, ownBarId: string | null 
   if (reserved.length) throw new Error("Diese Adresse ist vorübergehend reserviert.");
 }
 
+/** An abandoned setup without a name is left out: there is nothing in it, and the next setup reuses it. */
 export async function listBars(ownerId: string): Promise<BarSummary[]> {
   const rows = await query<{ id: string; slug: string; label: string; status: BarSummary["status"]; archived_at: Date | null; updated_at: Date; version: number | null }>(
     `select bars.id, slug, label, status, archived_at, updated_at, version
      from bars left join bar_revisions on bar_revisions.id = bars.current_revision_id
-     where owner_id = $1 order by bars.created_at`,
-    [ownerId],
+     where owner_id = $1 and slug !~ $2 order by bars.created_at`,
+    [ownerId, UNNAMED_SLUG],
   );
   return rows.map((row) => ({
     id: row.id,
@@ -45,14 +52,14 @@ export async function listBars(ownerId: string): Promise<BarSummary[]> {
 
 export async function findOwnedBar(ownerId: string, barId: string) {
   if (!UUID.test(barId)) return null;
-  const [row] = await query<{ slug: string; config: BarConfig; version: number | null }>(
-    `select slug, bar_drafts.config, version
+  const [row] = await query<{ slug: string; status: BarSummary["status"]; config: BarConfig; published: BarConfig | null }>(
+    `select slug, status, bar_drafts.config, bar_revisions.config as published
      from bars join bar_drafts on bar_drafts.bar_id = bars.id
      left join bar_revisions on bar_revisions.id = bars.current_revision_id
      where bars.id = $1 and owner_id = $2`,
     [barId, ownerId],
   );
-  return row ? { slug: row.slug, config: row.config, publishedVersion: row.version } : null;
+  return row ?? null;
 }
 
 export async function assertOwnsBar(ownerId: string, barId: string) {
@@ -99,15 +106,45 @@ export async function isSlugAvailable(slug: string): Promise<boolean> {
   return rows.length === 0;
 }
 
+/** A free address close to a taken one, or null when none of the usual variations is free. */
+export async function suggestSlug(taken: string): Promise<string | null> {
+  const base = normalizeSlug(taken).slice(0, 27).replace(/-+$/, "");
+  for (const suffix of ["bar", "fest", String(new Date().getFullYear()), "2", "3"]) {
+    const slug = `${base}-${suffix}`;
+    if (await isSlugAvailable(slug)) return slug;
+  }
+  return null;
+}
+
+/**
+ * Creates the bar a menu is imported into, before the owner has named it. Reuses an unnamed one, so
+ * abandoned attempts do not use up the owner's places.
+ */
+export function startBar(ownerId: string): Promise<string> {
+  return transaction(async (run) => {
+    await lockOwner(run, ownerId);
+    const [unnamed] = await run<{ id: string }>(
+      "select id from bars where owner_id = $1 and status = 'active' and current_revision_id is null and slug ~ $2 limit 1",
+      [ownerId, UNNAMED_SLUG],
+    );
+    if (unnamed) return unnamed.id;
+    return insertBar(run, ownerId, `neu-${randomBytes(6).toString("hex")}`, emptyConfig("Neue Bar"));
+  });
+}
+
 export function createBar(ownerId: string, slug: string, config: BarConfig): Promise<string> {
   return transaction(async (run) => {
     await lockOwner(run, ownerId);
-    if (await activeBars(run, ownerId) >= MAX_ACTIVE_BARS) throw new Error("Maximal fünf aktive Bars sind erlaubt.");
-    await assertSlugFree(run, slug);
-    const [{ id }] = await run<{ id: string }>("insert into bars(owner_id, slug, label) values($1, $2, $3) returning id", [ownerId, slug, config.displayName]);
-    await run("insert into bar_drafts(bar_id, config) values($1, $2)", [id, JSON.stringify(config)]);
-    return id;
+    return insertBar(run, ownerId, slug, config);
   });
+}
+
+async function insertBar(run: Query, ownerId: string, slug: string, config: BarConfig): Promise<string> {
+  if (await activeBars(run, ownerId) >= MAX_ACTIVE_BARS) throw new Error("Maximal fünf aktive Bars sind erlaubt.");
+  await assertSlugFree(run, slug);
+  const [{ id }] = await run<{ id: string }>("insert into bars(owner_id, slug, label) values($1, $2, $3) returning id", [ownerId, slug, config.displayName]);
+  await run("insert into bar_drafts(bar_id, config) values($1, $2)", [id, JSON.stringify(config)]);
+  return id;
 }
 
 async function writeDraft(run: Query, barId: string, config: BarConfig) {
@@ -140,6 +177,7 @@ export async function publishBar(ownerId: string, barId: string): Promise<number
       [barId],
     );
     if (!bar) throw new Error("Archivierte Bars können nicht veröffentlicht werden.");
+    if (!hasActiveDrink(bar.config)) throw new Error("Trage zuerst ein Getränk ein.");
     const [{ version }] = await run<{ version: number }>("select coalesce(max(version), 0) + 1 as version from bar_revisions where bar_id = $1", [barId]);
     const config: BarConfig = { ...bar.config, revision: version, updatedAt: new Date().toISOString() };
     const [{ id }] = await run<{ id: string }>("insert into bar_revisions(bar_id, version, config) values($1, $2, $3) returning id", [barId, version, JSON.stringify(config)]);
@@ -161,21 +199,39 @@ export async function discardDraft(ownerId: string, barId: string) {
   });
 }
 
-export async function renameBar(ownerId: string, barId: string, slug: string) {
-  await assertOwnsBar(ownerId, barId);
-  await transaction(async (run) => {
-    const [bar] = await run<{ slug: string }>("select slug from bars where id = $1 and status = 'active' for update", [barId]);
-    if (!bar) throw new Error("Archivierte Bars können nicht umbenannt werden.");
-    if (bar.slug === slug) return;
-    // A bar may move back to one of its own previous addresses.
-    await assertSlugFree(run, slug, barId);
-    await run("delete from slug_redirects where old_slug = $1", [slug]);
+async function moveBar(run: Query, barId: string, slug: string) {
+  const [bar] = await run<{ slug: string; published: boolean }>(
+    "select slug, current_revision_id is not null as published from bars where id = $1 and status = 'active' for update",
+    [barId],
+  );
+  if (!bar) throw new Error("Archivierte Bars können nicht umbenannt werden.");
+  if (bar.slug === slug) return;
+  // A bar may move back to one of its own previous addresses.
+  await assertSlugFree(run, slug, barId);
+  await run("delete from slug_redirects where old_slug = $1", [slug]);
+  // Nobody can know the address of a bar that was never live, so it is free again at once.
+  if (bar.published) {
     await run(
       `insert into slug_redirects(old_slug, bar_id, expires_at) values($1, $2, now() + make_interval(days => $3))
        on conflict (old_slug) do update set bar_id = excluded.bar_id, expires_at = excluded.expires_at`,
       [bar.slug, barId, REDIRECT_DAYS],
     );
-    await run("update bars set slug = $2, updated_at = now() where id = $1", [barId, slug]);
+  }
+  await run("update bars set slug = $2, updated_at = now() where id = $1", [barId, slug]);
+}
+
+export async function renameBar(ownerId: string, barId: string, slug: string) {
+  await assertOwnsBar(ownerId, barId);
+  await transaction((run) => moveBar(run, barId, slug));
+}
+
+/** Sets the visible name and the address together, during setup. */
+export async function nameBar(ownerId: string, barId: string, name: string, slug: string) {
+  await assertOwnsBar(ownerId, barId);
+  await transaction(async (run) => {
+    await moveBar(run, barId, slug);
+    const [{ config }] = await run<{ config: BarConfig }>("select config from bar_drafts where bar_id = $1", [barId]);
+    await writeDraft(run, barId, { ...config, displayName: name });
   });
 }
 
@@ -188,6 +244,8 @@ export async function restoreBar(ownerId: string, barId: string) {
   await assertOwnsBar(ownerId, barId);
   await transaction(async (run) => {
     await lockOwner(run, ownerId);
+    // The owner cannot see an abandoned setup, so it must not block the place.
+    await run("delete from bars where owner_id = $1 and current_revision_id is null and slug ~ $2", [ownerId, UNNAMED_SLUG]);
     if (await activeBars(run, ownerId) >= MAX_ACTIVE_BARS) throw new Error("Für die Wiederherstellung muss ein Platz frei sein.");
     await run("update bars set status = 'active', archived_at = null, updated_at = now() where id = $1 and status = 'archived'", [barId]);
   });

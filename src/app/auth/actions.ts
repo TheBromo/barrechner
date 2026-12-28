@@ -36,17 +36,24 @@ export async function signInAction(_state: AuthState, formData: FormData): Promi
   redirect("/dashboard");
 }
 
-export async function signUpAction(_state: AuthState, formData: FormData): Promise<AuthState> {
+/** Signs in or up without leaving the page, because the chosen menu file only exists there. */
+export async function enterAction(mode: "signup" | "login", emailInput: string, passwordInput: string): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    await enforceRateLimit("signup", 5, 60 * 60);
-    const user = await createUser(validateEmail(formData.get("email")), validatePassword(formData.get("password")));
-    await startSession(user.id);
+    if (mode === "login") {
+      await enforceRateLimit("login", 8, 15 * 60);
+      const user = await authenticate(validateEmail(emailInput), passwordInput);
+      if (!user) return { ok: false, error: "E-Mail-Adresse oder Passwort ist falsch." };
+      await startSession(user.id);
+    } else {
+      await enforceRateLimit("signup", 5, 60 * 60);
+      await startSession((await createUser(validateEmail(emailInput), validatePassword(passwordInput))).id);
+    }
+    return { ok: true };
   } catch (error) {
     unstable_rethrow(error);
-    logError("auth.sign_up", error);
-    return { error: userMessage(error, "Registrierung fehlgeschlagen.") };
+    logError(mode === "login" ? "auth.sign_in" : "auth.sign_up", error);
+    return { ok: false, error: userMessage(error, mode === "login" ? "Anmeldung fehlgeschlagen." : "Registrierung fehlgeschlagen.") };
   }
-  redirect("/dashboard");
 }
 
 export async function requestPasswordResetAction(_state: AuthState, formData: FormData): Promise<AuthState> {

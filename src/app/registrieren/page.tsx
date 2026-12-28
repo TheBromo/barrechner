@@ -1,6 +1,6 @@
-import AuthForm from "@/components/AuthForm";
-import { signUpAction } from "@/app/auth/actions";
+import { redirect } from "next/navigation";
 
+/** Accounts are created on the start page, after choosing the menu. Kept for old links. */
 export default function RegisterPage() {
-  return <AuthForm mode="signup" title="Deine erste Bar" subtitle="Kostenlos registrieren und sofort loslegen." submitLabel="Konto erstellen" action={signUpAction} />;
+  redirect("/");
 }

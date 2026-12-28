@@ -2,28 +2,22 @@
 
 import sharp from "sharp";
 import { revalidatePath } from "next/cache";
-import { redirect, unstable_rethrow } from "next/navigation";
+import { unstable_rethrow } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { archiveBar, assertOwnsBar, createBar, discardDraft, publishBar, renameBar, restoreBar, saveDraft } from "@/lib/bars";
+import { archiveBar, assertOwnsBar, discardDraft, nameBar, publishBar, renameBar, restoreBar, saveDraft, startBar } from "@/lib/bars";
 import { userMessage } from "@/lib/errors";
 import { MAX_ASSET_BYTES, configImageUrls } from "@/lib/assets";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { logError } from "@/lib/log";
-import { starterConfig } from "@/lib/seed";
-import { normalizeSlug, validateSlug } from "@/lib/slug";
-import { claimImport, deleteFiles, prepareImport, readFile, storeBarImage } from "@/lib/storage";
+import { validateSlug } from "@/lib/slug";
+import { claimImport, deleteFiles, prepareImport, storeBarImage } from "@/lib/storage";
 import { sanitizeBarConfig } from "@/lib/types";
-import { MAX_IMPORT_BYTES, detectImportMime, isImportMimeType, type ImportProposal } from "@/lib/bar-import";
-import { importBarCard } from "@/lib/mistral-import";
+import { MAX_IMPORT_BYTES, isImportMimeType } from "@/lib/bar-import";
 
-export type ActionState = { error?: string; success?: string } | null;
 export type SaveResult = { ok: true } | { ok: false; error: string };
 export type UploadResult = { url: string } | { error: string };
 export type PrepareImportResult =
   | { ok: true; importId: string; uploadUrl: string }
-  | { ok: false; error: string };
-export type ProcessImportResult =
-  | { ok: true; proposal: ImportProposal }
   | { ok: false; error: string };
 
 const errorMessage = (error: unknown) => userMessage(error);
@@ -50,30 +44,6 @@ export async function prepareBarImportAction(
   }
 }
 
-export async function processBarImportAction(barId: string, importId: string): Promise<ProcessImportResult> {
-  let claimedPath = "";
-  try {
-    const user = await requireUser();
-    await enforceRateLimit("bar-import", 10, 60 * 60);
-    await assertOwnsBar(user.id, barId);
-    const upload = await claimImport(barId, importId);
-    if (!upload) throw new Error("Dieser Import wurde bereits verarbeitet oder ist abgelaufen.");
-    claimedPath = upload.pathname;
-
-    const { url, bytes } = await readFile(claimedPath);
-    if (bytes.length !== upload.byte_size) throw new Error("Die Dateigrösse stimmt nicht mit dem vorbereiteten Upload überein.");
-    const mimeType = detectImportMime(bytes);
-    if (!mimeType || mimeType !== upload.mime_type) throw new Error("Dateityp und Dateiinhalt stimmen nicht überein.");
-    return { ok: true, proposal: await importBarCard(url, mimeType) };
-  } catch (error) {
-    unstable_rethrow(error);
-    logError("bar.import.process", error, { barId, importId });
-    return { ok: false, error: errorMessage(error) };
-  } finally {
-    if (claimedPath) await deleteFiles([claimedPath]).catch((error) => logError("bar.import.cleanup", error, { barId, importId }));
-  }
-}
-
 export async function cancelBarImportAction(barId: string, importId: string): Promise<void> {
   try {
     const user = await requireUser();
@@ -95,27 +65,32 @@ async function changeStatus(event: string, change: (ownerId: string, barId: stri
     logError(event, error, { barId });
     throw new Error(errorMessage(error));
   }
-  revalidatePath("/dashboard");
+  revalidatePath("/dashboard", "layout");
 }
 
-export async function createBarAction(_state: ActionState, formData: FormData): Promise<ActionState> {
-  let barId = "";
+export async function startBarAction(): Promise<{ ok: true; barId: string } | { ok: false; error: string }> {
   try {
-    await enforceRateLimit("create-bar", 8, 60 * 60);
-    const user = await requireUser();
-    const label = String(formData.get("name") ?? "").trim().slice(0, 80);
-    if (!label) throw new Error("Bitte gib deiner Bar einen Namen.");
-    const slug = validateSlug(String(formData.get("slug") ?? ""));
-    const background = String(formData.get("background") ?? "#101a17");
-    const accent = String(formData.get("accent") ?? "#f3ba45");
-    const config = sanitizeBarConfig({ ...starterConfig(label), displayName: label, theme: { background, accent } });
-    barId = await createBar(user.id, slug, config);
+    await enforceRateLimit("create-bar", 12, 60 * 60);
+    return { ok: true, barId: await startBar((await requireUser()).id) };
   } catch (error) {
     unstable_rethrow(error);
-    logError("bar.create", error);
-    return { error: errorMessage(error) };
+    logError("bar.start", error);
+    return { ok: false, error: errorMessage(error) };
   }
-  redirect(`/dashboard/bars/${barId}`);
+}
+
+export async function nameBarAction(barId: string, nameInput: string, slugInput: string): Promise<SaveResult> {
+  try {
+    await enforceRateLimit("rename-bar", 20, 60 * 60);
+    const name = nameInput.trim().slice(0, 80);
+    if (!name) throw new Error("Bitte gib deiner Bar einen Namen.");
+    await nameBar((await requireUser()).id, barId, name, validateSlug(slugInput));
+    return { ok: true };
+  } catch (error) {
+    unstable_rethrow(error);
+    logError("bar.name", error, { barId });
+    return { ok: false, error: errorMessage(error) };
+  }
 }
 
 export async function saveDraftAction(barId: string, configJson: string): Promise<SaveResult> {
@@ -123,7 +98,8 @@ export async function saveDraftAction(barId: string, configJson: string): Promis
     const user = await requireUser();
     const config = sanitizeBarConfig(JSON.parse(configJson));
     await saveDraft(user.id, barId, config, configImageUrls(config));
-    revalidatePath(`/dashboard/bars/${barId}`);
+    // Otherwise going back in the browser could reopen the editor with an older draft and save over this one.
+    revalidatePath("/dashboard", "layout");
     return { ok: true };
   } catch (error) {
     unstable_rethrow(error);
@@ -136,7 +112,7 @@ export async function publishBarAction(barId: string): Promise<SaveResult> {
   try {
     await enforceRateLimit("publish-bar", 20, 60 * 60);
     await publishBar((await requireUser()).id, barId);
-    revalidatePath(`/dashboard/bars/${barId}`);
+    revalidatePath("/dashboard", "layout");
     return { ok: true };
   } catch (error) {
     unstable_rethrow(error);
@@ -148,7 +124,7 @@ export async function publishBarAction(barId: string): Promise<SaveResult> {
 export async function discardDraftAction(barId: string): Promise<SaveResult> {
   try {
     await discardDraft((await requireUser()).id, barId);
-    revalidatePath(`/dashboard/bars/${barId}`);
+    revalidatePath("/dashboard", "layout");
     return { ok: true };
   } catch (error) {
     unstable_rethrow(error);
@@ -159,10 +135,9 @@ export async function discardDraftAction(barId: string): Promise<SaveResult> {
 
 export async function renameBarAction(barId: string, slugInput: string): Promise<SaveResult> {
   try {
-    await enforceRateLimit("rename-bar", 10, 60 * 60);
+    await enforceRateLimit("rename-bar", 20, 60 * 60);
     await renameBar((await requireUser()).id, barId, validateSlug(slugInput));
-    revalidatePath(`/dashboard/bars/${barId}`);
-    revalidatePath("/dashboard");
+    revalidatePath("/dashboard", "layout");
     return { ok: true };
   } catch (error) {
     unstable_rethrow(error);
@@ -206,8 +181,4 @@ export async function uploadAssetAction(barId: string, kind: "logo" | "category"
     logError("asset.upload", error, { barId, kind });
     return { error: errorMessage(error) };
   }
-}
-
-export async function normalizedSlugAction(input: string) {
-  return normalizeSlug(input);
 }

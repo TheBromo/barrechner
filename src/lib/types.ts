@@ -186,5 +186,3 @@ export function sanitizeBarConfig(input: unknown): BarConfig {
     categories,
   };
 }
-
-export const sanitizeMenu = sanitizeBarConfig;

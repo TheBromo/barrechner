@@ -1,0 +1,97 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { emptyConfig, starterConfig } from "@/lib/seed";
+import type { BarConfig } from "@/lib/types";
+
+const mocks = vi.hoisted(() => ({ save: vi.fn(), publish: vi.fn(), discard: vi.fn(), router: { push: vi.fn(), refresh: vi.fn() } }));
+vi.mock("@/app/dashboard/actions", () => ({ saveDraftAction: mocks.save, publishBarAction: mocks.publish, discardDraftAction: mocks.discard, renameBarAction: vi.fn(), uploadAssetAction: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => mocks.router }));
+
+import BarEditor from "./BarEditor";
+
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const saved = (): BarConfig => JSON.parse(mocks.save.mock.calls.at(-1)![1]);
+const open = (initial: BarConfig, published: BarConfig | null) => render(<BarEditor barId="bar-1" slug="bar" initial={initial} published={published} />);
+
+describe("bar editor", () => {
+  beforeEach(() => {
+    [mocks.save, mocks.publish, mocks.discard].forEach((mock) => mock.mockReset().mockResolvedValue({ ok: true }));
+    mocks.router.push.mockReset();
+  });
+  afterEach(cleanup);
+
+  it("changes a price in the calculator, saves it and publishes it", async () => {
+    const config = starterConfig("Bar");
+    open(config, config);
+    expect(screen.getByRole("link", { name: "Teilen" })).toBeTruthy();
+    click("Lager ändern");
+    type("Preis in Franken", "abc");
+    expect((screen.getByRole("button", { name: "Preis eintippen" }) as HTMLButtonElement).disabled).toBe(true);
+    type("Preis in Franken", "5,50");
+    click("Speichern");
+    await waitFor(() => expect(saved().categories[0].drinks[0].variants[0].price).toBe(550));
+    fireEvent.click(await screen.findByRole("button", { name: "Änderungen veröffentlichen" }));
+    await waitFor(() => expect(mocks.publish).toHaveBeenCalledWith("bar-1"));
+  });
+
+  it("adds drinks one after the other and moves them", async () => {
+    open(emptyConfig("Bar"), null);
+    click("Getränk zu Bier hinzufügen");
+    type("Name", "Lager"); type("Preis in Franken", "5");
+    click("Speichern und nächstes eintragen");
+    type("Name", "IPA"); type("Preis in Franken", "8");
+    click("Speichern");
+    await waitFor(() => expect(saved().categories[0].drinks.map((drink) => drink.name)).toEqual(["Lager", "IPA"]));
+    expect(saved().categories[0].drinks[0].variants[0].label).toBe("Standard");
+    click("IPA ändern");
+    click("Nach oben");
+    click("Speichern");
+    await waitFor(() => expect(saved().categories[0].drinks.map((drink) => drink.name)).toEqual(["IPA", "Lager"]));
+    expect(screen.getByRole("button", { name: "Bar veröffentlichen" })).toBeTruthy();
+  });
+
+  it("keeps a change that could not be saved and tries again", async () => {
+    const config = starterConfig("Bar");
+    open(config, config);
+    mocks.save.mockRejectedValueOnce(new Error("offline"));
+    click("Lager ändern");
+    type("Name", "Helles");
+    click("Speichern");
+    expect((await screen.findByRole("alert")).textContent).toContain("Keine Verbindung");
+    click("Nochmals speichern");
+    await screen.findByRole("button", { name: "Änderungen veröffentlichen" });
+    expect(saved().categories[0].drinks[0].name).toBe("Helles");
+  });
+
+  it("discards changes back to the live version", async () => {
+    const published = starterConfig("Live");
+    const draft = starterConfig("Entwurf");
+    open(draft, published);
+    click("Verwerfen");
+    fireEvent.click(screen.getAllByRole("button", { name: "Verwerfen" }).at(-1)!);
+    await screen.findByText("Live", { selector: ".truncate" });
+    expect(mocks.discard).toHaveBeenCalledWith("bar-1");
+    expect(screen.getByRole("link", { name: "Teilen" })).toBeTruthy();
+  });
+
+  it("deletes a drink after asking, or only hides it", async () => {
+    const config = starterConfig("Bar");
+    open(config, config);
+    click("Lager ändern"); click("Getränk löschen"); click("Nur ausblenden");
+    await waitFor(() => expect(saved().categories[0].drinks[0].active).toBe(false));
+    click("Lager ändern"); click("Getränk löschen"); click("Löschen");
+    await waitFor(() => expect(saved().categories[0].drinks.map((drink) => drink.name)).toEqual(["Panaché"]));
+  });
+
+  it("tries the draft in the real calculator", () => {
+    open(starterConfig("Bar"), null);
+    click("Testen");
+    click("Lager 3 dl mehr");
+    expect(screen.getByRole("button", { name: /1 Getränk/ }).textContent).toContain("CHF 5.00");
+    click("Bearbeiten");
+    expect(screen.getByRole("button", { name: "Lager ändern" })).toBeTruthy();
+  });
+});

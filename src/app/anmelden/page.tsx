@@ -7,5 +7,5 @@ export const dynamic = "force-dynamic";
 
 export default async function LoginPage() {
   if (await currentUser()) redirect("/dashboard");
-  return <AuthForm mode="login" title="Willkommen zurück" subtitle="Melde dich an und bring deine Bar in wenigen Minuten auf den aktuellen Stand." submitLabel="Anmelden" action={signInAction} />;
+  return <AuthForm mode="login" title="Anmelden" submitLabel="Anmelden" action={signInAction} />;
 }

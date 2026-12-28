@@ -10,5 +10,5 @@ export default async function NewPasswordPage({ searchParams }: { searchParams: 
   const { token } = await searchParams;
   const resetToken = typeof token === "string" && token ? token : undefined;
   if (!resetToken && !await currentUser()) redirect("/passwort-vergessen");
-  return <AuthForm mode="new-password" title="Neues Passwort" subtitle="Wähle ein neues Passwort für dein Barrechner-Konto." submitLabel="Passwort speichern" action={updatePasswordAction} resetToken={resetToken} />;
+  return <AuthForm mode="new-password" title="Neues Passwort" submitLabel="Passwort speichern" action={updatePasswordAction} resetToken={resetToken} />;
 }

@@ -93,7 +93,7 @@ export default function Calculator({ menu, slug, preview = false }: { menu: Menu
   return (
     <div className="calculator-theme flex h-dvh flex-col" style={themeVariables(menu.theme.background, menu.theme.accent) as CSSProperties}>
       <header className="flex items-center gap-3 px-4 pt-3 pb-2">
-        {/* Uploaded tenant assets can live on the configured Supabase storage host. */}
+        {/* Uploaded tenant assets can live on the Vercel Blob host. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {menu.logoUrl ? <img src={menu.logoUrl} alt="" className="h-9 w-9 rounded-lg object-cover" /> : <span className="calculator-logo">{menu.logoEmoji || menu.displayName.slice(0, 1).toUpperCase()}</span>}
         <div className="flex-1">

@@ -1,7 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-
-vi.mock("@/lib/supabase/proxy", () => ({ refreshAuthSession: vi.fn(async (_request: unknown, response: Response) => response) }));
 
 import { proxy } from "./proxy";
 

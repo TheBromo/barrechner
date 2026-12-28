@@ -1,33 +1,33 @@
 "use server";
 
+import { after } from "next/server";
 import { redirect, unstable_rethrow } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { DELETE_ACCOUNT_CONFIRMATION, currentUser, sessionFromRecentEmailLink, verifyPassword } from "@/lib/auth";
-import { BAR_ASSETS_BUCKET } from "@/lib/assets";
-import { BAR_IMPORT_BUCKET } from "@/lib/bar-import";
+import {
+  authenticate,
+  consumePasswordReset,
+  createPasswordReset,
+  createUser,
+  deleteUser,
+  setPassword,
+  validateEmail,
+  validatePassword,
+} from "@/lib/accounts";
+import { DELETE_ACCOUNT_CONFIRMATION, currentUser, endSession, startSession } from "@/lib/auth";
+import { deleteFiles, ownerFiles } from "@/lib/storage";
+import { assertEmailConfigured, sendPasswordResetEmail } from "@/lib/email";
 import { userMessage } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { logError } from "@/lib/log";
-import { platformOrigin } from "@/lib/urls";
+import { emailLinkOrigin } from "@/lib/urls";
 
 export type AuthState = { error?: string; success?: string } | null;
-
-function credentials(formData: FormData) {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const password = String(formData.get("password") ?? "");
-  if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Bitte eine gültige E-Mail-Adresse eingeben.");
-  if (password.length < 8) throw new Error("Das Passwort muss mindestens 8 Zeichen lang sein.");
-  return { email, password };
-}
 
 export async function signInAction(_state: AuthState, formData: FormData): Promise<AuthState> {
   try {
     await enforceRateLimit("login", 8, 15 * 60);
-    const { email, password } = credentials(formData);
-    const supabase = await createSupabaseServerClient();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) return { error: "E-Mail-Adresse oder Passwort ist falsch." };
+    const user = await authenticate(validateEmail(formData.get("email")), String(formData.get("password") ?? ""));
+    if (!user) return { error: "E-Mail-Adresse oder Passwort ist falsch." };
+    await startSession(user.id);
   } catch (error) {
     unstable_rethrow(error);
     logError("auth.sign_in", error);
@@ -39,25 +39,8 @@ export async function signInAction(_state: AuthState, formData: FormData): Promi
 export async function signUpAction(_state: AuthState, formData: FormData): Promise<AuthState> {
   try {
     await enforceRateLimit("signup", 5, 60 * 60);
-    const { email, password } = credentials(formData);
-    const admin = createSupabaseAdminClient();
-    const { data: created, error: createError } = await admin.auth.admin.createUser({
-      email,
-      password,
-      // Accounts work right away; addresses are deliberately not confirmed.
-      email_confirm: true,
-    });
-    if (createError || !created.user) {
-      if (createError?.code === "email_exists" || createError?.code === "user_already_exists") {
-        return { error: "Für diese E-Mail-Adresse besteht bereits ein Konto." };
-      }
-      if (createError?.code === "weak_password") return { error: "Dieses Passwort ist zu schwach. Bitte wähle ein anderes." };
-      throw createError ?? new Error("Das Konto konnte nicht erstellt werden.");
-    }
-
-    const supabase = await createSupabaseServerClient();
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-    if (signInError) throw signInError;
+    const user = await createUser(validateEmail(formData.get("email")), validatePassword(formData.get("password")));
+    await startSession(user.id);
   } catch (error) {
     unstable_rethrow(error);
     logError("auth.sign_up", error);
@@ -69,13 +52,14 @@ export async function signUpAction(_state: AuthState, formData: FormData): Promi
 export async function requestPasswordResetAction(_state: AuthState, formData: FormData): Promise<AuthState> {
   try {
     await enforceRateLimit("password-reset", 4, 60 * 60);
-    const email = String(formData.get("email") ?? "").trim().toLowerCase();
-    if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Bitte eine gültige E-Mail-Adresse eingeben.");
-    const supabase = await createSupabaseServerClient();
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${platformOrigin()}/auth/callback?next=/passwort-neu`,
-    });
-    if (error) throw error;
+    const email = validateEmail(formData.get("email"));
+    assertEmailConfigured();
+    const token = await createPasswordReset(email);
+    // Sent after the response, so its timing does not reveal whether the account exists.
+    if (token) {
+      after(() => sendPasswordResetEmail(email, `${emailLinkOrigin()}/passwort-neu?token=${token}`)
+        .catch((error) => logError("auth.password_reset_email", error)));
+    }
     return { success: "Falls ein Konto existiert, haben wir einen Link gesendet." };
   } catch (error) {
     unstable_rethrow(error);
@@ -87,22 +71,21 @@ export async function requestPasswordResetAction(_state: AuthState, formData: Fo
 export async function updatePasswordAction(_state: AuthState, formData: FormData): Promise<AuthState> {
   try {
     await enforceRateLimit("password-update", 6, 60 * 60);
-    const password = String(formData.get("password") ?? "");
-    if (password.length < 8) throw new Error("Das Passwort muss mindestens 8 Zeichen lang sein.");
-    const user = await currentUser();
-    if (!user?.email) throw new Error("Der Link ist abgelaufen. Bitte fordere einen neuen an.");
-    // Without a fresh reset link, a stolen session alone must not be enough to take over the account.
-    if (!await sessionFromRecentEmailLink()) {
-      const currentPassword = String(formData.get("currentPassword") ?? "");
-      if (!await verifyPassword(user.email, currentPassword)) throw new Error("Das aktuelle Passwort ist falsch.");
+    const password = validatePassword(formData.get("password"));
+    const token = String(formData.get("token") ?? "");
+    let userId: string | null;
+    if (token) {
+      userId = await consumePasswordReset(token);
+      if (!userId) throw new Error("Der Link ist abgelaufen. Bitte fordere einen neuen an.");
+    } else {
+      const user = await currentUser();
+      if (!user) redirect("/anmelden");
+      // A stolen session alone must not be enough to take over the account.
+      if (!await authenticate(user.email, String(formData.get("currentPassword") ?? ""))) throw new Error("Das aktuelle Passwort ist falsch.");
+      userId = user.id;
     }
-    const supabase = await createSupabaseServerClient();
-    const { error } = await supabase.auth.updateUser({ password });
-    if (error) {
-      if (error.code === "same_password") return { error: "Das neue Passwort muss sich vom bisherigen unterscheiden." };
-      if (error.code === "weak_password") return { error: "Dieses Passwort ist zu schwach. Bitte wähle ein anderes." };
-      throw error;
-    }
+    await setPassword(userId, password);
+    await startSession(userId);
   } catch (error) {
     unstable_rethrow(error);
     logError("auth.password_update", error);
@@ -111,41 +94,19 @@ export async function updatePasswordAction(_state: AuthState, formData: FormData
   redirect("/dashboard");
 }
 
-async function removeStorageObjects(bucket: string, paths: string[]) {
-  const admin = createSupabaseAdminClient();
-  for (let index = 0; index < paths.length; index += 500) {
-    const { error } = await admin.storage.from(bucket).remove(paths.slice(index, index + 500));
-    if (error) throw error;
-  }
-}
-
 export async function deleteAccountAction(_state: AuthState, formData: FormData): Promise<AuthState> {
   try {
     await enforceRateLimit("delete-account", 5, 60 * 60);
     const user = await currentUser();
-    if (!user?.email) redirect("/anmelden");
+    if (!user) redirect("/anmelden");
     if (String(formData.get("confirm") ?? "").trim() !== DELETE_ACCOUNT_CONFIRMATION) {
       throw new Error(`Bitte gib zur Bestätigung «${DELETE_ACCOUNT_CONFIRMATION}» ein.`);
     }
-    if (!await verifyPassword(user.email, String(formData.get("password") ?? ""))) {
-      throw new Error("Das Passwort ist falsch.");
-    }
-
-    const admin = createSupabaseAdminClient();
-    const [assets, imports] = await Promise.all([
-      admin.from("assets").select("storage_path").eq("owner_id", user.id),
-      admin.from("bar_import_uploads").select("storage_path").eq("owner_id", user.id),
-    ]);
-    if (assets.error) throw assets.error;
-    if (imports.error) throw imports.error;
+    if (!await authenticate(user.email, String(formData.get("password") ?? ""))) throw new Error("Das Passwort ist falsch.");
     // Database rows cascade with the user; stored files do not, so remove them first.
-    await removeStorageObjects(BAR_ASSETS_BUCKET, (assets.data ?? []).map((row) => row.storage_path));
-    await removeStorageObjects(BAR_IMPORT_BUCKET, (imports.data ?? []).map((row) => row.storage_path));
-
-    const { error } = await admin.auth.admin.deleteUser(user.id);
-    if (error) throw error;
-    const supabase = await createSupabaseServerClient();
-    await supabase.auth.signOut({ scope: "local" });
+    await deleteFiles(await ownerFiles(user.id));
+    await deleteUser(user.id);
+    await endSession();
   } catch (error) {
     unstable_rethrow(error);
     logError("auth.delete_account", error);
@@ -155,7 +116,6 @@ export async function deleteAccountAction(_state: AuthState, formData: FormData)
 }
 
 export async function signOutAction() {
-  const supabase = await createSupabaseServerClient();
-  await supabase.auth.signOut();
+  await endSession();
   redirect("/");
 }

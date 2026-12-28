@@ -143,8 +143,8 @@ export async function importBarCard(downloadUrl: string, mimeType: ImportMimeTyp
   const chatResponse = await mistralFetch("/chat/completions", {
     model: "mistral-5-flash",
     // This model always reasons, and at "high" unless told otherwise. Reasoning counts towards max_tokens.
+    // It rejects a custom `temperature` with 400.
     reasoning_effort: "low",
-    temperature: 0,
     max_tokens: 32_000,
     response_format: { type: "json_schema", json_schema: { name: "bar_card_import", strict: true, schema: IMPORT_SCHEMA } },
     messages: [

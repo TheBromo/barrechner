@@ -24,6 +24,7 @@ describe("Mistral bar-card pipeline", () => {
     const classifierBody = JSON.parse(fetchMock.mock.calls[1][1].body as string);
     expect(classifierBody.model).toBe("mistral-5-flash");
     expect(classifierBody.reasoning_effort).toBe("low");
+    expect(classifierBody).not.toHaveProperty("temperature");
     expect(classifierBody.response_format.type).toBe("json_schema");
     expect(classifierBody.messages[1].content).toContain("# Bier");
   });

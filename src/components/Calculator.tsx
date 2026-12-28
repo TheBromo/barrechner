@@ -9,6 +9,7 @@ import { themeVariables } from "@/lib/theme";
 import { platformOrigin } from "@/lib/urls";
 import { decodeStoredOrder, encodeStoredOrder, type OrderLine } from "@/lib/order-storage";
 import { recordSale, startSendingSales, voidSale, type OutgoingSale } from "@/lib/sales-outbox";
+import FeedbackSheet from "./FeedbackSheet";
 import MenuBoard, { BarLogo } from "./MenuBoard";
 import { Icon, Sheet } from "./ui";
 
@@ -50,6 +51,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
   const [cleared, setCleared] = useState<{ order: OrderLine[]; byCard: boolean; sale: OutgoingSale | null } | null>(null);
   const [billOpen, setBillOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const online = useSyncExternalStore(subscribeToConnection, () => navigator.onLine, () => true);
 
   // Restore an unfinished order after a reload or a locked phone. This has to run after hydration,
@@ -197,9 +199,11 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
           <p>Wir werten aus, wie der Rechner genutzt wird, um ihn zu verbessern. Wer die Bar betreibt, sieht die Verkäufe.</p>
           {/* The link leads to the platform, because the address of a bar does not serve the privacy policy. */}
           <a href={`${platformOrigin()}/datenschutz`} target="_blank" rel="noreferrer" className="link-button -ml-2 justify-self-start">Datenschutz</a>
+          <button type="button" className="secondary-button" onClick={() => { setInfoOpen(false); setFeedbackOpen(true); }}>Feedback geben</button>
           <button type="button" className="primary-button" onClick={() => setInfoOpen(false)}>Schliessen</button>
         </Sheet>
       )}
+      {feedbackOpen && <FeedbackSheet onClose={() => setFeedbackOpen(false)} />}
       {staleOrder.length > 0 && (
         <Sheet label="Es gibt neue Preise" onClose={() => setStaleOrder([])}>
           <h2 className="sheet-title">Es gibt neue Preise</h2>

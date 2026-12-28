@@ -32,8 +32,9 @@
   .link-button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: .5rem; padding: 0 .5rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
   .icon-button { display: grid; width: 44px; height: 44px; flex: none; place-items: center; border-radius: 14px; }
   .icon-button.outlined { border: 1px solid #87928d; }
-  .legal-links { display: flex; justify-content: center; gap: .5rem; font-size: .9375rem; }
-  .legal-links a { display: inline-flex; min-height: 44px; align-items: center; padding: 0 .5rem; text-decoration: underline; text-underline-offset: 4px; }
+  .legal-links { display: flex; justify-content: center; gap: .5rem; }
+  /* Only direct children, because the feedback form opens inside. */
+  .legal-links > a, .legal-links > button { display: inline-flex; font-size: .9375rem; min-height: 44px; align-items: center; padding: 0 .5rem; text-decoration: underline; text-underline-offset: 4px; }
   .legal-text { padding-bottom: 2.5rem; overflow-wrap: anywhere; }
   .legal-text section { display: grid; gap: .6rem; }
   .legal-text h2 { font-size: 1.125rem; font-weight: 700; }

@@ -66,15 +66,19 @@ export default function PrivacyPage() {
         <p>Du kannst die Statistik im Browser ausschalten: Sendet er das Signal «Global Privacy Control» oder «Do Not Track», sendet er weder Nutzung, Verkäufe noch Fehler an PostHog. Die Verkäufe für den Barbetreiber (siehe Abschnitt 3) speichern wir trotzdem, weil seine Zahlen sonst nicht stimmen. Auch Fehler und Geschwindigkeit auf unseren Servern erfassen wir weiterhin.</p>
       </section>
       <section>
-        <h2>7. Cookies</h2>
+        <h2>7. Wenn du uns Feedback schickst</h2>
+        <p>Dein Text kommt per E-Mail zu uns. Schickst du ihn aus dem Rechner einer Bar, steht die Adresse des Rechners dabei, sonst nichts über dich. Schickst du ihn angemeldet unter «Deine Bars», steht die E-Mail-Adresse deines Kontos dabei, damit wir antworten können. Wir verwenden dein Feedback nur, um dir zu antworten und Barrechner zu verbessern.</p>
+      </section>
+      <section>
+        <h2>8. Cookies</h2>
         <p>Wir setzen ein einziges Cookie. Es heisst <code>barrechner_session</code>, hält dich nach der Anmeldung bis zu 90 Tage angemeldet und wird beim Abmelden gelöscht. Ohne Konto setzen wir kein Cookie. Auch die Statistik kommt ohne Cookies aus. Einen Cookie-Banner braucht es deshalb nicht.</p>
       </section>
       <section>
-        <h2>8. Wer Daten für uns bearbeitet</h2>
+        <h2>9. Wer Daten für uns bearbeitet</h2>
         <ul>
           <li><strong>Vercel Inc., USA:</strong> Hosting und Speicher für Bilder und Karten. Die Server stehen in Frankfurt, Deutschland.</li>
           <li><strong>Neon (Databricks, Inc.), USA:</strong> Datenbank mit Konten, Bars und Verkäufen. Die Server stehen in Frankfurt, Deutschland.</li>
-          <li><strong>Resend (Plus Five Five, Inc.), USA:</strong> Versand der E-Mail bei vergessenem Passwort. Bearbeitet wird sie in den USA.</li>
+          <li><strong>Resend (Plus Five Five, Inc.), USA:</strong> Versand der E-Mails bei vergessenem Passwort und mit deinem Feedback. Bearbeitet werden sie in den USA.</li>
           <li><strong>Mistral AI, Frankreich:</strong> Lesen der Getränkekarten, standardmässig in der EU.</li>
           <li><strong>PostHog Inc., USA:</strong> Statistik mit Verkäufen, Fehlermeldungen und Messung der Geschwindigkeit. Die Server stehen in Frankfurt, Deutschland.</li>
         </ul>
@@ -82,22 +86,23 @@ export default function PrivacyPage() {
         <p>Sonst geben wir Daten nur weiter, wenn uns ein Gesetz dazu verpflichtet.</p>
       </section>
       <section>
-        <h2>9. Wie lange wir Daten aufbewahren</h2>
+        <h2>10. Wie lange wir Daten aufbewahren</h2>
         <ul>
           <li>Konto, Bars und Verkäufe bleiben gespeichert, bis du die Bar oder das Konto löschst.</li>
           <li>Archivierte Bars löschen wir nach 30 Tagen samt Bildern und Verkäufen.</li>
           <li>Bilder, die keine Bar mehr verwendet, löschen wir beim täglichen Aufräumen, frühestens nach einem Tag.</li>
           <li>Änderst du die Adresse einer Bar, leitet die alte noch 30 Tage weiter.</li>
+          <li>Feedback bewahren wir auf, solange wir es für die Antwort oder die Verbesserung von Barrechner brauchen.</li>
           <li>Statistik und Fehlermeldungen löscht PostHog nach einem Jahr.</li>
         </ul>
         <p>Dein Konto löschst du unter «Deine Bars» mit «Konto löschen». Konto, Bars, Verkäufe und Bilder werden dann sofort gelöscht. In Sicherungen und Protokollen unserer Anbieter können Daten noch für begrenzte Zeit vorhanden sein.</p>
       </section>
       <section>
-        <h2>10. Deine Rechte</h2>
+        <h2>11. Deine Rechte</h2>
         <p>Du kannst Auskunft über deine Daten verlangen, sie berichtigen oder löschen lassen, sie in einem gängigen Format herausverlangen und der Bearbeitung widersprechen. Schreib uns dazu eine E-Mail. Du kannst dich auch an den Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (<a href="https://www.edoeb.admin.ch" target="_blank" rel="noreferrer">EDÖB</a>) wenden.</p>
       </section>
       <section>
-        <h2>11. Sicherheit und Änderungen</h2>
+        <h2>12. Sicherheit und Änderungen</h2>
         <p>Die Verbindung zur Website ist verschlüsselt, und nur du kannst deine Bars bearbeiten. Ändert sich, wie wir Daten bearbeiten, passen wir diese Seite an. Es gilt die Fassung, die hier steht.</p>
       </section>
       <p className="muted">Aufgebaut auf dem Datenschutz Generator Schweiz von Garçon Studios, von uns angepasst.</p>

@@ -54,6 +54,29 @@ describe("calculator", () => {
     expect(link.getAttribute("target")).toBe("_blank");
   });
 
+  it("sends feedback from the info panel and keeps the text if that fails", async () => {
+    const request = vi.fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(Response.json({ error: "Zu viele Versuche." }, { status: 400 }))
+      .mockResolvedValueOnce(Response.json({ ok: true }));
+    vi.stubGlobal("fetch", request);
+    render(<Calculator menu={starterConfig()} slug="bar" />);
+    click("Info");
+    click("Feedback geben");
+    expect(screen.queryByRole("dialog", { name: "Info" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Senden" })).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Mehr Farben" } });
+    click("Senden");
+    await vi.waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Keine Verbindung. Bitte versuche es erneut."));
+    click("Senden");
+    await vi.waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Zu viele Versuche."));
+    expect(screen.getByRole("textbox")).toHaveProperty("value", "Mehr Farben");
+    click("Senden");
+    await vi.waitFor(() => expect(screen.getByText(/Danke/)).toBeTruthy());
+    expect(request).toHaveBeenLastCalledWith("/api/feedback", expect.objectContaining({ body: JSON.stringify({ message: "Mehr Farben" }) }));
+    vi.unstubAllGlobals();
+  });
+
   it("keeps working if the browser cannot store it for offline use", async () => {
     vi.stubGlobal("navigator", { onLine: true, serviceWorker: { register: () => Promise.reject(new TypeError("Failed to register a ServiceWorker")) } });
     render(<Calculator menu={starterConfig()} slug="bar" />);

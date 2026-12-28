@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Calculator from "./Calculator";
 import { encodeStoredOrder } from "@/lib/order-storage";
 import { starterConfig } from "@/lib/seed";
+import { track, trackOrder } from "@/lib/analytics";
+
+vi.mock("@/lib/analytics", () => ({ track: vi.fn(), trackOrder: vi.fn() }));
 
 describe("calculator icons", () => {
   it("renders configured emoji and legacy fallbacks", () => {
@@ -42,9 +45,20 @@ describe("calculator", () => {
 
   it("links to the privacy policy on the platform, because the bar's own address does not serve it", () => {
     render(<Calculator menu={starterConfig()} slug="bar" />);
+    expect(screen.queryByRole("link")).toBeNull();
+    click("Info");
     const link = screen.getByRole("link", { name: "Datenschutz" });
     expect(link.getAttribute("href")).toBe("https://barrechner.ch/datenschutz");
     expect(link.getAttribute("target")).toBe("_blank");
+  });
+
+  it("keeps working if the browser cannot store it for offline use", async () => {
+    vi.stubGlobal("navigator", { onLine: true, serviceWorker: { register: () => Promise.reject(new TypeError("Failed to register a ServiceWorker")) } });
+    render(<Calculator menu={starterConfig()} slug="bar" />);
+    await vi.waitFor(() => expect(track).toHaveBeenCalledWith("offline_setup_failed", { reason: "TypeError" }));
+    click(/^Lager.*mehr$/);
+    expect(screen.getByRole("button", { name: /1 Getränk/ })).toBeTruthy();
+    vi.unstubAllGlobals();
   });
 
   it("adds up, works out the change and brings the last order back", () => {
@@ -73,6 +87,8 @@ describe("calculator", () => {
     act(() => vi.advanceTimersByTime(8000));
     expect(screen.queryByText("Zurückholen")).toBeNull();
     expect(screen.getByText("Tippe auf ein Getränk")).toBeTruthy();
+    expect(vi.mocked(trackOrder).mock.calls.map(([event, lines, byCard]) => [event, lines.length, byCard]))
+      .toEqual([["order_completed", 2, true], ["order_restored", 2, true], ["order_completed", 1, false]]);
   });
 
   it("restores the order after a reload, but not one with old prices", () => {

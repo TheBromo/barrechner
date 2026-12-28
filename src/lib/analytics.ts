@@ -1,17 +1,29 @@
 import type { PostHog } from "posthog-js/dist/module.slim.no-external";
+import type { OrderLine } from "./order-storage";
 import { POSTHOG_HOST, POSTHOG_KEY, areaOf, browserTelemetryEnabled, cleanProperties, setupStep } from "./telemetry";
+
+type Payment = "cash" | "card";
+type OrderSummary = { payment: Payment; drinks: number; total_chf: number };
 
 /**
  * Events of the browser and their properties.
  *
- * They never contain drinks, amounts, names or email addresses. The privacy policy promises this.
+ * They never contain names of people or email addresses. The privacy policy lists what they contain.
  */
 type Events = {
   // Calculator
   bill_opened: undefined;
-  order_completed: { payment: "cash" | "card" };
-  order_restored: undefined;
+  order_completed: OrderSummary;
+  /** The team brought a completed order back. It counts as not sold until it is completed again. */
+  order_restored: OrderSummary;
+  /**
+   * One line of a completed order, so that sales can be grouped by drink. A restored order sends its
+   * lines again with a negative quantity and amount, so that the sums stay right.
+   */
+  drink_sold: { drink: string; size: string; price_chf: number; quantity: number; amount_chf: number; payment: Payment };
   new_prices_shown: undefined;
+  /** The calculator could not be stored on the device, so it does not open without internet. */
+  offline_setup_failed: { reason: string };
   // Admin area
   menu_chosen: { file_type: string };
   setup_without_menu: undefined;
@@ -45,7 +57,7 @@ async function load(): Promise<PostHog | null> {
     person_profiles: "never",
     capture_pageview: { path: true, search: true },
     capture_pageleave: true,
-    // Clicks are not recorded automatically, because buttons contain the names and prices of drinks.
+    // Clicks are not recorded automatically, because every tap on a drink would be an event.
     autocapture: false,
     capture_heatmaps: false,
     capture_dead_clicks: false,
@@ -78,6 +90,23 @@ function withClient(use: (posthog: PostHog) => void) {
 /** Records what a visitor does. Does nothing outside of production. */
 export function track<Name extends keyof Events>(event: Name, ...[properties]: Events[Name] extends undefined ? [] : [Events[Name]]) {
   withClient((posthog) => posthog.capture(event, properties));
+}
+
+/** Records the sale of an order, or takes it back if the order is `restored`. Prices are in Rappen. */
+export function trackOrder(event: "order_completed" | "order_restored", lines: OrderLine[], byCard: boolean) {
+  const payment = byCard ? "card" : "cash";
+  const sign = event === "order_restored" ? -1 : 1;
+  track(event, {
+    payment,
+    drinks: lines.reduce((sum, line) => sum + line.qty, 0),
+    total_chf: lines.reduce((sum, line) => sum + line.price * line.qty, 0) / 100,
+  });
+  for (const line of lines) {
+    track("drink_sold", {
+      drink: line.drinkName, size: line.variantLabel, price_chf: line.price / 100,
+      quantity: sign * line.qty, amount_chf: (sign * line.price * line.qty) / 100, payment,
+    });
+  }
 }
 
 /** Reports an error in the browser. An error with a `digest` comes from the server, which has already reported it. */

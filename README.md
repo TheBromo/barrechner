@@ -69,7 +69,7 @@ Nur die Produktion sendet Daten an PostHog. Die Eigenschaft `area` trennt `calcu
 - **Fehler:** Im Browser automatisch, auf dem Server über `logError` und `onRequestError`. Erwartete Meldungen wie «Das Passwort ist falsch.» sind keine Fehler, sondern erscheinen als Ereignis `problem_shown`.
 - **Traces:** `src/lib/tracing.ts` sendet Anfragen, Datenbankabfragen und Aufrufe anderer Dienste. Ein Fehler auf dem Server trägt die `trace_id` seiner Anfrage.
 
-Vor dem Senden entfernt `src/lib/telemetry.ts` Abfrageteile von Adressen (darin steht zum Beispiel das Token zum Zurücksetzen des Passworts), IDs und E-Mail-Adressen. Getränke, Preise und Beträge dürfen nie in ein Ereignis, denn `/datenschutz` verspricht das.
+Vor dem Senden entfernt `src/lib/telemetry.ts` Abfrageteile von Adressen (darin steht zum Beispiel das Token zum Zurücksetzen des Passworts), IDs und E-Mail-Adressen. `drink_sold` enthält jede Zeile einer abgeschlossenen Bestellung. Wird eine Bestellung zurückgeholt, folgen dieselben Zeilen mit negativer Anzahl, damit die Summen stimmen. Welche Daten erfasst werden, steht unter `/datenschutz`.
 
 ## Daten und Sicherheit
 
@@ -81,4 +81,4 @@ Von Sitzungen und Passwort-Links speichert die Datenbank nur Hashes. Ein neues P
 
 Bilder werden nur akzeptiert, wenn sie für dieselbe Bar hochgeladen wurden; nicht mehr verwendete Bilder entfernt der tägliche Cleanup nach einem Tag. Hochgeladene Barkarten werden direkt nach der Erkennung gelöscht. Besitzer können ihr Konto unter **Deine Bars** samt allen Bars und Bildern löschen.
 
-Bestellungen verlassen das Gerät nicht. Sie werden pro Bar und veröffentlichter Version im Browser gespeichert und bei einer Preislistenänderung sicher verworfen.
+Laufende Bestellungen verlassen das Gerät nicht. Sie werden pro Bar und veröffentlichter Version im Browser gespeichert und bei einer Preislistenänderung sicher verworfen. Abgeschlossene Bestellungen gehen ohne Angaben zum Gast an die Statistik.

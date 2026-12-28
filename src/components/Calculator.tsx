@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { track } from "@/lib/analytics";
+import { track, trackOrder } from "@/lib/analytics";
 import type { Drink, Menu, Variant } from "@/lib/types";
 import { formatPrice, parsePrice } from "@/lib/format";
 import { DEFAULT_SIZE } from "@/lib/menu";
@@ -48,6 +48,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
   const [staleOrder, setStaleOrder] = useState<OrderLine[]>([]);
   const [cleared, setCleared] = useState<{ order: OrderLine[]; byCard: boolean } | null>(null);
   const [billOpen, setBillOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const online = useSyncExternalStore(subscribeToConnection, () => navigator.onLine, () => true);
 
   // Restore an unfinished order after a reload or a locked phone. This has to run after hydration,
@@ -80,7 +81,11 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
           .filter((url) => url.startsWith(location.origin));
         const tenantImages = [menu.logoUrl, ...menu.categories.map((category) => category.image)].filter(Boolean);
         registration.active?.postMessage({ type: "CACHE_PAGE", urls: ["/", ...loadedResources, ...tenantImages] });
-      })();
+      })().catch((error: unknown) => {
+        // The calculator works without the service worker, but not after a reload without internet.
+        // A failure is normal if the connection is gone, and worth knowing about if it is not.
+        if (navigator.onLine) track("offline_setup_failed", { reason: error instanceof Error ? error.name : "unknown" });
+      });
     }
   }, [menu.categories, menu.logoUrl, preview]);
   useEffect(() => {
@@ -111,14 +116,14 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
     setBillOpen(true);
   }
 
-  function restoreOrder(lines: OrderLine[]) {
-    if (!preview) track("order_restored");
+  function restoreOrder(lines: OrderLine[], byCard: boolean) {
+    if (!preview) trackOrder("order_restored", lines, byCard);
     setOrder(lines);
     setCleared(null);
   }
 
   function completeOrder(byCard: boolean) {
-    if (!preview) track("order_completed", { payment: byCard ? "card" : "cash" });
+    if (!preview) trackOrder("order_completed", order, byCard);
     setCleared({ order, byCard });
     setOrder([]);
     setBillOpen(false);
@@ -126,12 +131,14 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
 
   return (
     <div className="calculator-theme calculator" style={themeVariables(menu.theme.background, menu.theme.accent) as CSSProperties}>
-      <header className="calculator-header"><BarLogo config={menu} /><h1>{menu.displayName}</h1></header>
+      <header className="calculator-header">
+        <BarLogo config={menu} /><h1>{menu.displayName}</h1>
+        {!preview && <button type="button" className="icon-button theme-muted" aria-label="Info" onClick={() => setInfoOpen(true)}><Icon name="info" size={22} /></button>}
+      </header>
       {toolbar}
       {!online && <p role="status" className="calculator-notice"><Icon name="offline" size={22} />Kein Internet. Rechnen geht trotzdem.</p>}
 
-      {/* The link leads to the platform, because the address of a bar does not serve the privacy policy. */}
-      <MenuBoard categories={categories} footer={!preview && <p className="legal-links theme-muted mt-6"><a href={`${platformOrigin()}/datenschutz`} target="_blank" rel="noreferrer">Datenschutz</a></p>}>
+      <MenuBoard categories={categories}>
         {(category) => (
           <>
             <h2 className="category-title">{category.name}</h2>
@@ -171,7 +178,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
       {cleared && (
         <div role="status" className="undo-bar">
           <span>{cleared.byCard ? "Mit Karte bezahlt" : "Bar bezahlt"}. Nächster Gast.</span>
-          <button type="button" className="link-button" onClick={() => restoreOrder(cleared.order)}>Zurückholen</button>
+          <button type="button" className="link-button" onClick={() => restoreOrder(cleared.order, cleared.byCard)}>Zurückholen</button>
         </div>
       )}
       <footer className="calculator-footer">
@@ -181,6 +188,15 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
       </footer>
 
       {billOpen && <Bill order={order} total={total} onRemove={removeOne} onClose={() => setBillOpen(false)} onDone={completeOrder} />}
+      {infoOpen && (
+        <Sheet label="Info" onClose={() => setInfoOpen(false)}>
+          <h2 className="sheet-title">Info</h2>
+          <p>Wir werten aus, wie der Rechner genutzt wird, um ihn zu verbessern.</p>
+          {/* The link leads to the platform, because the address of a bar does not serve the privacy policy. */}
+          <a href={`${platformOrigin()}/datenschutz`} target="_blank" rel="noreferrer" className="link-button -ml-2 justify-self-start">Datenschutz</a>
+          <button type="button" className="primary-button" onClick={() => setInfoOpen(false)}>Schliessen</button>
+        </Sheet>
+      )}
       {staleOrder.length > 0 && (
         <Sheet label="Es gibt neue Preise" onClose={() => setStaleOrder([])}>
           <h2 className="sheet-title">Es gibt neue Preise</h2>

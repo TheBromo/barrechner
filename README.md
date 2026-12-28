@@ -2,6 +2,15 @@
 
 Multi-Tenant-Preisrechner für Vereinsfeste und kleine Bars. Besitzer verwalten bis zu fünf Bars auf `barrechner.ch`; jedes Barteam verwendet seinen öffentlichen, offline-fähigen Rechner unter `{barname}.barrechner.ch`.
 
+## Ablauf
+
+1. Auf der Startseite die Getränkekarte fotografieren oder als PDF wählen. Die Datei bleibt im Browser, bis das Konto besteht.
+2. Konto erstellen oder anmelden, danach die Bar benennen. Die Karte wird währenddessen gelesen.
+3. Unsichere Preise einzeln bestätigen, Farben wählen und veröffentlichen.
+4. Link oder QR-Code mit dem Team teilen.
+
+Danach bearbeiten Besitzer ihre Bar direkt im Rechner. Jede Änderung wird sofort als Entwurf gespeichert und erst mit **Änderungen veröffentlichen** für das Team sichtbar.
+
 ## Technik
 
 - Next.js 16, React 19, TypeScript und Tailwind CSS 4
@@ -44,7 +53,7 @@ Die Tests führen die echten Migrationen in einem eingebetteten Postgres (PGlite
 4. `CRON_SECRET` und `MISTRAL_API_KEY` setzen. Vercel sendet das Secret automatisch an den täglichen Cleanup-Endpunkt.
 5. `barrechner.ch`, `www.barrechner.ch` und `*.barrechner.ch` zum Projekt hinzufügen. Für das Wildcard-Zertifikat die von Vercel verlangten Nameserver verwenden.
 
-Der Barkarten-Import braucht bis zu 300 Sekunden (`maxDuration` im Bar-Editor). Der Vercel-Plan muss Funktionen mit dieser Laufzeit erlauben (mit Fluid Compute auch im Hobby-Plan der Fall).
+Der Barkarten-Import braucht bis zu 300 Sekunden (`maxDuration` in `src/app/api/menu-import/route.ts`). Der Vercel-Plan muss Funktionen mit dieser Laufzeit erlauben (mit Fluid Compute auch im Hobby-Plan der Fall).
 
 ## Deployments und Migrationen
 
@@ -65,6 +74,6 @@ Der Browser spricht nie direkt mit der Datenbank. Jede Abfrage zu einer Bar prü
 
 Von Sitzungen und Passwort-Links speichert die Datenbank nur Hashes. Ein neues Passwort beendet alle Sitzungen des Kontos. Neue Konten funktionieren sofort, ihre E-Mail-Adresse wird nicht bestätigt.
 
-Bilder werden nur akzeptiert, wenn sie für dieselbe Bar hochgeladen wurden; nicht mehr verwendete Bilder entfernt der tägliche Cleanup nach einem Tag. Hochgeladene Barkarten werden direkt nach der Erkennung gelöscht. Besitzer können ihr Konto unter **Konto** samt allen Bars und Bildern löschen.
+Bilder werden nur akzeptiert, wenn sie für dieselbe Bar hochgeladen wurden; nicht mehr verwendete Bilder entfernt der tägliche Cleanup nach einem Tag. Hochgeladene Barkarten werden direkt nach der Erkennung gelöscht. Besitzer können ihr Konto unter **Deine Bars** samt allen Bars und Bildern löschen.
 
 Bestellungen verlassen das Gerät nicht. Sie werden pro Bar und veröffentlichter Version im Browser gespeichert und bei einer Preislistenänderung sicher verworfen.

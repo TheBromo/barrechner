@@ -1,9 +1,13 @@
-/** Formats Rappen as Swiss menu-style prices: 500 → "5.–", 1750 → "17.50" */
+/**
+ * Formats an amount in Rappen as francs with two decimals.
+ *
+ * @example
+ * formatPrice(500); // "5.00"
+ * formatPrice(123450); // "1’234.50"
+ */
 export function formatPrice(rappen: number): string {
-  const francs = Math.floor(rappen / 100);
-  const rest = rappen % 100;
-  const fr = francs.toLocaleString("de-CH").replace(/,/g, "’");
-  return rest === 0 ? `${fr}.–` : `${fr}.${String(rest).padStart(2, "0")}`;
+  const francs = String(Math.floor(rappen / 100)).replace(/\B(?=(\d{3})+$)/g, "’");
+  return `${francs}.${String(rappen % 100).padStart(2, "0")}`;
 }
 
 /** Parses admin price input ("5", "5.5", "5.50", "5,50") into Rappen; NaN when invalid. */

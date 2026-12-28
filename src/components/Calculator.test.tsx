@@ -1,6 +1,10 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Calculator from "./Calculator";
+import { encodeStoredOrder } from "@/lib/order-storage";
 import { starterConfig } from "@/lib/seed";
 
 describe("calculator icons", () => {
@@ -28,5 +32,52 @@ describe("calculator icons", () => {
     expect(html).toContain("https://example.com/beer.webp");
     expect(html).not.toContain("🌙");
     expect(html).not.toContain("🫗");
+  });
+});
+
+describe("calculator", () => {
+  const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+  beforeEach(() => localStorage.clear());
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+  it("adds up, works out the change and brings the last order back", () => {
+    vi.useFakeTimers();
+    render(<Calculator menu={starterConfig()} slug="bar" />);
+    click("Lager 3 dl mehr"); click("Lager 3 dl mehr"); click("Weisswein 1 dl mehr");
+    click(/3 Getränke/);
+    const message = () => screen.getByRole("status");
+    click("10.00 Franken dazu");
+    expect([message().textContent, message().className]).toEqual(["Es fehlen noch6.00", "bill-message missing"]);
+    click("5.00 Franken dazu"); click("0.50 Franken dazu"); click("0.50 Franken dazu");
+    expect([message().textContent, message().className]).toEqual(["Passt genau", "bill-message exact"]);
+    click("2.00 Franken dazu");
+    expect([message().textContent, message().className]).toEqual(["Zurückgeben2.00", "bill-message return"]);
+    click("Betrag löschen");
+    expect(message().textContent).toBe("Der Gast gibt");
+    fireEvent.change(screen.getByLabelText("Erhaltener Betrag"), { target: { value: "20" } });
+    expect(message().textContent).toBe("Zurückgeben4.00");
+    click("Mit Karte bezahlt");
+    expect(screen.getByText("Mit Karte bezahlt. Nächster Gast.")).toBeTruthy();
+    click("Zurückholen");
+    expect(screen.getByRole("button", { name: /3 Getränke/ }).textContent).toContain("CHF 16.00");
+    click("Weisswein 1 dl weniger");
+    click(/2 Getränke/);
+    click("Bar bezahlt");
+    act(() => vi.advanceTimersByTime(8000));
+    expect(screen.queryByText("Zurückholen")).toBeNull();
+    expect(screen.getByText("Tippe auf ein Getränk")).toBeTruthy();
+  });
+
+  it("restores the order after a reload, but not one with old prices", () => {
+    const line = { key: "lager:3dl", drinkName: "Lager", variantLabel: "3 dl", price: 400, qty: 2 };
+    const menu = { ...starterConfig(), revision: 2 };
+    localStorage.setItem("barrechner-order:bar", encodeStoredOrder(2, [line]));
+    const { unmount } = render(<Calculator menu={menu} slug="bar" />);
+    expect(screen.getByRole("button", { name: /2 Getränke/ })).toBeTruthy();
+    unmount();
+    localStorage.setItem("barrechner-order:bar", encodeStoredOrder(1, [line]));
+    render(<Calculator menu={menu} slug="bar" />);
+    expect(screen.getByRole("dialog", { name: "Es gibt neue Preise" }).textContent).toContain("2 × Lager 3 dl");
+    expect(screen.queryByRole("button", { name: /Getränke$/ })).toBeNull();
   });
 });

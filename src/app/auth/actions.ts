@@ -22,31 +22,38 @@ import { emailLinkOrigin } from "@/lib/urls";
 
 export type AuthState = { error?: string; success?: string } | null;
 
+/** Handles the login form and opens the dashboard after a successful login. */
 export async function signInAction(_state: AuthState, formData: FormData): Promise<AuthState> {
-  try {
-    await enforceRateLimit("login", 8, 15 * 60);
-    const user = await authenticate(validateEmail(formData.get("email")), String(formData.get("password") ?? ""));
-    if (!user) return { error: "E-Mail-Adresse oder Passwort ist falsch." };
-    await startSession(user.id);
-  } catch (error) {
-    unstable_rethrow(error);
-    logError("auth.sign_in", error);
-    return { error: userMessage(error, "Anmeldung fehlgeschlagen.") };
-  }
+  const result = await authenticateAction("login", String(formData.get("email")), String(formData.get("password")));
+  if (!result.ok) return { error: result.error };
   redirect("/dashboard");
 }
 
-export async function signUpAction(_state: AuthState, formData: FormData): Promise<AuthState> {
+/**
+ * Logs in or creates an account, and starts a session.
+ *
+ * Unlike {@link signInAction}, it does not redirect. The setup needs this because the chosen menu file
+ * exists only in the open page and would be lost.
+ *
+ * @returns `ok: false` with a German message for the user if it fails.
+ */
+export async function authenticateAction(mode: "signup" | "login", emailInput: string, passwordInput: string): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    await enforceRateLimit("signup", 5, 60 * 60);
-    const user = await createUser(validateEmail(formData.get("email")), validatePassword(formData.get("password")));
-    await startSession(user.id);
+    if (mode === "login") {
+      await enforceRateLimit("login", 8, 15 * 60);
+      const user = await authenticate(validateEmail(emailInput), passwordInput);
+      if (!user) return { ok: false, error: "E-Mail-Adresse oder Passwort ist falsch." };
+      await startSession(user.id);
+    } else {
+      await enforceRateLimit("signup", 5, 60 * 60);
+      await startSession((await createUser(validateEmail(emailInput), validatePassword(passwordInput))).id);
+    }
+    return { ok: true };
   } catch (error) {
     unstable_rethrow(error);
-    logError("auth.sign_up", error);
-    return { error: userMessage(error, "Registrierung fehlgeschlagen.") };
+    logError(mode === "login" ? "auth.sign_in" : "auth.sign_up", error);
+    return { ok: false, error: userMessage(error, mode === "login" ? "Anmeldung fehlgeschlagen." : "Registrierung fehlgeschlagen.") };
   }
-  redirect("/dashboard");
 }
 
 export async function requestPasswordResetAction(_state: AuthState, formData: FormData): Promise<AuthState> {

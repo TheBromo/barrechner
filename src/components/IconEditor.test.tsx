@@ -15,7 +15,7 @@ vi.mock("@/app/dashboard/actions", () => ({
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
-import { IconEditor } from "./AdminEditor";
+import IconEditor from "./IconEditor";
 
 describe("icon editor", () => {
   beforeEach(() => uploadAssetAction.mockReset());

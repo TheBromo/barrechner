@@ -19,5 +19,5 @@ export default async function TenantPage({ params }: { params: Promise<{ slug: s
   if (result.kind === "redirect") redirect(tenantOrigin(result.slug));
   if (result.kind === "published") return <Calculator menu={result.config} slug={slug} />;
   const copy = result.kind === "archived" ? ["Diese Bar ist archiviert.", "Der Rechner ist zurzeit nicht verfügbar."] : result.kind === "unpublished" ? ["Diese Bar wird gerade eingerichtet.", "Sobald die Getränkekarte veröffentlicht ist, erscheint hier der Rechner."] : ["Bar nicht gefunden.", "Prüfe die eingegebene Webadresse."];
-  return <main className="tenant-status"><span className="brand-mark">B</span><h1>{copy[0]}</h1><p>{copy[1]}</p><a href={platformOrigin()}>Zu barrechner.ch</a></main>;
+  return <main className="tenant-status"><h1>{copy[0]}</h1><p>{copy[1]}</p><a href={platformOrigin()}>Zu barrechner.ch</a></main>;
 }

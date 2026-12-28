@@ -8,11 +8,18 @@ vi.mock("@/lib/db", async (original) => {
 });
 
 import { query } from "./db";
-import { archiveBar, createBar, discardDraft, expiredBarImages, findOwnedBar, findPublicBar, isSlugAvailable, listBars, publishBar, purgeExpiredData, renameBar, restoreBar, saveDraft } from "./bars";
+import { archiveBar, discardDraft, expiredBarImages, findOwnedBar, findPublicBar, isSlugAvailable, listBars, nameBar, publishBar, purgeExpiredData, renameBar, restoreBar, saveDraft, startBar, suggestSlug } from "./bars";
 import { starterConfig } from "./seed";
 import { userMessage } from "./errors";
+import type { BarConfig } from "./types";
 
 const newOwner = async (email: string) => (await query<{ id: string }>("insert into users(email, password_hash) values($1, 'x') returning id", [email]))[0].id;
+const createBar = async (ownerId: string, slug: string, config: BarConfig) => {
+  const barId = await startBar(ownerId);
+  await nameBar(ownerId, barId, config.displayName, slug);
+  await saveDraft(ownerId, barId, config, []);
+  return barId;
+};
 let owner = "";
 let stranger = "";
 
@@ -33,7 +40,7 @@ describe("bars", () => {
 
     await saveDraft(owner, barId, starterConfig("Verworfen"), []);
     await discardDraft(owner, barId);
-    expect(await findOwnedBar(owner, barId)).toMatchObject({ config: { displayName: "Winterbar" }, publishedVersion: 2 });
+    expect(await findOwnedBar(owner, barId)).toMatchObject({ config: { displayName: "Winterbar" }, published: { displayName: "Winterbar", revision: 2 } });
     expect(await listBars(owner)).toMatchObject([{ label: "Winterbar", publishedRevision: 2 }]);
   });
 
@@ -65,6 +72,7 @@ describe("bars", () => {
 
   it("redirects a renamed bar and reserves its old address", async () => {
     const barId = await createBar(owner, "alte-bar", starterConfig("Alt"));
+    await publishBar(owner, barId);
     await renameBar(owner, barId, "neue-bar");
     expect(await findPublicBar("alte-bar")).toEqual({ kind: "redirect", slug: "neue-bar" });
     expect(await isSlugAvailable("alte-bar")).toBe(false);
@@ -73,6 +81,23 @@ describe("bars", () => {
     expect(await findPublicBar("neue-bar")).toEqual({ kind: "redirect", slug: "alte-bar" });
     const taken = await createBar(stranger, "alte-bar", starterConfig("Fremd")).catch((error) => error);
     expect(userMessage(taken)).toBe("Diese Adresse ist bereits vergeben.");
+  });
+
+  it("sets up an unnamed bar once and names it later", async () => {
+    const founder = await newOwner("founder@example.ch");
+    const barId = await startBar(founder);
+    expect(await startBar(founder)).toBe(barId);
+    expect(await listBars(founder)).toEqual([]);
+    await expect(nameBar(stranger, barId, "Gekapert", "gekapert")).rejects.toThrow("Bar nicht gefunden");
+    await nameBar(founder, barId, "Dorffest", "dorffest");
+    expect(await listBars(founder)).toMatchObject([{ slug: "dorffest", label: "Dorffest" }]);
+    expect(await startBar(founder)).not.toBe(barId);
+
+    // Never live, so the first address is free again at once.
+    await nameBar(founder, barId, "Dorffest", "dorffest-aarau");
+    expect(await isSlugAvailable("dorffest")).toBe(true);
+    expect(await suggestSlug("dorffest-aarau")).toBe("dorffest-aarau-bar");
+    await expect(nameBar(founder, barId, "Dorffest", "privatbar")).rejects.toThrow();
   });
 
   it("limits active bars, frees a place on archiving and deletes after 30 days", async () => {
@@ -84,6 +109,10 @@ describe("bars", () => {
     expect(await findPublicBar("fest-1")).toEqual({ kind: "archived" });
     await createBar(busy, "fest-6", starterConfig("Fest"));
     await expect(restoreBar(busy, ids[0])).rejects.toThrow("Platz frei");
+    await archiveBar(busy, ids[1]);
+    await startBar(busy);
+    await restoreBar(busy, ids[0]); // An abandoned setup does not take the place.
+    await archiveBar(busy, ids[0]);
 
     await query("insert into assets(bar_id, public_url, kind) values($1, 'https://blob/old', 'logo')", [ids[0]]);
     expect(await expiredBarImages()).toEqual([]);

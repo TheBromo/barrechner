@@ -3,59 +3,39 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import type { AuthState } from "@/app/auth/actions";
+import { Icon } from "./ui";
 
 type Props = {
   title: string;
-  subtitle: string;
   submitLabel: string;
   action: (state: AuthState, formData: FormData) => Promise<AuthState>;
-  mode: "login" | "signup" | "forgot" | "new-password";
-  /** From an emailed reset link. Without it, a new password needs the current one. */
+  mode: "login" | "forgot" | "new-password";
+  /** Token from the link in a reset email. Without it, the form also asks for the current password. */
   resetToken?: string;
 };
 
-export default function AuthForm({ title, subtitle, submitLabel, action, mode, resetToken }: Props) {
+/** Form for logging in, requesting a reset link and setting a new password. */
+export default function AuthForm({ title, submitLabel, action, mode, resetToken }: Props) {
   const [state, formAction, pending] = useActionState(action, null);
-  const passwordRequired = mode === "login" || mode === "signup" || mode === "new-password";
-  const emailRequired = mode !== "new-password";
-
   return (
-    <main className="platform-shell grid min-h-dvh place-items-center px-5 py-12">
-      <section className="auth-card w-full max-w-md rounded-[2rem] p-7 sm:p-9">
-        <Link href="/" className="brand-mark mb-8 inline-flex" aria-label="Zur Startseite">B</Link>
-        <p className="eyebrow">Barrechner.ch</p>
-        <h1 className="mt-2 text-3xl font-black tracking-[-0.04em] text-slate-950">{title}</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">{subtitle}</p>
-
-        <form action={formAction} className="mt-7 space-y-4">
-          {emailRequired && (
-            <label className="field-label">E-Mail-Adresse
-              <input name="email" type="email" autoComplete="email" required className="field-input" placeholder="du@beispiel.ch" />
-            </label>
-          )}
-          {resetToken && <input type="hidden" name="token" value={resetToken} />}
-          {mode === "new-password" && !resetToken && (
-            <label className="field-label">Aktuelles Passwort
-              <input name="currentPassword" type="password" autoComplete="current-password" required className="field-input" />
-            </label>
-          )}
-          {passwordRequired && (
-            <label className="field-label">{mode === "new-password" ? "Neues Passwort" : "Passwort"}
-              <input name="password" type="password" minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} required className="field-input" placeholder="Mindestens 8 Zeichen" />
-            </label>
-          )}
-          {state?.error && <p role="alert" className="form-message error">{state.error}</p>}
-          {state?.success && <p role="status" className="form-message success">{state.success}</p>}
-          <button disabled={pending} className="primary-button w-full">{pending ? "Bitte warten…" : submitLabel}</button>
-        </form>
-
-        <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-sm text-slate-600">
-          {mode === "login" && <><Link href="/registrieren">Konto erstellen</Link><Link href="/passwort-vergessen">Passwort vergessen?</Link></>}
-          {mode === "signup" && <Link href="/anmelden">Bereits registriert?</Link>}
-          {mode === "forgot" && <Link href="/anmelden">Zur Anmeldung</Link>}
-          {mode === "new-password" && (resetToken ? <Link href="/passwort-vergessen">Neuen Link anfordern</Link> : <Link href="/dashboard">Zurück zur Übersicht</Link>)}
-        </div>
-      </section>
-    </main>
+    <form action={formAction} className="screen">
+      <header className="top-bar"><Link href={mode === "new-password" && !resetToken ? "/dashboard/bars" : mode === "forgot" ? "/anmelden" : "/"} aria-label="Zurück" className="icon-button"><Icon name="back" /></Link></header>
+      <main className="screen-body">
+        <h1 className="screen-title">{title}</h1>
+        {mode !== "new-password" && <label className="field-label">E-Mail<input name="email" type="email" autoComplete="email" required className="field-input" /></label>}
+        {resetToken && <input type="hidden" name="token" value={resetToken} />}
+        {mode === "new-password" && !resetToken && <label className="field-label">Aktuelles Passwort<input name="currentPassword" type="password" autoComplete="current-password" required className="field-input" /></label>}
+        {mode === "new-password" && <label className="field-label">Neues Passwort<input name="password" type="password" minLength={8} autoComplete="new-password" required className="field-input" placeholder="Mindestens 8 Zeichen" /></label>}
+        {mode === "login" && <label className="field-label">Passwort<input name="password" type="password" autoComplete="current-password" required className="field-input" /></label>}
+      </main>
+      <div className="screen-actions">
+        {state?.error && <p role="alert" className="form-message error">{state.error}</p>}
+        {state?.success && <p role="status" className="form-message success">{state.success}</p>}
+        <button disabled={pending} className="primary-button">{pending ? "Bitte warten…" : submitLabel}</button>
+        {mode === "login" && <Link href="/passwort-vergessen" className="link-button">Passwort vergessen?</Link>}
+        {mode === "login" && <Link href="/" className="link-button">Neue Bar erstellen</Link>}
+        {resetToken && <Link href="/passwort-vergessen" className="link-button">Neuen Link anfordern</Link>}
+      </div>
+    </form>
   );
 }

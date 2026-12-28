@@ -1,7 +1,6 @@
-import { randomUUID } from "crypto";
+import { createId } from "./menu";
 import { isSingleEmoji } from "./types";
 
-export const BAR_IMPORT_BUCKET = "bar-imports";
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
 export const MAX_IMPORT_PAGES = 20;
 export const IMPORT_MIME_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"] as const;
@@ -39,6 +38,9 @@ export type ImportProposal = {
   warnings: ImportWarning[];
 };
 
+/** Response of `POST /api/menu-import`. `error` is a German message that can be shown to the owner. */
+export type ProcessImportResult = { ok: true; proposal: ImportProposal } | { ok: false; error: string };
+
 type RawImportVariant = {
   label?: unknown;
   priceChf?: unknown;
@@ -69,10 +71,6 @@ function requiredString(value: unknown, field: string, maxLength: number): strin
 function optionalString(value: unknown, maxLength: number): string {
   if (typeof value !== "string") return "";
   return value.trim().slice(0, maxLength);
-}
-
-function generatedId(prefix: string): string {
-  return `${prefix}-${randomUUID().slice(0, 12)}`;
 }
 
 export function isImportMimeType(value: string): value is ImportMimeType {
@@ -140,18 +138,18 @@ export function validateImportProposal(input: unknown): ImportProposal {
             message: reason ? `${itemName}: ${reason}` : (price === null ? `${itemName}: Preis muss ergänzt werden.` : `${itemName}: Preiszuordnung bitte prüfen.`),
           });
         }
-        return { id: generatedId("variant"), label, price };
+        return { id: createId("variant"), label, price };
       });
 
       return {
-        id: generatedId("drink"),
+        id: createId("drink"),
         name: itemName,
         note: optionalString(item.note, 200),
         variants,
       };
     });
 
-    return { id: generatedId("cat"), name: categoryName, emoji, items };
+    return { id: createId("cat"), name: categoryName, emoji, items };
   });
 
   if (Array.isArray(raw.warnings)) {

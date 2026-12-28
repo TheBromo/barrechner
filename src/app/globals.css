@@ -130,9 +130,28 @@
   .bill-lines { min-height: 0; flex: 1; overflow-y: auto; border-top: 1px solid var(--bar-surface-strong); padding: 0 1rem; }
   .bill-lines li { display: flex; min-height: 62px; align-items: center; gap: .5rem; border-bottom: 1px solid var(--bar-surface-strong); }
   .bill-footer { display: grid; flex: none; gap: .75rem; background: var(--bar-surface); padding: .875rem 1rem max(1rem, env(safe-area-inset-bottom)); }
-  .note-button { min-height: 54px; flex: 1; border: 1px solid var(--bar-border); border-radius: 14px; font-size: 1.25rem; font-weight: 900; }
-  .note-button[aria-pressed="true"] { border-color: var(--bar-text); background: var(--bar-text); color: var(--bar-bg); }
-  .note-input { min-width: 0; flex: 1.2; padding: 0 .5rem; text-align: center; font-weight: 700; }
+  .bill-message { display: flex; min-height: 52px; align-items: center; justify-content: space-between; border-radius: 14px; background: var(--bar-surface-strong); padding: 0 1rem; font-size: 1.125rem; font-weight: 700; }
+  .bill-message strong { font-size: 1.875rem; font-weight: 900; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  /* Fixed colours: they carry a meaning, so they must not depend on the colours of the bar. */
+  .bill-message.missing { background: #a12828; color: #fff; }
+  .bill-message.exact { background: #1f704c; color: #fff; }
+  .bill-message.return { background: #ffd45e; color: #101a17; }
+  .money-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+  .note-button { min-height: 48px; border: 1px solid var(--bar-border); border-radius: 14px; font-size: 1.1875rem; font-weight: 900; }
+  .note-button:active { background: var(--bar-text); color: var(--bar-bg); }
+  .note-input { height: 48px; min-width: 0; flex: 1; text-align: center; font-weight: 700; }
+  .accent-button.outlined { border-color: var(--bar-border); background: transparent; color: var(--bar-text); }
+  .bill-footer .accent-button { padding-inline: .5rem; font-size: 1rem; }
+  @media (max-height: 700px) {
+    .sheet-bill .bill-back { min-height: 48px; }
+    .sheet-bill .bill-total { padding-bottom: .4rem; }
+    .sheet-bill .bill-total > span { display: none; }
+    .sheet-bill .bill-total strong { font-size: 3rem; }
+    .sheet-bill .bill-footer { gap: .5rem; padding-top: .5rem; padding-bottom: max(.5rem, env(safe-area-inset-bottom)); }
+    .sheet-bill .bill-message { min-height: 44px; }
+    .sheet-bill .note-button, .sheet-bill .note-input { min-height: 44px; height: 44px; }
+    .sheet-bill .accent-button { min-height: 50px; }
+  }
 
   /* Editing happens inside the same calculator. */
   .mode-switch { display: flex; flex: none; gap: .25rem; padding: 0 1rem .625rem; }

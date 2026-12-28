@@ -27,6 +27,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: { m
   const [loaded, setLoaded] = useState(false);
   const [staleOrder, setStaleOrder] = useState<OrderLine[]>([]);
   const [cleared, setCleared] = useState<OrderLine[] | null>(null);
+  const [paidByCard, setPaidByCard] = useState(false);
   const [billOpen, setBillOpen] = useState(false);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const online = useSyncExternalStore(subscribeToConnection, () => navigator.onLine, () => true);
@@ -83,7 +84,8 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: { m
     setOrder((lines) => lines.map((line) => (line.key === key ? { ...line, qty: line.qty - 1 } : line)).filter((line) => line.qty > 0));
   }
 
-  function nextGuest() {
+  function nextGuest(byCard: boolean) {
+    setPaidByCard(byCard);
     setCleared(order);
     setOrder([]);
     setBillOpen(false);
@@ -136,7 +138,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: { m
 
       {cleared && (
         <div role="status" className="undo-bar">
-          <span>Bereit für den nächsten Gast</span>
+          <span>{paidByCard ? "Mit Karte bezahlt" : "Bar bezahlt"}. Nächster Gast.</span>
           <button type="button" className="link-button" onClick={() => { setOrder(cleared); setCleared(null); }}>Zurückholen</button>
         </div>
       )}
@@ -159,12 +161,16 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: { m
   );
 }
 
-const NOTES = ["20", "50", "100"];
+/** Swiss notes and coins in Rappen, as they are handed over at a bar. */
+const MONEY = [10_000, 5_000, 2_000, 1_000, 500, 200, 100, 50];
 
-function Bill({ order, total, onRemove, onClose, onDone }: { order: OrderLine[]; total: number; onRemove: (key: string) => void; onClose: () => void; onDone: () => void }) {
+function Bill({ order, total, onRemove, onClose, onDone }: { order: OrderLine[]; total: number; onRemove: (key: string) => void; onClose: () => void; onDone: (byCard: boolean) => void }) {
   const [given, setGiven] = useState("");
   const amount = parsePrice(given);
   const change = Number.isNaN(amount) ? null : amount - total;
+  const [state, message] = change === null ? ["", "Der Gast gibt"]
+    : change < 0 ? ["missing", "Es fehlen noch"]
+      : change === 0 ? ["exact", "Passt genau"] : ["return", "Zurückgeben"];
   return (
     <Sheet label="Rechnung" onClose={onClose} look="bill">
       <button type="button" className="bill-back" onClick={onClose}><Icon name="back" />Noch etwas dazu</button>
@@ -180,15 +186,18 @@ function Bill({ order, total, onRemove, onClose, onDone }: { order: OrderLine[];
         ))}
       </ul>
       <div className="bill-footer">
-        <p className="flex min-h-10 items-center justify-between text-lg">
-          <span>{change === null ? "Der Gast gibt" : change < 0 ? "Es fehlen noch" : "Zurückgeben"}</span>
-          <strong aria-live="polite" className="text-[34px] tracking-tight tabular-nums">{change === null ? "" : formatPrice(Math.abs(change))}</strong>
-        </p>
-        <div className="flex gap-2">
-          {NOTES.map((note) => <button key={note} type="button" aria-pressed={given === note} onClick={() => setGiven(note)} className="note-button">{note}</button>)}
-          <input inputMode="decimal" aria-label="Anderer Betrag" placeholder="Andere" value={NOTES.includes(given) ? "" : given} onChange={(event) => setGiven(event.target.value)} className="field-input note-input" />
+        <p role="status" className={`bill-message ${state}`}><span>{message}</span>{change ? <strong>{formatPrice(Math.abs(change))}</strong> : change === 0 && <Icon name="check" size={28} />}</p>
+        <div className="money-grid">
+          {MONEY.map((value) => <button key={value} type="button" aria-label={`${formatPrice(value)} Franken dazu`} onClick={() => setGiven(formatPrice((Number.isNaN(amount) ? 0 : amount) + value))} className="note-button">{value < 100 ? formatPrice(value) : value / 100}</button>)}
         </div>
-        <button type="button" className="accent-button" onClick={onDone}><Icon name="check" />Fertig, nächster Gast</button>
+        <div className="flex gap-2">
+          <input inputMode="decimal" autoComplete="off" aria-label="Erhaltener Betrag" placeholder="Anderer Betrag" value={given} onChange={(event) => setGiven(event.target.value)} className="field-input note-input" />
+          {given && <button type="button" onClick={() => setGiven("")} aria-label="Betrag löschen" className="step-button h-auto"><Icon name="close" /></button>}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" className="accent-button outlined" onClick={() => onDone(true)}><Icon name="card" />Mit Karte bezahlt</button>
+          <button type="button" className="accent-button" onClick={() => onDone(false)}><Icon name="check" />Bar bezahlt</button>
+        </div>
       </div>
     </Sheet>
   );

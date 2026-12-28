@@ -1,4 +1,5 @@
 import "server-only";
+import { logError } from "./log";
 import { MAX_IMPORT_PAGES, type ImportMimeType, type ImportProposal, validateImportProposal } from "./bar-import";
 
 const MISTRAL_API = "https://api.mistral.ai/v1";
@@ -96,6 +97,9 @@ async function mistralFetch(path: string, body: unknown, timeoutMs: number): Pro
     throw new Error("Mistral ist momentan nicht erreichbar. Bitte versuche es später erneut.");
   }
   if (!response.ok) {
+    logError("mistral.request", new Error((await response.text().catch(() => "")).slice(0, 500)), { path, status: response.status });
+    // No credit left or spending limit reached: only the operator can fix this.
+    if (response.status === 402) throw new Error("Der Barkarten-Import ist zurzeit nicht verfügbar. Du kannst die Getränke von Hand eintragen.");
     if (response.status === 429) throw new Error("Mistral ist momentan ausgelastet. Bitte versuche es später erneut.");
     throw new Error(`Mistral-Anfrage fehlgeschlagen (${response.status}).`);
   }

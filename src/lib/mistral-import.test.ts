@@ -34,4 +34,13 @@ describe("Mistral bar-card pipeline", () => {
 
     await expect(importBarCard("https://example.com/large.pdf", "application/pdf")).rejects.toThrow("höchstens 20 Seiten");
   });
+
+  it("tells owners to enter drinks by hand when the Mistral account has no credit", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response('{"message":"No credits left"}', { status: 402 })));
+
+    await expect(importBarCard("https://example.com/card.pdf", "application/pdf")).rejects.toThrow("von Hand");
+    expect(log.mock.calls[0][0]).toContain("No credits left");
+    log.mockRestore();
+  });
 });

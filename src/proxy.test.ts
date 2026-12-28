@@ -13,8 +13,8 @@ describe("host routing", () => {
     expect(response.headers.get("x-middleware-rewrite")).toBe("https://sonnenrain.barrechner.ch/b/sonnenrain");
   });
 
-  it("serves the manifest and takes feedback, but nothing else of the platform on tenant hosts", async () => {
-    for (const path of ["/manifest.webmanifest", "/api/feedback"]) {
+  it("serves the manifest and takes feedback and sales, but nothing else of the platform on tenant hosts", async () => {
+    for (const path of ["/manifest.webmanifest", "/api/feedback", "/api/sales"]) {
       expect((await proxy(request("sonnenrain.barrechner.ch", path))).status).toBe(200);
     }
     for (const path of ["/dashboard", "/anmelden", "/b/other", "/api/slug-availability"]) {

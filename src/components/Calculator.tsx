@@ -8,6 +8,7 @@ import { DEFAULT_SIZE } from "@/lib/menu";
 import { themeVariables } from "@/lib/theme";
 import { platformOrigin } from "@/lib/urls";
 import { decodeStoredOrder, encodeStoredOrder, type OrderLine } from "@/lib/order-storage";
+import { recordSale, startSendingSales, voidSale, type OutgoingSale } from "@/lib/sales-outbox";
 import FeedbackSheet from "./FeedbackSheet";
 import MenuBoard, { BarLogo } from "./MenuBoard";
 import { Icon, Sheet } from "./ui";
@@ -47,7 +48,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
   const [order, setOrder] = useState<OrderLine[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [staleOrder, setStaleOrder] = useState<OrderLine[]>([]);
-  const [cleared, setCleared] = useState<{ order: OrderLine[]; byCard: boolean } | null>(null);
+  const [cleared, setCleared] = useState<{ order: OrderLine[]; byCard: boolean; sale: OutgoingSale | null } | null>(null);
   const [billOpen, setBillOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -90,6 +91,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
       });
     }
   }, [menu.categories, menu.logoUrl, preview]);
+  useEffect(() => (preview ? undefined : startSendingSales(slug)), [preview, slug]);
   useEffect(() => {
     if (!cleared) return;
     const timer = setTimeout(() => setCleared(null), UNDO_TIMEOUT_MS);
@@ -118,15 +120,16 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
     setBillOpen(true);
   }
 
-  function restoreOrder(lines: OrderLine[], byCard: boolean) {
+  function restoreOrder({ order: lines, byCard, sale }: NonNullable<typeof cleared>) {
     if (!preview) trackOrder("order_restored", lines, byCard);
+    if (sale) voidSale(slug, sale);
     setOrder(lines);
     setCleared(null);
   }
 
   function completeOrder(byCard: boolean) {
     if (!preview) trackOrder("order_completed", order, byCard);
-    setCleared({ order, byCard });
+    setCleared({ order, byCard, sale: preview ? null : recordSale(slug, menu.revision, order, byCard) });
     setOrder([]);
     setBillOpen(false);
   }
@@ -180,7 +183,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
       {cleared && (
         <div role="status" className="undo-bar">
           <span>{cleared.byCard ? "Mit Karte bezahlt" : "Bar bezahlt"}. Nächster Gast.</span>
-          <button type="button" className="link-button" onClick={() => restoreOrder(cleared.order, cleared.byCard)}>Zurückholen</button>
+          <button type="button" className="link-button" onClick={() => restoreOrder(cleared)}>Zurückholen</button>
         </div>
       )}
       <footer className="calculator-footer">
@@ -193,7 +196,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
       {infoOpen && (
         <Sheet label="Info" onClose={() => setInfoOpen(false)}>
           <h2 className="sheet-title">Info</h2>
-          <p>Wir werten aus, wie der Rechner genutzt wird, um ihn zu verbessern.</p>
+          <p>Wir werten aus, wie der Rechner genutzt wird, um ihn zu verbessern. Wer die Bar betreibt, sieht die Verkäufe.</p>
           {/* The link leads to the platform, because the address of a bar does not serve the privacy policy. */}
           <a href={`${platformOrigin()}/datenschutz`} target="_blank" rel="noreferrer" className="link-button -ml-2 justify-self-start">Datenschutz</a>
           <button type="button" className="secondary-button" onClick={() => { setInfoOpen(false); setFeedbackOpen(true); }}>Feedback geben</button>

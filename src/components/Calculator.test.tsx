@@ -7,8 +7,10 @@ import Calculator from "./Calculator";
 import { encodeStoredOrder } from "@/lib/order-storage";
 import { starterConfig } from "@/lib/seed";
 import { track, trackOrder } from "@/lib/analytics";
+import { recordSale, voidSale } from "@/lib/sales-outbox";
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn(), trackOrder: vi.fn() }));
+vi.mock("@/lib/sales-outbox", () => ({ recordSale: vi.fn(() => ({ id: "sale" })), voidSale: vi.fn(), startSendingSales: vi.fn() }));
 
 describe("calculator icons", () => {
   it("renders configured emoji and legacy fallbacks", () => {
@@ -112,6 +114,15 @@ describe("calculator", () => {
     expect(screen.getByText("Tippe auf ein Getränk")).toBeTruthy();
     expect(vi.mocked(trackOrder).mock.calls.map(([event, lines, byCard]) => [event, lines.length, byCard]))
       .toEqual([["order_completed", 2, true], ["order_restored", 2, true], ["order_completed", 1, false]]);
+    expect(vi.mocked(recordSale).mock.calls.map(([slug, , lines, byCard]) => [slug, lines.length, byCard])).toEqual([["bar", 2, true], ["bar", 1, false]]);
+    expect(vi.mocked(voidSale).mock.calls).toEqual([["bar", { id: "sale" }]]);
+  });
+
+  it("does not record sales while the owner tries out a draft", () => {
+    vi.mocked(recordSale).mockClear();
+    render(<Calculator menu={starterConfig()} slug="bar" preview />);
+    click("Lager 3 dl mehr"); click(/1 Getränk/); click("Bar bezahlt");
+    expect(recordSale).not.toHaveBeenCalled();
   });
 
   it("restores the order after a reload, but not one with old prices", () => {

@@ -105,6 +105,7 @@ export default function BarEditor({ barId, slug, initial, published }: Props) {
             <span className="theme-muted block text-sm" role="status">{saving ? "Wird gespeichert…" : !published ? "Entwurf" : changed ? "Live, mit neuen Änderungen" : "Live"}</span>
           </span>
         </button>
+        {published && <Link href={`/dashboard/bars/${barId}/verkauf`} className="icon-button" aria-label="Verkäufe"><Icon name="chart" /></Link>}
         <Link href="/dashboard/bars" className="icon-button" aria-label="Alle Bars und Konto"><Icon name="bars" /></Link>
       </header>
       {modes}

@@ -3,7 +3,7 @@ import { resolveHost } from "@/lib/hostname";
 import { configuredRootDomain } from "@/lib/urls";
 
 // Paths a tenant host serves besides static assets, which the matcher already excludes.
-const TENANT_PATHS = new Set(["/", "/manifest.webmanifest", "/api/feedback"]);
+const TENANT_PATHS = new Set(["/", "/manifest.webmanifest", "/api/feedback", "/api/sales"]);
 
 export function proxy(request: NextRequest) {
   const host = request.headers.get("host") ?? "";

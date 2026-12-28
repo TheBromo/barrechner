@@ -51,6 +51,13 @@
   .card-list { overflow: hidden; border: 1px solid #dcdad2; border-radius: 18px; background: #fff; }
   .card-list > * { display: flex; width: 100%; min-height: 56px; align-items: center; gap: .875rem; border-bottom: 1px solid #ece9e0; padding: .6rem 1rem; text-align: left; }
   .card-list > *:last-child { border-bottom: 0; }
+  .day-bar { display: flex; flex: none; gap: .5rem; overflow-x: auto; margin-inline: -1.25rem; padding: .25rem 1.25rem; }
+  .day-bar a { display: flex; min-height: 44px; flex: none; align-items: center; border: 1px solid #87928d; border-radius: 14px; background: #fff; padding: 0 .875rem; font-weight: 700; }
+  .day-bar a[aria-current] { border-color: #101a17; background: #101a17; color: #fff; }
+  .hour-chart { display: grid; gap: .5rem; border: 1px solid #dcdad2; border-radius: 18px; background: #fff; padding: .875rem 1rem; font-variant-numeric: tabular-nums; }
+  .hour-chart li { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr) auto; align-items: center; gap: .75rem; }
+  .hour-track { display: block; border-left: 1px solid #87928d; }
+  .hour-track span { display: block; min-width: 2px; height: 16px; border-radius: 0 4px 4px 0; background: #1f704c; }
   .file-chip, .reading-card { display: flex; align-items: center; gap: .875rem; border: 1px solid #dcdad2; border-radius: 18px; background: #fff; padding: .875rem 1rem; }
   .file-chip > svg { color: #1f704c; }
   .import-notes { display: grid; gap: .35rem; border-radius: 14px; background: #fff1d5; padding: .75rem 1rem; color: #76501c; font-size: .9375rem; }

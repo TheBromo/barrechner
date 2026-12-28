@@ -14,7 +14,7 @@ export default function TermsPage() {
       </section>
       <section>
         <h2>2. Was Barrechner bietet</h2>
-        <p>Mit Barrechner erstellst du aus deiner Getränkekarte einen Preisrechner und teilst ihn mit deinem Team. Der Dienst ist gratis. Barrechner ist eine Rechenhilfe. Er ist keine Registrierkasse, führt keine Buchhaltung und wickelt keine Zahlungen ab. «Mit Karte bezahlt» schliesst nur die Bestellung im Rechner ab.</p>
+        <p>Mit Barrechner erstellst du aus deiner Getränkekarte einen Preisrechner und teilst ihn mit deinem Team. Der Dienst ist gratis. Barrechner ist eine Rechenhilfe. Er ist keine Registrierkasse, führt keine Buchhaltung und wickelt keine Zahlungen ab. «Mit Karte bezahlt» schliesst nur die Bestellung im Rechner ab. In deinem Konto siehst du, was dein Team im Rechner abgeschlossen hat. Diese Zahlen können unvollständig oder falsch sein und ersetzen keine Abrechnung.</p>
       </section>
       <section>
         <h2>3. Dein Konto</h2>
@@ -44,7 +44,7 @@ export default function TermsPage() {
       <section>
         <h2>9. Datenschutz</h2>
         <p>Welche Daten wir bearbeiten, steht unter <Link href="/datenschutz">Datenschutz</Link>.</p>
-        <p>Um Barrechner zu verbessern und Fehler zu finden, werten wir ohne Cookies aus, wie der Dienst genutzt wird. Das gilt auch für den Rechner deiner Bar. Dabei erfassen wir auch, welche Getränke dein Team zu welchem Preis verkauft. Dein Team findet die Datenschutzseite im Rechner unter «Info».</p>
+        <p>Um Barrechner zu verbessern und Fehler zu finden, werten wir ohne Cookies aus, wie der Dienst genutzt wird. Das gilt auch für den Rechner deiner Bar. Dabei erfassen wir auch, welche Getränke dein Team zu welchem Preis verkauft. Die Verkäufe deiner Bar speichern wir ausserdem, damit du sie in deinem Konto siehst. Dein Team findet die Datenschutzseite im Rechner unter «Info».</p>
       </section>
       <section>
         <h2>10. Änderungen</h2>

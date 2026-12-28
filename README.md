@@ -5,25 +5,26 @@ Multi-Tenant-Preisrechner für Vereinsfeste und kleine Bars. Besitzer verwalten 
 ## Technik
 
 - Next.js 16, React 19, TypeScript und Tailwind CSS 4
-- Supabase Auth, Postgres mit Row Level Security und Storage
+- Postgres bei Neon, angesprochen mit `pg`; die Tabellen stehen in `migrations/`
+- Bilder und Barkarten-Uploads in Vercel Blob
+- Eigene Anmeldung: bcrypt-Passwörter, Sitzungen in der Datenbank, Passwort-Links per Resend
+- Barkarten-Import mit Mistral
 - Vercel Wildcard-Domain und täglicher Cleanup-Job
-- Unveränderliche Veröffentlichungen mit getrenntem Entwurf
 - Service Worker für den zuletzt geladenen Rechner
 
 ## Lokal starten
 
-1. Ein Supabase-Projekt erstellen.
-2. Alle Migrationen aus `supabase/migrations` ausführen (`supabase db push` mit verknüpftem Projekt).
-3. `.env.example` nach `.env.local` kopieren und die Werte eintragen.
-4. In Supabase Auth die Site URL und Redirect URLs für `http://localhost:3000/auth/callback` sowie die Produktionsdomain eintragen. Neue Konten funktionieren sofort, ihre E-Mail-Adresse wird nicht bestätigt.
-5. Abhängigkeiten installieren und starten:
+1. Eine leere Postgres-Datenbank anlegen.
+2. `.env.example` nach `.env.local` kopieren und mindestens `DATABASE_URL` eintragen.
+3. Installieren, Tabellen anlegen und starten:
 
 ```bash
 npm install
+npm run db:migrate
 npm run dev
 ```
 
-Die Plattform läuft unter `http://localhost:3000`, lokale Bars unter `http://{slug}.localhost:3000`.
+Die Plattform läuft unter `http://localhost:3000`, lokale Bars unter `http://{slug}.localhost:3000`. Bilder und der Barkarten-Import brauchen zusätzlich Zugriff auf einen Blob-Store, der Import auch einen Mistral-Key. Ohne `RESEND_API_KEY` erscheinen Passwort-Links in der Konsole.
 
 ## Prüfen
 
@@ -33,52 +34,37 @@ npm run lint
 npm run build
 ```
 
+Die Tests führen die echten Migrationen in einem eingebetteten Postgres (PGlite) aus.
+
 ## Vercel einrichten
 
-1. Alle Werte aus `.env.example` als Production- und Preview-Variablen setzen. Bei einer Vercel-Supabase-Integration mit dem Ressourcenpräfix `supabase_` verwendet die App automatisch `NEXT_PUBLIC_supabase_SUPABASE_PUBLISHABLE_KEY` und `supabase_SUPABASE_SECRET_KEY`; die manuellen Standardnamen sind dann nicht zusätzlich nötig.
-2. `barrechner.ch`, `www.barrechner.ch` und `*.barrechner.ch` zum Projekt hinzufügen. Für das Wildcard-Zertifikat die von Vercel verlangten Nameserver verwenden.
-3. In Supabase die Produktions-Callback-URL `https://barrechner.ch/auth/callback` erlauben.
-4. `CRON_SECRET` muss in Vercel gesetzt sein; Vercel sendet ihn automatisch als Bearer-Token an den täglichen Cleanup-Endpunkt.
-5. Der Barkarten-Import (OCR und Auswertung) braucht bis zu 120 Sekunden (`maxDuration` im Bar-Editor). Der Vercel-Plan muss Funktionen mit dieser Laufzeit erlauben (mit Fluid Compute auch im Hobby-Plan der Fall).
+1. **Neon:** Unter **Storage** eine Neon-Datenbank in der Region Frankfurt anlegen und mit dem Projekt verbinden. Das setzt `DATABASE_URL`. Eigene Datenbank-Branches für Preview-Deployments aktivieren, damit Previews nie die Produktionsdaten verändern.
+2. **Blob:** Unter **Storage** einen Blob-Store mit **öffentlichem** Zugriff anlegen und verbinden. Der Zugriffsmodus lässt sich später nicht ändern.
+3. **Resend:** Die Domain `barrechner.ch` hinzufügen, die angezeigten DNS-Einträge setzen und den API-Key als `RESEND_API_KEY` eintragen. Einen anderen Absender setzt `EMAIL_FROM`.
+4. `CRON_SECRET` und `MISTRAL_API_KEY` setzen. Vercel sendet das Secret automatisch an den täglichen Cleanup-Endpunkt.
+5. `barrechner.ch`, `www.barrechner.ch` und `*.barrechner.ch` zum Projekt hinzufügen. Für das Wildcard-Zertifikat die von Vercel verlangten Nameserver verwenden.
 
-### E-Mail-Vorlage in Supabase
+Der Barkarten-Import braucht bis zu 120 Sekunden (`maxDuration` im Bar-Editor). Der Vercel-Plan muss Funktionen mit dieser Laufzeit erlauben (mit Fluid Compute auch im Hobby-Plan der Fall).
 
-Passwort-Reset-Links müssen auch funktionieren, wenn sie auf einem anderen Gerät geöffnet werden als dem, auf dem sie angefordert wurden. Dafür verwenden sie `token_hash` statt eines PKCE-Codes. Lokal ist die Vorlage in `supabase/config.toml` eingetragen; im gehosteten Projekt unter **Authentication → Email Templates** den Link ersetzen:
+## Deployments und Migrationen
 
-- **Reset Password:** `<a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/passwort-neu">Neues Passwort festlegen</a>`
+Vercel führt vor jedem Build `npm run db:migrate` aus. Das wendet neue Dateien aus `migrations/` je in einer Transaktion an und merkt sie sich in `schema_migrations`. Schlägt eine Migration fehl, bricht der Build ab und die bisherige Version bleibt live. Weil die alte Version während des Builds noch läuft, müssen Migrationen mit ihr verträglich sein.
 
-Die Site URL muss dafür `https://barrechner.ch` sein.
+### Umzug von Supabase
 
-Der vollständige Text liegt in `supabase/templates/recovery.html`. Alte Links mit `code` funktionieren weiterhin im selben Browser.
+Solange die Supabase-Variablen im Projekt gesetzt sind, übernimmt der erste Build mit einer neuen Datenbank einmalig alle Konten, Bars, Versionen, Weiterleitungen und Bilder (`scripts/import-supabase.mjs`). Passwörter bleiben gültig, angemeldete Besitzer müssen sich neu anmelden. An Supabase ändert die Übernahme nichts.
 
-Der Secret- beziehungsweise Service-Role-Key wird ausschliesslich serverseitig verwendet und darf nie mit `NEXT_PUBLIC_` beginnen. Neue `sb_secret_…`-Schlüssel werden gegenüber dem alten `service_role`-JWT bevorzugt.
+1. Neon, Blob und Resend wie oben einrichten, Supabase verbunden lassen. Das Supabase-Projekt darf nicht pausiert sein.
+2. Falls `supabase_POSTGRES_URL_NON_POOLING` fehlt, die Verbindungsadresse des Session-Poolers als `SUPABASE_DB_URL` setzen.
+3. Deployen. Änderungen, die Besitzer während dieses Builds an ihren Bars machen, gehen verloren.
+4. Bars prüfen, danach Supabase in Vercel und GitHub trennen und `scripts/import-supabase.mjs` samt Aufruf entfernen.
 
-## Produktions-Deployments
+## Daten und Sicherheit
 
-Produktions-Deployments laufen über die nativen GitHub-Integrationen von Supabase und Vercel. Dafür sind keine Deployment-Secrets oder eigenen GitHub Actions nötig.
+Der Browser spricht nie direkt mit der Datenbank. Jede Abfrage zu einer Bar prüft in `src/lib/bars.ts` den angemeldeten Besitzer. Das Limit von fünf aktiven Bars, Adresswechsel und Veröffentlichungen laufen in Transaktionen.
 
-1. In Supabase unter **Project Settings → Integrations → GitHub** das Repository verbinden.
-2. Als Working Directory `.` und als Production Branch `main` auswählen.
-3. **Deploy to production** aktivieren, damit Supabase neue Dateien aus `supabase/migrations` automatisch anwendet.
-4. Die normale GitHub-Integration des Vercel-Projekts aktiviert lassen.
-5. In den Production-Environment-Einstellungen von Vercel unter **Deployment Checks** den Supabase-Produktionsstatus als erforderlichen Check hinzufügen.
+Von Sitzungen und Passwort-Links speichert die Datenbank nur Hashes. Ein neues Passwort beendet alle Sitzungen des Kontos. Neue Konten funktionieren sofort, ihre E-Mail-Adresse wird nicht bestätigt.
 
-Der Deployment Check ist wichtig: Supabase und Vercel reagieren unabhängig auf denselben Push. Vercel darf den fertigen Build erst der Produktionsdomain zuweisen, nachdem die Supabase-Migration erfolgreich abgeschlossen wurde. Schlägt sie fehl, bleibt die bisherige Version live.
-
-Optional kann der Supabase-Preview-Check zusätzlich in den GitHub-Branch-Regeln für `main` als erforderlicher Status Check eingetragen werden. Fehlerhafte Migrationen können dann nicht gemergt werden.
-
-Wurden ältere Migrationen bereits manuell ausgeführt, fehlen aber in der Supabase-Migrationshistorie, müssen sie einmalig vor dem ersten automatischen Deployment als angewendet markiert werden. Noch nicht ausgeführte Migrationen (insbesondere `20260823000000_production_hardening.sql`) dürfen dabei nicht als angewendet markiert werden:
-
-```bash
-npx supabase@latest migration repair 20260820000000 --status applied
-npx supabase@latest migration repair 20260821000000 --status applied
-npx supabase@latest db push --dry-run
-```
-
-## Datenmodell und Sicherheit
-
-Die Migration enthält alle Tabellen, Indizes, RLS-Regeln und transaktionalen Funktionen. Das Limit von fünf aktiven Bars, Slug-Wechsel, Publish, Archivierung und Wiederherstellung werden in der Datenbank atomar geprüft. Öffentliche Rechner werden serverseitig über den Service-Client gelesen; alle Verwaltungsaktionen prüfen zusätzlich den angemeldeten Benutzer und die RLS-Regeln.
-
-Interne Datenbankfunktionen (`consume_rate_limit`, `purge_expired_data`) sind nur für den Service-Role-Key ausführbar. Bilder werden nur akzeptiert, wenn sie für dieselbe Bar hochgeladen wurden; nicht mehr verwendete Bilder entfernt der tägliche Cleanup nach einem Tag. Besitzer können ihr Konto unter **Konto** samt allen Bars und Bildern löschen.
+Bilder werden nur akzeptiert, wenn sie für dieselbe Bar hochgeladen wurden; nicht mehr verwendete Bilder entfernt der tägliche Cleanup nach einem Tag. Hochgeladene Barkarten werden direkt nach der Erkennung gelöscht. Besitzer können ihr Konto unter **Konto** samt allen Bars und Bildern löschen.
 
 Bestellungen verlassen das Gerät nicht. Sie werden pro Bar und veröffentlichter Version im Browser gespeichert und bei einer Preislistenänderung sicher verworfen.

@@ -1,37 +1,37 @@
 import "server-only";
-import { createClient } from "@supabase/supabase-js";
+import { cache } from "react";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { publicSupabaseEnv } from "@/lib/env";
-import { hasRecentEmailLinkLogin } from "@/lib/reauth";
+import { SESSION_DAYS, createSession, deleteSession, findSessionUser, type User } from "@/lib/accounts";
 
 export const DELETE_ACCOUNT_CONFIRMATION = "LÖSCHEN";
+const SESSION_COOKIE = "barrechner_session";
 
-export async function currentUser() {
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.auth.getUser();
-  if (error) return null;
-  return data.user;
+// Deduplicated per request: the dashboard layout and its pages all need the user.
+export const currentUser = cache(async (): Promise<User | null> => {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  return token ? findSessionUser(token) : null;
+});
+
+export async function requireUser(): Promise<User> {
+  return await currentUser() ?? redirect("/anmelden");
 }
 
-export async function requireUser() {
-  const user = await currentUser();
-  if (!user) redirect("/anmelden?next=/dashboard");
-  return user;
+export async function startSession(userId: string) {
+  const token = await createSession(userId);
+  // No `domain`: the cookie must never reach the bars' subdomains.
+  (await cookies()).set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_DAYS * 24 * 60 * 60,
+  });
 }
 
-/** Whether the current session came from a password-reset or login link sent moments ago. */
-export async function sessionFromRecentEmailLink(): Promise<boolean> {
-  const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.auth.getClaims();
-  return hasRecentEmailLinkLogin(data?.claims?.amr);
-}
-
-/** Check a password without touching the caller's session cookies. */
-export async function verifyPassword(email: string, password: string): Promise<boolean> {
-  if (!email || !password) return false;
-  const { url, publishableKey } = publicSupabaseEnv();
-  const client = createClient(url, publishableKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const { error } = await client.auth.signInWithPassword({ email, password });
-  return !error;
+export async function endSession() {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (token) await deleteSession(token);
+  store.delete(SESSION_COOKIE);
 }

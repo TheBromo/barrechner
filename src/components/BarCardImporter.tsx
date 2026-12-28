@@ -47,13 +47,13 @@ export default function BarCardImporter({
     let importId = "";
     try {
       setStatus("uploading");
-      const prepared = await prepareBarImportAction(barId, { name: file.name, size: file.size, type: file.type });
+      const prepared = await prepareBarImportAction(barId, { size: file.size, type: file.type });
       if (!prepared.ok) throw new Error(prepared.error);
       importId = prepared.importId;
-      // The signed URL carries its own authorization, so the browser needs no Supabase client or keys.
+      // The signed URL carries its own authorization, so the browser needs no storage credentials.
       const uploaded = await fetch(prepared.uploadUrl, {
         method: "PUT",
-        headers: { "content-type": file.type, "x-upsert": "false" },
+        headers: { "content-type": file.type },
         body: file,
       }).catch(() => null);
       if (!uploaded?.ok) throw new Error("Die Datei konnte nicht hochgeladen werden.");

@@ -10,13 +10,11 @@ type Props = {
   submitLabel: string;
   action: (state: AuthState, formData: FormData) => Promise<AuthState>;
   mode: "login" | "signup" | "forgot" | "new-password";
-  /** Ask for the current password when the session did not come from a fresh reset link. */
-  requireCurrentPassword?: boolean;
-  /** Shown until the form is submitted, e.g. why the user was sent here. */
-  notice?: string;
+  /** From an emailed reset link. Without it, a new password needs the current one. */
+  resetToken?: string;
 };
 
-export default function AuthForm({ title, subtitle, submitLabel, action, mode, requireCurrentPassword = false, notice }: Props) {
+export default function AuthForm({ title, subtitle, submitLabel, action, mode, resetToken }: Props) {
   const [state, formAction, pending] = useActionState(action, null);
   const passwordRequired = mode === "login" || mode === "signup" || mode === "new-password";
   const emailRequired = mode !== "new-password";
@@ -35,7 +33,8 @@ export default function AuthForm({ title, subtitle, submitLabel, action, mode, r
               <input name="email" type="email" autoComplete="email" required className="field-input" placeholder="du@beispiel.ch" />
             </label>
           )}
-          {requireCurrentPassword && (
+          {resetToken && <input type="hidden" name="token" value={resetToken} />}
+          {mode === "new-password" && !resetToken && (
             <label className="field-label">Aktuelles Passwort
               <input name="currentPassword" type="password" autoComplete="current-password" required className="field-input" />
             </label>
@@ -45,7 +44,6 @@ export default function AuthForm({ title, subtitle, submitLabel, action, mode, r
               <input name="password" type="password" minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} required className="field-input" placeholder="Mindestens 8 Zeichen" />
             </label>
           )}
-          {!state && notice && <p role="alert" className="form-message error">{notice}</p>}
           {state?.error && <p role="alert" className="form-message error">{state.error}</p>}
           {state?.success && <p role="status" className="form-message success">{state.success}</p>}
           <button disabled={pending} className="primary-button w-full">{pending ? "Bitte warten…" : submitLabel}</button>
@@ -55,7 +53,7 @@ export default function AuthForm({ title, subtitle, submitLabel, action, mode, r
           {mode === "login" && <><Link href="/registrieren">Konto erstellen</Link><Link href="/passwort-vergessen">Passwort vergessen?</Link></>}
           {mode === "signup" && <Link href="/anmelden">Bereits registriert?</Link>}
           {mode === "forgot" && <Link href="/anmelden">Zur Anmeldung</Link>}
-          {mode === "new-password" && <Link href="/dashboard">Zurück zur Übersicht</Link>}
+          {mode === "new-password" && (resetToken ? <Link href="/passwort-vergessen">Neuen Link anfordern</Link> : <Link href="/dashboard">Zurück zur Übersicht</Link>)}
         </div>
       </section>
     </main>

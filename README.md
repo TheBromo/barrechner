@@ -44,7 +44,7 @@ Die Tests führen die echten Migrationen in einem eingebetteten Postgres (PGlite
 4. `CRON_SECRET` und `MISTRAL_API_KEY` setzen. Vercel sendet das Secret automatisch an den täglichen Cleanup-Endpunkt.
 5. `barrechner.ch`, `www.barrechner.ch` und `*.barrechner.ch` zum Projekt hinzufügen. Für das Wildcard-Zertifikat die von Vercel verlangten Nameserver verwenden.
 
-Der Barkarten-Import braucht bis zu 120 Sekunden (`maxDuration` im Bar-Editor). Der Vercel-Plan muss Funktionen mit dieser Laufzeit erlauben (mit Fluid Compute auch im Hobby-Plan der Fall).
+Der Barkarten-Import braucht bis zu 300 Sekunden (`maxDuration` im Bar-Editor). Der Vercel-Plan muss Funktionen mit dieser Laufzeit erlauben (mit Fluid Compute auch im Hobby-Plan der Fall).
 
 ## Deployments und Migrationen
 

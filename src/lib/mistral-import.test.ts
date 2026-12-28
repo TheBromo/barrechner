@@ -11,10 +11,10 @@ describe("Mistral bar-card pipeline", () => {
   it("passes OCR structure to the classifier and validates its structured response", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ pages: [{ markdown: "# Bier\nLager 5.00", blocks: [{ type: "title", content: "Bier" }] }] }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({
+      .mockResolvedValueOnce(new Response(JSON.stringify({ choices: [{ message: { content: [{ type: "thinking", thinking: [{ type: "text", text: "Bier ist eine Kategorie." }] }, { type: "text", text: JSON.stringify({
         categories: [{ name: "Bier", emoji: "🍺", items: [{ name: "Lager", note: "", variants: [{ label: "Standard", priceChf: 5, uncertain: false, uncertaintyReason: "" }] }] }],
         warnings: [],
-      }) } }] }), { status: 200 }));
+      }) }] } }] }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
     const proposal = await importBarCard("https://example.com/card.pdf", "application/pdf");
@@ -22,7 +22,8 @@ describe("Mistral bar-card pipeline", () => {
     expect(proposal.categories[0].name).toBe("Bier");
     expect(proposal.categories[0].items[0].variants[0].price).toBe(500);
     const classifierBody = JSON.parse(fetchMock.mock.calls[1][1].body as string);
-    expect(classifierBody.model).toBe("mistral-small-latest");
+    expect(classifierBody.model).toBe("mistral-large-latest");
+    expect(classifierBody.reasoning_effort).toBe("low");
     expect(classifierBody.response_format.type).toBe("json_schema");
     expect(classifierBody.messages[1].content).toContain("# Bier");
   });

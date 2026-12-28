@@ -141,9 +141,11 @@ export async function importBarCard(downloadUrl: string, mimeType: ImportMimeTyp
   if (pages.length > MAX_IMPORT_PAGES) throw new Error(`Die Barkarte darf höchstens ${MAX_IMPORT_PAGES} Seiten enthalten.`);
 
   const chatResponse = await mistralFetch("/chat/completions", {
-    model: "mistral-small-latest",
+    model: "mistral-large-latest",
+    // This model always reasons, and at "high" unless told otherwise. Reasoning counts towards max_tokens.
+    reasoning_effort: "low",
     temperature: 0,
-    max_tokens: 12_000,
+    max_tokens: 32_000,
     response_format: { type: "json_schema", json_schema: { name: "bar_card_import", strict: true, schema: IMPORT_SCHEMA } },
     messages: [
       {
@@ -161,7 +163,7 @@ export async function importBarCard(downloadUrl: string, mimeType: ImportMimeTyp
       },
       { role: "user", content: ocrContext(pages) },
     ],
-  }, 50_000) as { choices?: Array<{ message?: { content?: string | Array<{ type?: string; text?: string }> } }> };
+  }, 200_000) as { choices?: Array<{ message?: { content?: string | Array<{ type?: string; text?: string }> } }> };
 
   const content = chatResponse.choices?.[0]?.message?.content;
   const jsonText = typeof content === "string"

@@ -1,9 +1,12 @@
 "use client";
 
+import { useEffect } from "react";
 import MessagePage from "@/components/MessagePage";
+import { reportError } from "@/lib/analytics";
 import "./globals.css";
 
-export default function GlobalError({ retry }: { error: unknown; retry: () => void }) {
+export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
+  useEffect(() => reportError(error), [error]);
   return (
     <html lang="de-CH">
       <body>

@@ -1,9 +1,12 @@
 import "server-only";
+import { ServiceError } from "./errors";
+import { logError } from "./log";
 
 const DEFAULT_FROM = "Barrechner <noreply@barrechner.ch>";
 
 export function assertEmailConfigured() {
   if (!process.env.RESEND_API_KEY && process.env.NODE_ENV === "production") {
+    logError("email.config", new ServiceError("RESEND_API_KEY fehlt."));
     throw new Error("Der E-Mail-Versand ist noch nicht eingerichtet.");
   }
 }
@@ -25,5 +28,5 @@ export async function sendPasswordResetEmail(to: string, link: string) {
     }),
     signal: AbortSignal.timeout(10_000),
   });
-  if (!response.ok) throw new Error(`Resend antwortet mit ${response.status}: ${(await response.text()).slice(0, 300)}`);
+  if (!response.ok) throw new ServiceError(`Resend antwortet mit ${response.status}: ${(await response.text()).slice(0, 300)}`);
 }

@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { cancelBarImportAction, prepareBarImportAction } from "@/app/dashboard/actions";
+import { track } from "@/lib/analytics";
 import type { ImportProposal, ProcessImportResult } from "@/lib/bar-import";
 
 /** Progress of a menu import. `error` is a German message that can be shown to the owner. */
@@ -25,23 +26,32 @@ export function useMenuImport() {
     const run = ++latest.current;
     const show = (next: ImportState) => { if (latest.current === run) setState(next); };
     show({ status: "reading" });
+    const startedAt = Date.now();
+    const finish = (next: Extract<ImportState, { status: "ready" | "failed" }>) => {
+      track("menu_import_finished", {
+        ok: next.status === "ready",
+        seconds: Math.round((Date.now() - startedAt) / 1000),
+        ...(next.status === "ready" ? { drinks: next.proposal.categories.flatMap((category) => category.items).length } : { reason: next.error }),
+      });
+      show(next);
+    };
     let importId = "";
     try {
       const prepared = await prepareBarImportAction(barId, { size: file.size, type: file.type });
-      if (!prepared.ok) return show({ status: "failed", error: prepared.error });
+      if (!prepared.ok) return finish({ status: "failed", error: prepared.error });
       importId = prepared.importId;
       // The upload URL is signed, so the browser needs no credentials for the storage.
       const uploaded = await fetch(prepared.uploadUrl, { method: "PUT", headers: { "content-type": file.type }, body: file }).catch(() => null);
       if (!uploaded?.ok) {
-        show({ status: "failed", error: "Die Datei konnte nicht hochgeladen werden." });
+        finish({ status: "failed", error: "Die Datei konnte nicht hochgeladen werden." });
         await cancelBarImportAction(barId, importId);
         return;
       }
       const response = await fetch("/api/menu-import", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ barId, importId }) });
       const processed = await response.json() as ProcessImportResult;
-      show(processed.ok ? { status: "ready", proposal: processed.proposal } : { status: "failed", error: processed.error });
+      finish(processed.ok ? { status: "ready", proposal: processed.proposal } : { status: "failed", error: processed.error });
     } catch {
-      show({ status: "failed", error: "Die Verbindung wurde unterbrochen." });
+      finish({ status: "failed", error: "Die Verbindung wurde unterbrochen." });
     }
   }, []);
 

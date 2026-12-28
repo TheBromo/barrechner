@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { saveDraftAction } from "@/app/dashboard/actions";
+import { track } from "@/lib/analytics";
 import type { BarConfig, Category } from "@/lib/types";
 import { FileButton, IMPORT_NOTE, ImportFailed, ImportProgress, ImportReview, StepHeader } from "./ImportParts";
 import { useAttempt } from "./useAttempt";
@@ -25,7 +26,7 @@ export default function MenuReimport({ barId, config }: { barId: string; config:
 
   useUnloadWarning(state.status !== "idle");
 
-  const choose = (next: File) => { setFile(next); void start(barId, next); };
+  const choose = (next: File) => { track("menu_chosen", { file_type: next.type }); setFile(next); void start(barId, next); };
 
   const save = (categories: Category[]) => attempt(async () => {
     const result = await saveDraftAction(barId, JSON.stringify({ ...config, categories }));

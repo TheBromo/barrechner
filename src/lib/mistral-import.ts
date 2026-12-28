@@ -1,4 +1,5 @@
 import "server-only";
+import { ServiceError } from "./errors";
 import { logError } from "./log";
 import { MAX_IMPORT_PAGES, type ImportMimeType, type ImportProposal, validateImportProposal } from "./bar-import";
 
@@ -84,7 +85,10 @@ const IMPORT_SCHEMA = {
 
 function apiKey(): string {
   const value = process.env.MISTRAL_API_KEY;
-  if (!value) throw new Error("Mistral OCR ist nicht konfiguriert.");
+  if (!value) {
+    logError("mistral.config", new ServiceError("MISTRAL_API_KEY fehlt."));
+    throw new Error("Mistral OCR ist nicht konfiguriert.");
+  }
   return value;
 }
 
@@ -100,12 +104,14 @@ async function mistralFetch(path: string, body: unknown, timeoutMs: number): Pro
     });
   } catch (error) {
     if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+      logError("mistral.timeout", new ServiceError("Mistral hat nicht rechtzeitig geantwortet."), { path });
       throw new Error("Mistral hat zu lange für die Erkennung gebraucht. Bitte versuche es erneut.");
     }
+    logError("mistral.unreachable", new ServiceError("Mistral ist nicht erreichbar."), { path });
     throw new Error("Mistral ist momentan nicht erreichbar. Bitte versuche es später erneut.");
   }
   if (!response.ok) {
-    logError("mistral.request", new Error((await response.text().catch(() => "")).slice(0, 500)), { path, status: response.status });
+    logError("mistral.request", new ServiceError((await response.text().catch(() => "")).slice(0, 500)), { path, status: response.status });
     // No credit left or spending limit reached: only the operator can fix this.
     if (response.status === 402) throw new Error("Der Barkarten-Import ist zurzeit nicht verfügbar. Du kannst die Getränke von Hand eintragen.");
     if (response.status === 429) throw new Error("Mistral ist momentan ausgelastet. Bitte versuche es später erneut.");

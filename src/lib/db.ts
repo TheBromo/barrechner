@@ -1,4 +1,5 @@
 import "server-only";
+import { SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 import { attachDatabasePool } from "@vercel/functions";
 import { Pool, type QueryResultRow } from "pg";
 
@@ -36,12 +37,19 @@ function getPool(): Pool {
   return pool;
 }
 
+/** Runs a statement and records its duration. Only the text with its placeholders is recorded, never the values. */
 async function run<T extends Row>(client: Client, text: string, values?: unknown[]): Promise<T[]> {
-  try {
-    return (await client.query(text, values)).rows as T[];
-  } catch (error) {
-    throw new DatabaseError(error);
-  }
+  const attributes = { "db.system.name": "postgresql", "db.query.text": text };
+  return trace.getTracer("barrechner").startActiveSpan(`db ${text.trim().split(/\s+/, 1)[0]}`, { kind: SpanKind.CLIENT, attributes }, async (span) => {
+    try {
+      return (await client.query(text, values)).rows as T[];
+    } catch (error) {
+      span.setStatus({ code: SpanStatusCode.ERROR });
+      throw new DatabaseError(error);
+    } finally {
+      span.end();
+    }
+  });
 }
 
 export const query: Query = (text, values) => run(getPool(), text, values);

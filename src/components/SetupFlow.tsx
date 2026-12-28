@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { authenticateAction } from "@/app/auth/actions";
 import { nameBarAction, publishBarAction, saveDraftAction, startBarAction } from "@/app/dashboard/actions";
+import { track } from "@/lib/analytics";
 import { formatPrice } from "@/lib/format";
 import { emptyConfig } from "@/lib/seed";
 import { normalizeSlug } from "@/lib/slug";
@@ -86,6 +87,8 @@ export default function SetupFlow({ signedIn, landing = false }: Props) {
   }
 
   function choose(menu: File | null) {
+    if (menu) track("menu_chosen", { file_type: menu.type });
+    else track("setup_without_menu");
     setFile(menu);
     if (!menu) reset();
     if (authenticated) void attempt(() => openBar(menu, false));
@@ -97,6 +100,7 @@ export default function SetupFlow({ signedIn, landing = false }: Props) {
       if (!authenticated) {
         const result = await authenticateAction(mode, email, password);
         if (!result.ok) return result.error;
+        track(mode === "signup" ? "signed_up" : "signed_in");
         setAuthenticated(true);
       }
       return openBar(file, true);
@@ -107,6 +111,7 @@ export default function SetupFlow({ signedIn, landing = false }: Props) {
     void attempt(async () => {
       const result = await nameBarAction(barId, name, slug);
       if (!result.ok) return result.error;
+      track("bar_named");
       setNamed({ name, slug });
       if (!file) router.push(`/dashboard/bars/${barId}`);
       else openStep("karte");
@@ -130,6 +135,7 @@ export default function SetupFlow({ signedIn, landing = false }: Props) {
       if (!saved.ok) return saved.error;
       const published = await publishBarAction(barId);
       if (!published.ok) return published.error;
+      track("bar_published", { first: true });
       router.replace(`/dashboard/bars/${barId}/teilen`);
     });
   }

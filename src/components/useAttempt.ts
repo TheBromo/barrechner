@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { track } from "@/lib/analytics";
 
 /** Message for the user when the server cannot be reached. */
 export const CONNECTION_ERROR = "Keine Verbindung. Bitte versuche es erneut.";
@@ -24,7 +25,9 @@ export function useAttempt() {
   async function attempt(work: () => Promise<string | void>) {
     setBusy(true);
     setError("");
-    setError(await work().catch(() => CONNECTION_ERROR) ?? "");
+    const problem = await work().catch(() => CONNECTION_ERROR) ?? "";
+    if (problem) track("problem_shown", { message: problem });
+    setError(problem);
     setBusy(false);
   }
   return { busy, error, attempt };

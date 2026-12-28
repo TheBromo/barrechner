@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import type { AuthState } from "@/app/auth/actions";
+import { track } from "@/lib/analytics";
 import LegalLinks from "./LegalLinks";
 import { Icon } from "./ui";
 
@@ -18,6 +19,8 @@ type Props = {
 /** Form for logging in, requesting a reset link and setting a new password. */
 export default function AuthForm({ title, submitLabel, action, mode, resetToken }: Props) {
   const [state, formAction, pending] = useActionState(action, null);
+  // A successful login leaves this page, so only failures arrive here.
+  useEffect(() => { if (state?.error) track("problem_shown", { message: state.error }); }, [state]);
   return (
     <form action={formAction} className="screen">
       <header className="top-bar"><Link href={mode === "new-password" && !resetToken ? "/dashboard/bars" : mode === "forgot" ? "/anmelden" : "/"} aria-label="Zurück" className="icon-button"><Icon name="back" /></Link></header>

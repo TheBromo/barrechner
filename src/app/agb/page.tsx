@@ -44,6 +44,7 @@ export default function TermsPage() {
       <section>
         <h2>9. Datenschutz</h2>
         <p>Welche Daten wir bearbeiten, steht unter <Link href="/datenschutz">Datenschutz</Link>.</p>
+        <p>Um Barrechner zu verbessern und Fehler zu finden, werten wir ohne Cookies aus, wie der Dienst genutzt wird. Das gilt auch für den Rechner deiner Bar. Bestellte Getränke und Beträge erfassen wir nicht. Weise dein Team auf die Datenschutzseite hin, wenn du den Link teilst.</p>
       </section>
       <section>
         <h2>10. Änderungen</h2>

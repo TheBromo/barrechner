@@ -17,7 +17,8 @@ export default function PrivacyPage() {
         <ul>
           <li>Wer nur den Rechner einer Bar benutzt, braucht kein Konto. Bestellungen bleiben auf dem Gerät.</li>
           <li>Von Barbetreibern speichern wir die E-Mail-Adresse, das verschlüsselte Passwort und die Angaben zur Bar.</li>
-          <li>Es gibt keine Werbung, keine Besucherstatistik und kein Tracking. Wir verkaufen keine Daten.</li>
+          <li>Wir messen ohne Cookies, wie Barrechner genutzt wird und wo Fehler auftreten. Welche Getränke bestellt werden und was sie kosten, erfassen wir dabei nicht.</li>
+          <li>Es gibt keine Werbung. Wir verkaufen keine Daten.</li>
         </ul>
       </section>
       <section>
@@ -32,7 +33,7 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>3. Wenn du den Rechner einer Bar benutzt</h2>
-        <p>Die laufende Bestellung wird nur im Browser deines Geräts gespeichert, damit sie nach einem Neuladen noch da ist. Der Rechner selbst wird dort ebenfalls abgelegt, damit er ohne Internet funktioniert. Wir erhalten weder Bestellungen noch Beträge. Du kannst beides löschen, indem du die Websitedaten im Browser löschst.</p>
+        <p>Die laufende Bestellung wird nur im Browser deines Geräts gespeichert, damit sie nach einem Neuladen noch da ist. Der Rechner selbst wird dort ebenfalls abgelegt, damit er ohne Internet funktioniert. Wir erhalten weder die bestellten Getränke noch Beträge. Für die Statistik erfahren wir nur, dass eine Bestellung abgeschlossen wurde und ob mit «Bar bezahlt» oder «Mit Karte bezahlt» (siehe Abschnitt 6). Du kannst beides löschen, indem du die Websitedaten im Browser löschst.</p>
       </section>
       <section>
         <h2>4. Wenn du ein Konto hast</h2>
@@ -50,36 +51,49 @@ export default function PrivacyPage() {
         <p>Mistral kann die Karte und das Ergebnis nach eigenen Angaben bis zu 30 Tage aufbewahren, um Missbrauch zu erkennen. Die Verwendung zur Verbesserung seiner Modelle haben wir ausgeschaltet. Lade trotzdem nur Karten ohne Personendaten hoch. Du kannst die Getränke auch von Hand eintragen.</p>
       </section>
       <section>
-        <h2>6. Cookies</h2>
-        <p>Wir setzen ein einziges Cookie. Es heisst <code>barrechner_session</code>, hält dich nach der Anmeldung bis zu 90 Tage angemeldet und wird beim Abmelden gelöscht. Ohne Konto setzen wir kein Cookie. Einen Cookie-Banner braucht es deshalb nicht.</p>
+        <h2>6. Statistik und Fehlermeldungen</h2>
+        <p>Wir wollen wissen, welche Teile von Barrechner genutzt werden, wo jemand nicht weiterkommt und wann etwas nicht funktioniert. Dafür verwenden wir PostHog, auf barrechner.ch und in den Rechnern der Bars. Erfasst werden:</p>
+        <ul>
+          <li><strong>Nutzung:</strong> aufgerufene Seiten, die Seite, von der du kommst, Zeitpunkt, Browser, Gerätetyp, Bildschirmgrösse und Sprache, dazu einzelne Schritte wie «Bar veröffentlicht», «Karte eingelesen» oder «Bestellung abgeschlossen» und angezeigte Fehlermeldungen.</li>
+          <li><strong>Fehler:</strong> technische Angaben zum Fehler und zur Stelle im Programm, auf dem Server auch die interne Nummer der betroffenen Bar.</li>
+          <li><strong>Geschwindigkeit:</strong> wie lange unsere Server für eine Anfrage, eine Datenbankabfrage oder einen anderen Dienst brauchen.</li>
+        </ul>
+        <p>Dein Browser speichert dafür nichts, weder Cookies noch andere Kennungen. PostHog berechnet auf dem Server aus IP-Adresse, Browsertyp, Webadresse und einem täglich wechselnden Zufallswert einen Prüfwert, um Besuche zu zählen. Die IP-Adresse selbst wird nicht mit den Ereignissen gespeichert. Am nächsten Tag erkennen wir dich nicht wieder. Mit deinem Konto oder deiner E-Mail-Adresse verknüpfen wir die Statistik nicht, und wir zeichnen weder deinen Bildschirm noch deine Eingaben auf.</p>
+        <p>Du kannst die Statistik im Browser ausschalten: Sendet er das Signal «Global Privacy Control» oder «Do Not Track», erfasst er weder Nutzung noch Fehler. Fehler und Geschwindigkeit auf unseren Servern erfassen wir weiterhin.</p>
       </section>
       <section>
-        <h2>7. Wer Daten für uns bearbeitet</h2>
+        <h2>7. Cookies</h2>
+        <p>Wir setzen ein einziges Cookie. Es heisst <code>barrechner_session</code>, hält dich nach der Anmeldung bis zu 90 Tage angemeldet und wird beim Abmelden gelöscht. Ohne Konto setzen wir kein Cookie. Auch die Statistik kommt ohne Cookies aus. Einen Cookie-Banner braucht es deshalb nicht.</p>
+      </section>
+      <section>
+        <h2>8. Wer Daten für uns bearbeitet</h2>
         <ul>
           <li><strong>Vercel Inc., USA:</strong> Hosting und Speicher für Bilder und Karten. Die Server stehen in Frankfurt, Deutschland.</li>
           <li><strong>Neon (Databricks, Inc.), USA:</strong> Datenbank mit Konten und Bars. Die Server stehen in Frankfurt, Deutschland.</li>
           <li><strong>Resend (Plus Five Five, Inc.), USA:</strong> Versand der E-Mail bei vergessenem Passwort. Bearbeitet wird sie in den USA.</li>
           <li><strong>Mistral AI, Frankreich:</strong> Lesen der Getränkekarten, standardmässig in der EU.</li>
+          <li><strong>PostHog Inc., USA:</strong> Statistik, Fehlermeldungen und Messung der Geschwindigkeit. Die Server stehen in Frankfurt, Deutschland.</li>
         </ul>
-        <p>Für Deutschland und Frankreich anerkennt die Schweiz einen angemessenen Datenschutz. Auch wenn die Server in der EU stehen, ist ein Zugriff aus den USA möglich. Vercel ist nach dem Swiss-U.S. Data Privacy Framework zertifiziert. Für Neon und Resend gelten die Standardvertragsklauseln der EU mit Anpassungen für die Schweiz.</p>
+        <p>Für Deutschland und Frankreich anerkennt die Schweiz einen angemessenen Datenschutz. Auch wenn die Server in der EU stehen, ist ein Zugriff aus den USA möglich. Vercel und PostHog sind nach dem Swiss-U.S. Data Privacy Framework zertifiziert. Für Neon und Resend gelten die Standardvertragsklauseln der EU mit Anpassungen für die Schweiz.</p>
         <p>Sonst geben wir Daten nur weiter, wenn uns ein Gesetz dazu verpflichtet.</p>
       </section>
       <section>
-        <h2>8. Wie lange wir Daten aufbewahren</h2>
+        <h2>9. Wie lange wir Daten aufbewahren</h2>
         <ul>
           <li>Konto und Bars bleiben gespeichert, bis du sie löschst.</li>
           <li>Archivierte Bars löschen wir nach 30 Tagen samt Bildern.</li>
           <li>Bilder, die keine Bar mehr verwendet, löschen wir beim täglichen Aufräumen, frühestens nach einem Tag.</li>
           <li>Änderst du die Adresse einer Bar, leitet die alte noch 30 Tage weiter.</li>
+          <li>Statistik und Fehlermeldungen löscht PostHog nach einem Jahr.</li>
         </ul>
         <p>Dein Konto löschst du unter «Deine Bars» mit «Konto löschen». Konto, Bars und Bilder werden dann sofort gelöscht. In Sicherungen und Protokollen unserer Anbieter können Daten noch für begrenzte Zeit vorhanden sein.</p>
       </section>
       <section>
-        <h2>9. Deine Rechte</h2>
+        <h2>10. Deine Rechte</h2>
         <p>Du kannst Auskunft über deine Daten verlangen, sie berichtigen oder löschen lassen, sie in einem gängigen Format herausverlangen und der Bearbeitung widersprechen. Schreib uns dazu eine E-Mail. Du kannst dich auch an den Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (<a href="https://www.edoeb.admin.ch" target="_blank" rel="noreferrer">EDÖB</a>) wenden.</p>
       </section>
       <section>
-        <h2>10. Sicherheit und Änderungen</h2>
+        <h2>11. Sicherheit und Änderungen</h2>
         <p>Die Verbindung zur Website ist verschlüsselt, und nur du kannst deine Bars bearbeiten. Ändert sich, wie wir Daten bearbeiten, passen wir diese Seite an. Es gilt die Fassung, die hier steht.</p>
       </section>
       <p className="muted">Aufgebaut auf dem Datenschutz Generator Schweiz von Garçon Studios, von uns angepasst.</p>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { track } from "@/lib/analytics";
 import type { Drink, Menu, Variant } from "@/lib/types";
 import { formatPrice, parsePrice } from "@/lib/format";
 import { DEFAULT_SIZE } from "@/lib/menu";
@@ -57,6 +58,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
     setOrder(stored.lines);
     setStaleOrder(stored.stale);
     setLoaded(true);
+    if (stored.stale.length) track("new_prices_shown");
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [menu.revision, preview, storageKey]);
   useEffect(() => {
@@ -103,7 +105,19 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
     setOrder((lines) => lines.map((line) => (line.key === key ? { ...line, qty: line.qty - 1 } : line)).filter((line) => line.qty > 0));
   }
 
+  function openBill() {
+    if (!preview) track("bill_opened");
+    setBillOpen(true);
+  }
+
+  function restoreOrder(lines: OrderLine[]) {
+    if (!preview) track("order_restored");
+    setOrder(lines);
+    setCleared(null);
+  }
+
   function completeOrder(byCard: boolean) {
+    if (!preview) track("order_completed", { payment: byCard ? "card" : "cash" });
     setCleared({ order, byCard });
     setOrder([]);
     setBillOpen(false);
@@ -155,12 +169,12 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
       {cleared && (
         <div role="status" className="undo-bar">
           <span>{cleared.byCard ? "Mit Karte bezahlt" : "Bar bezahlt"}. Nächster Gast.</span>
-          <button type="button" className="link-button" onClick={() => { setOrder(cleared.order); setCleared(null); }}>Zurückholen</button>
+          <button type="button" className="link-button" onClick={() => restoreOrder(cleared.order)}>Zurückholen</button>
         </div>
       )}
       <footer className="calculator-footer">
         {count > 0
-          ? <button type="button" onClick={() => setBillOpen(true)} className="total-button"><span>{count === 1 ? "1 Getränk" : `${count} Getränke`}</span><strong aria-live="polite">CHF {formatPrice(total)}</strong></button>
+          ? <button type="button" onClick={openBill} className="total-button"><span>{count === 1 ? "1 Getränk" : `${count} Getränke`}</span><strong aria-live="polite">CHF {formatPrice(total)}</strong></button>
           : <p>Tippe auf ein Getränk</p>}
       </footer>
 

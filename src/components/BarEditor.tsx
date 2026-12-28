@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import { discardDraftAction, publishBarAction } from "@/app/dashboard/actions";
+import { track } from "@/lib/analytics";
 import { formatPrice } from "@/lib/format";
 import { DEFAULT_SIZE, hasSameContent, moveItem } from "@/lib/menu";
 import { themeVariables } from "@/lib/theme";
@@ -63,6 +64,7 @@ export default function BarEditor({ barId, slug, initial, published }: Props) {
     if (!await flush()) return;
     const result = await publishBarAction(barId);
     if (!result.ok) return result.error;
+    track("bar_published", { first: !published });
     if (published) setNotice("Die Änderungen sind live.");
     else router.push(`/dashboard/bars/${barId}/teilen`);
   });
@@ -72,6 +74,7 @@ export default function BarEditor({ barId, slug, initial, published }: Props) {
     await flush();
     const result = await discardDraftAction(barId);
     if (!result.ok) return result.error;
+    track("draft_discarded");
     reset(published!);
   });
 
@@ -87,7 +90,7 @@ export default function BarEditor({ barId, slug, initial, published }: Props) {
   const modes = (
     <div className="mode-switch" role="group" aria-label="Modus">
       <button type="button" aria-pressed={!testing} onClick={() => setTesting(false)}><Icon name="pencil" size={20} />Bearbeiten</button>
-      <button type="button" aria-pressed={testing} disabled={!ready} onClick={() => setTesting(true)}><Icon name="play" size={20} />Testen</button>
+      <button type="button" aria-pressed={testing} disabled={!ready} onClick={() => { track("calculator_tested"); setTesting(true); }}><Icon name="play" size={20} />Testen</button>
     </div>
   );
   if (testing && ready) return <Calculator menu={config} slug={slug} preview toolbar={modes} />;

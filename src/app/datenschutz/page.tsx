@@ -47,7 +47,7 @@ export default function PrivacyPage() {
       <section>
         <h2>5. Wenn du eine Getränkekarte hochlädst</h2>
         <p>Das Foto oder PDF wird zwischengespeichert und von der künstlichen Intelligenz von Mistral AI gelesen. Danach löschen wir die Datei. Bricht der Vorgang ab, wird sie beim nächsten täglichen Aufräumen gelöscht. Während des Lesens ist die Datei unter einer zufälligen, nicht veröffentlichten Adresse abrufbar.</p>
-        <p>Mistral kann die Karte und das Ergebnis nach eigenen Angaben bis zu 30 Tage aufbewahren, um Missbrauch zu erkennen, und je nach Einstellung zur Verbesserung seiner Modelle verwenden. Lade deshalb nur Karten ohne Personendaten hoch. Du kannst die Getränke auch von Hand eintragen.</p>
+        <p>Mistral kann die Karte und das Ergebnis nach eigenen Angaben bis zu 30 Tage aufbewahren, um Missbrauch zu erkennen. Die Verwendung zur Verbesserung seiner Modelle haben wir ausgeschaltet. Lade trotzdem nur Karten ohne Personendaten hoch. Du kannst die Getränke auch von Hand eintragen.</p>
       </section>
       <section>
         <h2>6. Cookies</h2>
@@ -63,7 +63,6 @@ export default function PrivacyPage() {
         </ul>
         <p>Für Deutschland und Frankreich anerkennt die Schweiz einen angemessenen Datenschutz. Auch wenn die Server in der EU stehen, ist ein Zugriff aus den USA möglich. Vercel ist nach dem Swiss-U.S. Data Privacy Framework zertifiziert. Für Neon und Resend gelten die Standardvertragsklauseln der EU mit Anpassungen für die Schweiz.</p>
         <p>Sonst geben wir Daten nur weiter, wenn uns ein Gesetz dazu verpflichtet.</p>
-        <p>Bis Dezember 2026 lief die Datenbank bei Supabase. Eine Sicherung der damaligen Konten und Bars kann dort noch für kurze Zeit liegen, bis wir sie löschen.</p>
       </section>
       <section>
         <h2>8. Wie lange wir Daten aufbewahren</h2>

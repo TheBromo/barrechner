@@ -22,7 +22,7 @@ describe("Mistral bar-card pipeline", () => {
     expect(proposal.categories[0].name).toBe("Bier");
     expect(proposal.categories[0].items[0].variants[0].price).toBe(500);
     const classifierBody = JSON.parse(fetchMock.mock.calls[1][1].body as string);
-    expect(classifierBody.model).toBe("mistral-large-latest");
+    expect(classifierBody.model).toBe("mistral-5-flash");
     expect(classifierBody.reasoning_effort).toBe("low");
     expect(classifierBody.response_format.type).toBe("json_schema");
     expect(classifierBody.messages[1].content).toContain("# Bier");

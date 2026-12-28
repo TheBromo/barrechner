@@ -141,7 +141,7 @@ export async function importBarCard(downloadUrl: string, mimeType: ImportMimeTyp
   if (pages.length > MAX_IMPORT_PAGES) throw new Error(`Die Barkarte darf höchstens ${MAX_IMPORT_PAGES} Seiten enthalten.`);
 
   const chatResponse = await mistralFetch("/chat/completions", {
-    model: "mistral-large-latest",
+    model: "mistral-5-flash",
     // This model always reasons, and at "high" unless told otherwise. Reasoning counts towards max_tokens.
     reasoning_effort: "low",
     temperature: 0,

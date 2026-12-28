@@ -59,15 +59,6 @@ Der Barkarten-Import braucht bis zu 300 Sekunden (`maxDuration` in `src/app/api/
 
 Vercel führt vor jedem Build `npm run db:migrate` aus. Das wendet neue Dateien aus `migrations/` je in einer Transaktion an und merkt sie sich in `schema_migrations`. Schlägt eine Migration fehl, bricht der Build ab und die bisherige Version bleibt live. Weil die alte Version während des Builds noch läuft, müssen Migrationen mit ihr verträglich sein.
 
-### Umzug von Supabase
-
-Solange die Supabase-Variablen im Projekt gesetzt sind, übernimmt der erste Build mit einer neuen Datenbank einmalig alle Konten, Bars, Versionen, Weiterleitungen und Bilder (`scripts/import-supabase.mjs`). Passwörter bleiben gültig, angemeldete Besitzer müssen sich neu anmelden. An Supabase ändert die Übernahme nichts.
-
-1. Neon, Blob und Resend wie oben einrichten, Supabase verbunden lassen. Das Supabase-Projekt darf nicht pausiert sein.
-2. Falls `supabase_POSTGRES_URL_NON_POOLING` fehlt, die Verbindungsadresse des Session-Poolers als `SUPABASE_DB_URL` setzen.
-3. Deployen. Änderungen, die Besitzer während dieses Builds an ihren Bars machen, gehen verloren.
-4. Bars prüfen, danach Supabase in Vercel und GitHub trennen und `scripts/import-supabase.mjs` samt Aufruf entfernen.
-
 ## Daten und Sicherheit
 
 Der Browser spricht nie direkt mit der Datenbank. Jede Abfrage zu einer Bar prüft in `src/lib/bars.ts` den angemeldeten Besitzer. Das Limit von fünf aktiven Bars, Adresswechsel und Veröffentlichungen laufen in Transaktionen.

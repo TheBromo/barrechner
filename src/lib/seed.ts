@@ -13,7 +13,7 @@ function config(displayName: string, categories: BarConfig["categories"]): BarCo
   };
 }
 
-/** What a new bar starts with: common categories, ready for drinks. */
+/** Creates the menu of a new bar. It has three common categories and no drinks. */
 export function emptyConfig(displayName: string): BarConfig {
   return config(displayName, [
     { id: "bier", name: "Bier", image: "", emoji: "🍺", drinks: [] },
@@ -22,7 +22,7 @@ export function emptyConfig(displayName: string): BarConfig {
   ]);
 }
 
-/** A small filled menu for tests. */
+/** Creates a small menu with drinks and prices for use in tests. */
 export function starterConfig(displayName = "Meine Bar"): BarConfig {
   return config(displayName, [
     {

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { COLOR_PAIRS } from "@/lib/menu";
 import type { BarTheme } from "@/lib/types";
 
+/** Lets the owner choose one of the {@link COLOR_PAIRS} or mix their own colours. */
 export default function ColorPicker({ theme, onChange }: { theme: BarTheme; onChange: (theme: BarTheme) => void }) {
   const [custom, setCustom] = useState(() => !COLOR_PAIRS.some((pair) => pair.background === theme.background && pair.accent === theme.accent));
   return (

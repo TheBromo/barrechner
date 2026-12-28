@@ -22,14 +22,22 @@ import { emailLinkOrigin } from "@/lib/urls";
 
 export type AuthState = { error?: string; success?: string } | null;
 
+/** Handles the login form and opens the dashboard after a successful login. */
 export async function signInAction(_state: AuthState, formData: FormData): Promise<AuthState> {
-  const result = await enterAction("login", String(formData.get("email")), String(formData.get("password")));
+  const result = await authenticateAction("login", String(formData.get("email")), String(formData.get("password")));
   if (!result.ok) return { error: result.error };
   redirect("/dashboard");
 }
 
-/** Signs in or up without leaving the page, because the chosen menu file only exists there. */
-export async function enterAction(mode: "signup" | "login", emailInput: string, passwordInput: string): Promise<{ ok: true } | { ok: false; error: string }> {
+/**
+ * Logs in or creates an account, and starts a session.
+ *
+ * Unlike {@link signInAction}, it does not redirect. The setup needs this because the chosen menu file
+ * exists only in the open page and would be lost.
+ *
+ * @returns `ok: false` with a German message for the user if it fails.
+ */
+export async function authenticateAction(mode: "signup" | "login", emailInput: string, passwordInput: string): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     if (mode === "login") {
       await enforceRateLimit("login", 8, 15 * 60);

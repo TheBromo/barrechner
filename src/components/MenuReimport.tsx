@@ -4,12 +4,17 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { saveDraftAction } from "@/app/dashboard/actions";
 import type { BarConfig, Category } from "@/lib/types";
-import { FileButton, IMPORT_NOTE, MenuCheck, Reading, ReadingFailed, StepHeader } from "./ImportParts";
+import { FileButton, IMPORT_NOTE, ImportFailed, ImportProgress, ImportReview, StepHeader } from "./ImportParts";
 import { useAttempt } from "./useAttempt";
 import { useMenuImport } from "./useMenuImport";
 import { useUnloadWarning } from "./useUnloadWarning";
 
-/** Reads a new menu into an existing bar. */
+/**
+ * Imports a new menu into a bar that already exists.
+ *
+ * The owner checks the result and decides whether it replaces the current menu or is added to it.
+ * Only the draft changes.
+ */
 export default function MenuReimport({ barId, config }: { barId: string; config: BarConfig }) {
   const router = useRouter();
   const editor = `/dashboard/bars/${barId}`;
@@ -31,7 +36,7 @@ export default function MenuReimport({ barId, config }: { barId: string; config:
   if (state.status === "ready") {
     return (
       <div className="screen">
-        <MenuCheck proposal={state.proposal} file={file} onBack={reset}>
+        <ImportReview proposal={state.proposal} file={file} onBack={reset}>
           {(menu) => (
             <>
               {error && <p role="alert" className="form-message error">{error}</p>}
@@ -39,15 +44,15 @@ export default function MenuReimport({ barId, config }: { barId: string; config:
               {filled && <button type="button" className="secondary-button" disabled={busy || !menu.length} onClick={() => void save([...config.categories, ...menu])}>An bisherige Karte anhängen</button>}
             </>
           )}
-        </MenuCheck>
+        </ImportReview>
       </div>
     );
   }
   return (
     <div className="screen">
       <StepHeader onBack={() => router.push(editor)} />
-      {state.status === "reading" ? <Reading />
-        : state.status === "failed" ? <ReadingFailed error={state.error} onRetry={() => void start(barId, file!)} onFile={choose}><button type="button" className="link-button" onClick={() => router.push(editor)}>Von Hand eintragen</button></ReadingFailed>
+      {state.status === "reading" ? <ImportProgress />
+        : state.status === "failed" ? <ImportFailed error={state.error} onRetry={() => void start(barId, file!)} onFile={choose}><button type="button" className="link-button" onClick={() => router.push(editor)}>Von Hand eintragen</button></ImportFailed>
           : <>
             <main className="screen-body"><h1 className="screen-title">Fotografiere deine Getränkekarte</h1>{filled && <p>Danach entscheidest du, ob sie die bisherige Karte ersetzt oder ergänzt.</p>}</main>
             <div className="screen-actions"><FileButton label="Foto oder PDF wählen" onFile={choose} /><p className="muted text-center">{IMPORT_NOTE}</p></div>

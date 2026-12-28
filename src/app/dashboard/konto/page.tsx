@@ -3,6 +3,7 @@ import DeleteAccountForm from "@/components/DeleteAccountForm";
 import { Icon } from "@/components/ui";
 import { DELETE_ACCOUNT_CONFIRMATION } from "@/lib/auth";
 
+/** Deletes the account after the owner has confirmed it with their password. */
 export default function DeleteAccountPage() {
   return (
     <div className="screen">

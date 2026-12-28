@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { deleteAccountAction } from "@/app/auth/actions";
 
+/** Asks for the password and a typed confirmation before the account is deleted. */
 export default function DeleteAccountForm({ confirmation }: { confirmation: string }) {
   const [state, formAction, pending] = useActionState(deleteAccountAction, null);
   return (

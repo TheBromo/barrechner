@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
-import { enterAction } from "@/app/auth/actions";
+import { authenticateAction } from "@/app/auth/actions";
 import { nameBarAction, publishBarAction, saveDraftAction, startBarAction } from "@/app/dashboard/actions";
 import { formatPrice } from "@/lib/format";
 import { emptyConfig } from "@/lib/seed";
@@ -12,29 +12,48 @@ import { themeVariables } from "@/lib/theme";
 import type { BarTheme, Category } from "@/lib/types";
 import { configuredRootDomain } from "@/lib/urls";
 import ColorPicker from "./ColorPicker";
-import { FileButton, IMPORT_NOTE, MenuCheck, Reading, ReadingFailed, StepHeader } from "./ImportParts";
+import { FileButton, IMPORT_NOTE, ImportFailed, ImportProgress, ImportReview, StepHeader } from "./ImportParts";
 import { useAttempt } from "./useAttempt";
-import { useMenuImport } from "./useMenuImport";
+import { useMenuImport, type ImportState } from "./useMenuImport";
 import { useSlugCheck } from "./useSlugCheck";
 import { useUnloadWarning } from "./useUnloadWarning";
 import { Icon, Spinner } from "./ui";
 
-type Step = "konto" | "name" | "karte" | "farben";
-
-/** Steps are entries in the browser history, so the phone's back gesture goes one step back. */
-function openStep(step: Step, replace = false) {
-  window.history[replace ? "replaceState" : "pushState"](null, "", `?schritt=${step}`);
-}
-const goBack = () => window.history.back();
+/** Steps of the setup as they appear in the address, for example `?schritt=name`. */
+type SetupStep = "konto" | "name" | "karte" | "farben";
 
 /**
- * From the menu photo to a live bar. The whole path is one page: the chosen file never leaves the
- * browser before the account exists, and a page change would lose it.
+ * Opens a step of the setup.
+ *
+ * Each step is an entry in the browser history, so the back button returns to the previous step.
+ *
+ * @param replace - Replaces the current entry, so that the back button skips it.
  */
-export default function SetupFlow({ signedIn, landing = false }: { signedIn: boolean; landing?: boolean }) {
+function openStep(step: SetupStep, replace = false) {
+  window.history[replace ? "replaceState" : "pushState"](null, "", `?schritt=${step}`);
+}
+
+const goBack = () => window.history.back();
+
+type Props = {
+  signedIn: boolean;
+  /** Shows the introduction for new visitors. Used on the start page. */
+  landing?: boolean;
+};
+
+/**
+ * Guides the owner from a photo of the menu to a published bar.
+ *
+ * The steps are account, name, menu check and colours. The menu is read in the background while the
+ * owner names the bar. Owners can also start without a menu and add the drinks in the editor.
+ *
+ * All steps share one page. The chosen file stays in the browser until the account exists, and opening
+ * another page would lose it.
+ */
+export default function SetupFlow({ signedIn, landing = false }: Props) {
   const router = useRouter();
-  const requested = useSearchParams().get("schritt") as Step | null;
-  const [entered, setEntered] = useState(signedIn);
+  const requested = useSearchParams().get("schritt") as SetupStep | null;
+  const [authenticated, setAuthenticated] = useState(signedIn);
   const [file, setFile] = useState<File | null>(null);
   const [barId, setBarId] = useState("");
   const [named, setNamed] = useState({ name: "", slug: "" });
@@ -43,7 +62,7 @@ export default function SetupFlow({ signedIn, landing = false }: { signedIn: boo
   const { busy, error, attempt } = useAttempt();
   const { state: reading, start, reset } = useMenuImport();
 
-  // After a reload the file is gone, so a step without its data falls back to the start.
+  // The data is lost on a reload. A step that needs missing data shows the start instead.
   const step = requested === "konto" && !barId ? "konto"
     : requested === "name" && barId ? "name"
       : requested === "karte" && barId && file ? "karte"
@@ -52,6 +71,7 @@ export default function SetupFlow({ signedIn, landing = false }: { signedIn: boo
   useUnloadWarning(Boolean(file));
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
 
+  /** Creates the bar if necessary, starts reading the menu and opens the step for the name. */
   async function openBar(menu: File | null, fromAccount: boolean): Promise<string | void> {
     let id = barId;
     if (!id) {
@@ -67,16 +87,16 @@ export default function SetupFlow({ signedIn, landing = false }: { signedIn: boo
   function choose(menu: File | null) {
     setFile(menu);
     if (!menu) reset();
-    if (entered) void attempt(() => openBar(menu, false));
+    if (authenticated) void attempt(() => openBar(menu, false));
     else openStep("konto");
   }
 
-  function enter(mode: "signup" | "login", email: string, password: string) {
+  function authenticate(mode: "signup" | "login", email: string, password: string) {
     void attempt(async () => {
-      if (!entered) {
-        const result = await enterAction(mode, email, password);
+      if (!authenticated) {
+        const result = await authenticateAction(mode, email, password);
         if (!result.ok) return result.error;
-        setEntered(true);
+        setAuthenticated(true);
       }
       return openBar(file, true);
     });
@@ -115,7 +135,7 @@ export default function SetupFlow({ signedIn, landing = false }: { signedIn: boo
 
   const message = error && <p role="alert" className="form-message error">{error}</p>;
 
-  if (step === "konto") return <AccountStep file={file} busy={busy} error={error} entered={entered} onBack={goBack} onEnter={enter} />;
+  if (step === "konto") return <AccountStep file={file} busy={busy} error={error} authenticated={authenticated} onBack={goBack} onSubmit={authenticate} />;
 
   if (step === "name") {
     return <NameStep saved={named} reading={reading} busy={busy} error={error} onBack={goBack} onSave={saveName} />;
@@ -125,9 +145,9 @@ export default function SetupFlow({ signedIn, landing = false }: { signedIn: boo
     if (reading.status === "ready") {
       return (
         <div className="screen">
-          <MenuCheck proposal={reading.proposal} file={file} step={3} onBack={goBack}>
+          <ImportReview proposal={reading.proposal} file={file} step={3} onBack={goBack}>
             {(menu) => <>{message}<button type="button" className="primary-button" disabled={busy || menu.length === 0} onClick={() => saveMenu(menu)}>{busy ? "Bitte warten…" : "Alles übernehmen"}</button></>}
-          </MenuCheck>
+          </ImportReview>
         </div>
       );
     }
@@ -135,8 +155,8 @@ export default function SetupFlow({ signedIn, landing = false }: { signedIn: boo
       <div className="screen">
         <StepHeader step={2} onBack={goBack} />
         {reading.status === "failed"
-          ? <ReadingFailed error={reading.error} onRetry={() => void start(barId, file!)} onFile={(next) => { setFile(next); void start(barId, next); }}><Link href={`/dashboard/bars/${barId}`} className="link-button">Von Hand eintragen</Link></ReadingFailed>
-          : <Reading />}
+          ? <ImportFailed error={reading.error} onRetry={() => void start(barId, file!)} onFile={(next) => { setFile(next); void start(barId, next); }}><Link href={`/dashboard/bars/${barId}`} className="link-button">Von Hand eintragen</Link></ImportFailed>
+          : <ImportProgress />}
       </div>
     );
   }
@@ -168,7 +188,7 @@ export default function SetupFlow({ signedIn, landing = false }: { signedIn: boo
     <div className="screen">
       <header className="top-bar">
         {landing
-          ? <><strong className="text-lg tracking-tight">barrechner.ch</strong><Link href={entered ? "/dashboard" : "/anmelden"} className="link-button no-underline">{entered ? "Meine Bars" : "Anmelden"}</Link></>
+          ? <><strong className="text-lg tracking-tight">barrechner.ch</strong><Link href={authenticated ? "/dashboard" : "/anmelden"} className="link-button no-underline">{authenticated ? "Meine Bars" : "Anmelden"}</Link></>
           : <Link href="/dashboard/bars" aria-label="Zurück" className="icon-button"><Icon name="back" /></Link>}
       </header>
       <main className="screen-body">
@@ -187,13 +207,24 @@ export default function SetupFlow({ signedIn, landing = false }: { signedIn: boo
   );
 }
 
-function AccountStep({ file, busy, error, entered, onBack, onEnter }: { file: File | null; busy: boolean; error: string; entered: boolean; onBack: () => void; onEnter: (mode: "signup" | "login", email: string, password: string) => void }) {
+type AccountStepProps = {
+  file: File | null;
+  busy: boolean;
+  error: string;
+  /** `true` if the login worked but the bar could not be created. The button then says "try again". */
+  authenticated: boolean;
+  onBack: () => void;
+  onSubmit: (mode: "signup" | "login", email: string, password: string) => void;
+};
+
+/** Creates an account or logs in. */
+function AccountStep({ file, busy, error, authenticated, onBack, onSubmit }: AccountStepProps) {
   const [mode, setMode] = useState<"signup" | "login">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const login = mode === "login";
   return (
-    <form className="screen" onSubmit={(event: FormEvent) => { event.preventDefault(); onEnter(mode, email, password); }}>
+    <form className="screen" onSubmit={(event: FormEvent) => { event.preventDefault(); onSubmit(mode, email, password); }}>
       <StepHeader step={1} onBack={onBack} />
       <main className="screen-body">
         <h1 className="screen-title">{login ? "Anmelden" : "Konto erstellen"}</h1>
@@ -203,7 +234,7 @@ function AccountStep({ file, busy, error, entered, onBack, onEnter }: { file: Fi
       </main>
       <div className="screen-actions">
         {error && <p role="alert" className="form-message error">{error}</p>}
-        <button className="primary-button" disabled={busy}>{busy ? "Bitte warten…" : entered ? "Nochmals versuchen" : login ? "Anmelden" : "Weiter"}</button>
+        <button className="primary-button" disabled={busy}>{busy ? "Bitte warten…" : authenticated ? "Nochmals versuchen" : login ? "Anmelden" : "Weiter"}</button>
         {login && <a href="/passwort-vergessen" target="_blank" rel="noreferrer" className="link-button">Passwort vergessen?</a>}
         <button type="button" className="link-button" onClick={() => setMode(login ? "signup" : "login")}>{login ? "Neues Konto erstellen" : "Ich habe schon ein Konto"}</button>
       </div>
@@ -211,7 +242,19 @@ function AccountStep({ file, busy, error, entered, onBack, onEnter }: { file: Fi
   );
 }
 
-function NameStep({ saved, reading, busy, error, onBack, onSave }: { saved: { name: string; slug: string }; reading: ReturnType<typeof useMenuImport>["state"]; busy: boolean; error: string; onBack: () => void; onSave: (name: string, slug: string) => void }) {
+type NameStepProps = {
+  /** Values from an earlier visit to this step. Empty strings the first time. */
+  saved: { name: string; slug: string };
+  /** Progress of the menu that is read in the background. */
+  reading: ImportState;
+  busy: boolean;
+  error: string;
+  onBack: () => void;
+  onSave: (name: string, slug: string) => void;
+};
+
+/** Asks for the name of the bar and derives a free address from it. The owner can change the address. */
+function NameStep({ saved, reading, busy, error, onBack, onSave }: NameStepProps) {
   const [name, setName] = useState(saved.name);
   const [typedSlug, setTypedSlug] = useState<string | null>(saved.slug || null);
   const [editing, setEditing] = useState(false);
@@ -219,7 +262,7 @@ function NameStep({ saved, reading, busy, error, onBack, onSave }: { saved: { na
   const derived = base.length >= 3 ? base : `${base || "meine"}-bar`;
   const wanted = typedSlug ?? derived;
   const check = useSlugCheck(wanted, saved.slug);
-  // A taken address nobody typed on purpose is swapped for a free one without asking.
+  // If the derived address is taken, use the suggestion. An address that the owner typed is never changed.
   const slug = typedSlug === null && check.status === "taken" && check.suggestion ? check.suggestion : wanted;
   const problem = slug === wanted && check.status === "taken";
   return (
@@ -259,7 +302,7 @@ function NameStep({ saved, reading, busy, error, onBack, onSave }: { saved: { na
   );
 }
 
-/** The paper menu that turns into a calculator: the whole idea of the app in one picture. */
+/** Illustration for the start page. It shows a paper menu next to the calculator made from it. */
 function MenuToCalculator() {
   const paper = [["Bier 3 dl", "5.-"], ["Prosecco 1 dl", "7.-"], ["Aperol Spritz", "14.-"], ["Gin Tonic", "14.-"], ["Ice Tea 2 dl", "3.-"]];
   const rows = [["Bier", "5.00", "2"], ["Prosecco", "7.00", "1"], ["Aperol Spritz", "14.00", ""]];

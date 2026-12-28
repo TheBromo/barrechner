@@ -1,4 +1,4 @@
-import { newId } from "./menu";
+import { createId } from "./menu";
 import { isSingleEmoji } from "./types";
 
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
@@ -38,6 +38,7 @@ export type ImportProposal = {
   warnings: ImportWarning[];
 };
 
+/** Response of `POST /api/menu-import`. `error` is a German message that can be shown to the owner. */
 export type ProcessImportResult = { ok: true; proposal: ImportProposal } | { ok: false; error: string };
 
 type RawImportVariant = {
@@ -137,18 +138,18 @@ export function validateImportProposal(input: unknown): ImportProposal {
             message: reason ? `${itemName}: ${reason}` : (price === null ? `${itemName}: Preis muss ergänzt werden.` : `${itemName}: Preiszuordnung bitte prüfen.`),
           });
         }
-        return { id: newId("variant"), label, price };
+        return { id: createId("variant"), label, price };
       });
 
       return {
-        id: newId("drink"),
+        id: createId("drink"),
         name: itemName,
         note: optionalString(item.note, 200),
         variants,
       };
     });
 
-    return { id: newId("cat"), name: categoryName, emoji, items };
+    return { id: createId("cat"), name: categoryName, emoji, items };
   });
 
   if (Array.isArray(raw.warnings)) {

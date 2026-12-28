@@ -8,7 +8,16 @@ export type OrderLine = {
 
 type StoredOrder = { revision: number; lines: OrderLine[] };
 
-/** `stale` holds an order taken with an older menu. Its prices may be wrong, so it must be entered again. */
+/**
+ * Reads an order that was saved on the device.
+ *
+ * Invalid data counts as an empty order.
+ *
+ * @param raw - The saved text, or `null` if nothing was saved.
+ * @param revision - Revision of the menu that is shown now.
+ * @returns The order in `lines` if it belongs to this revision. An order from another revision is
+ * returned in `stale` instead. Its prices may be outdated, so it has to be entered again.
+ */
 export function decodeStoredOrder(raw: string | null, revision: number): { lines: OrderLine[]; stale: OrderLine[] } {
   if (!raw) return { lines: [], stale: [] };
   try {

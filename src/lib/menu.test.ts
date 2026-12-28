@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ImportProposal } from "./bar-import";
-import { checkedCategories, pricesToCheck, sameContent } from "./menu";
+import { buildCategories, findUncertainVariantIds, hasSameContent } from "./menu";
 import { starterConfig } from "./seed";
 
 const proposal: ImportProposal = {
@@ -19,21 +19,21 @@ const proposal: ImportProposal = {
 
 describe("menu", () => {
   it("asks only about missing and unsure prices", () => {
-    expect(pricesToCheck(proposal)).toEqual(["a2", "b1"]);
-    expect(pricesToCheck({ ...proposal, warnings: [{ path: "categories.0.items.0", message: "?" }] })).toEqual(["a1", "a2", "b1"]);
+    expect(findUncertainVariantIds(proposal)).toEqual(["a2", "b1"]);
+    expect(findUncertainVariantIds({ ...proposal, warnings: [{ path: "categories.0.items.0", message: "?" }] })).toEqual(["a1", "a2", "b1"]);
   });
 
   it("takes over checked prices and leaves out the rest", () => {
-    expect(checkedCategories(proposal, { a2: 750, b1: null })).toMatchObject([{ drinks: [{ id: "a", active: true, variants: [{ price: 500 }, { price: 750 }] }] }]);
-    expect(checkedCategories(proposal, { b1: 800 })[0].drinks[1]).toMatchObject({ note: "hell", variants: [{ price: 800 }] });
-    expect(checkedCategories(proposal, { a1: null, a2: null })).toEqual([]);
+    expect(buildCategories(proposal, { a2: 750, b1: null })).toMatchObject([{ drinks: [{ id: "a", active: true, variants: [{ price: 500 }, { price: 750 }] }] }]);
+    expect(buildCategories(proposal, { b1: 800 })[0].drinks[1]).toMatchObject({ note: "hell", variants: [{ price: 800 }] });
+    expect(buildCategories(proposal, { a1: null, a2: null })).toEqual([]);
   });
 
   it("compares what the team sees, not version or key order", () => {
     const bar = starterConfig("Bar");
     const stored = JSON.parse(JSON.stringify({ ...bar, revision: 4, updatedAt: "später", theme: { accent: bar.theme.accent, background: bar.theme.background } }));
-    expect(sameContent(bar, stored)).toBe(true);
+    expect(hasSameContent(bar, stored)).toBe(true);
     stored.categories[0].drinks[0].variants[0].price += 50;
-    expect(sameContent(bar, stored)).toBe(false);
+    expect(hasSameContent(bar, stored)).toBe(false);
   });
 });

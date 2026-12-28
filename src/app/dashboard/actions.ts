@@ -56,6 +56,7 @@ export async function cancelBarImportAction(barId: string, importId: string): Pr
   }
 }
 
+/** Archives or restores a bar and refreshes the dashboard. `event` is the name used in the log. */
 async function changeStatus(event: string, change: (ownerId: string, barId: string) => Promise<void>, barId: string) {
   const user = await requireUser();
   try {
@@ -67,6 +68,11 @@ async function changeStatus(event: string, change: (ownerId: string, barId: stri
   revalidatePath("/dashboard", "layout");
 }
 
+/**
+ * Starts the setup of a new bar for the signed-in owner.
+ *
+ * @returns The ID of the bar, which may come from an earlier setup that was not finished.
+ */
 export async function startBarAction(): Promise<{ ok: true; barId: string } | { ok: false; error: string }> {
   try {
     await enforceRateLimit("create-bar", 12, 60 * 60);
@@ -78,6 +84,7 @@ export async function startBarAction(): Promise<{ ok: true; barId: string } | { 
   }
 }
 
+/** Sets the displayed name and the address of a bar during setup. */
 export async function nameBarAction(barId: string, name: string, slugInput: string): Promise<SaveResult> {
   try {
     await enforceRateLimit("rename-bar", 20, 60 * 60);
@@ -90,12 +97,17 @@ export async function nameBarAction(barId: string, name: string, slugInput: stri
   }
 }
 
+/**
+ * Saves the draft of a bar. The published calculator does not change.
+ *
+ * @param configJson - The complete `BarConfig` as JSON. It is validated before it is stored.
+ */
 export async function saveDraftAction(barId: string, configJson: string): Promise<SaveResult> {
   try {
     const user = await requireUser();
     const config = sanitizeBarConfig(JSON.parse(configJson));
     await saveDraft(user.id, barId, config, configImageUrls(config));
-    // Otherwise going back in the browser could reopen the editor with an older draft and save over this one.
+    // Without this, the back button could open the editor with an older draft and overwrite this one.
     revalidatePath("/dashboard", "layout");
     return { ok: true };
   } catch (error) {
@@ -105,6 +117,7 @@ export async function saveDraftAction(barId: string, configJson: string): Promis
   }
 }
 
+/** Publishes the saved draft, so that everyone with the link sees it. */
 export async function publishBarAction(barId: string): Promise<SaveResult> {
   try {
     await enforceRateLimit("publish-bar", 20, 60 * 60);
@@ -118,6 +131,7 @@ export async function publishBarAction(barId: string): Promise<SaveResult> {
   }
 }
 
+/** Replaces the draft with the published version. */
 export async function discardDraftAction(barId: string): Promise<SaveResult> {
   try {
     await discardDraft((await requireUser()).id, barId);
@@ -130,6 +144,7 @@ export async function discardDraftAction(barId: string): Promise<SaveResult> {
   }
 }
 
+/** Changes the address of a bar. The displayed name stays the same. */
 export async function renameBarAction(barId: string, slugInput: string): Promise<SaveResult> {
   try {
     await enforceRateLimit("rename-bar", 20, 60 * 60);
@@ -143,10 +158,12 @@ export async function renameBarAction(barId: string, slugInput: string): Promise
   }
 }
 
+/** Archives a bar. Its calculator is not available until the bar is restored. After 30 days, the bar is deleted. */
 export async function archiveBarAction(barId: string) {
   await changeStatus("bar.archive", archiveBar, barId);
 }
 
+/** Makes an archived bar active again. */
 export async function restoreBarAction(barId: string) {
   await changeStatus("bar.restore", restoreBar, barId);
 }

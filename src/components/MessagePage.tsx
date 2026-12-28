@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** A short notice with one or two ways to go on. */
+/** A full page with a short message. Pass the buttons or links as children. */
 export default function MessagePage({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
     <div className="screen">

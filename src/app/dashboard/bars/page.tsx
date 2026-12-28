@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { MAX_ACTIVE_BARS } from "@/lib/bars";
 import { listOwnedBars } from "@/lib/data";
 
+/** Lists the owner's bars and archived bars, together with the account settings. */
 export default async function BarsPage() {
   const [user, bars] = await Promise.all([requireUser(), listOwnedBars()]);
   const active = bars.filter((bar) => bar.status === "active");

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-const PATHS = {
+/** SVG paths of the icons, drawn on a grid of 24 by 24. */
+const ICON_PATHS = {
   back: "M15 5l-7 7 7 7",
   bars: "M4 7h16M4 12h16M4 17h16",
   camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",
@@ -23,20 +24,36 @@ const PATHS = {
   warning: "M12 4l9 16H3zM12 10v4M12 17h.01",
 } as const;
 
-export function Icon({ name, size = 24 }: { name: keyof typeof PATHS; size?: number }) {
+/** A line icon in the colour of the surrounding text. Screen readers skip it, so label the button around it. */
+export function Icon({ name, size = 24 }: { name: keyof typeof ICON_PATHS; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
-      <path d={PATHS[name]} />
+      <path d={ICON_PATHS[name]} />
     </svg>
   );
 }
 
+/** A loading indicator. Screen readers skip it, so describe the progress in text as well. */
 export function Spinner({ size = 28 }: { size?: number }) {
   return <span aria-hidden="true" className="spinner" style={{ width: size, height: size }} />;
 }
 
-/** A modal panel from the bottom edge, a whole page, or the dark bill. A tap beside a bottom panel closes it. */
-export function Sheet({ label, onClose, look = "panel", children }: { label: string; onClose: () => void; look?: "panel" | "page" | "bill"; children: ReactNode }) {
+type SheetProps = {
+  /** Name of the dialog for screen readers. */
+  label: string;
+  /** Called when the user closes the dialog. Stop rendering the sheet in response. */
+  onClose: () => void;
+  /** `panel` slides in from the bottom, `page` fills the screen, and `bill` fills it in the colours of the bar. */
+  variant?: "panel" | "page" | "bill";
+  children: ReactNode;
+};
+
+/**
+ * A modal dialog that opens as soon as it is rendered.
+ *
+ * It closes with the Escape key, the back gesture on Android, or a tap next to the panel.
+ */
+export function Sheet({ label, onClose, variant = "panel", children }: SheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current;
@@ -48,8 +65,8 @@ export function Sheet({ label, onClose, look = "panel", children }: { label: str
     <dialog
       ref={dialog}
       aria-label={label}
-      className={look === "panel" ? "sheet" : `sheet sheet-${look}`}
-      // Escape and Android's back gesture close the dialog natively, which ends up here.
+      className={variant === "panel" ? "sheet" : `sheet sheet-${variant}`}
+      // The browser closes the dialog on Escape and on Android's back gesture, and then sends this event.
       onClose={(event) => { if (event.target === event.currentTarget) onClose(); }}
       onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >

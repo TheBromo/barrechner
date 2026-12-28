@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactNode, type UIEvent } from "react";
 import type { BarConfig, Category } from "@/lib/types";
 
+/** The logo of a bar. It shows the image, the emoji, or the first letter of the name, in that order. */
 export function BarLogo({ config }: { config: Pick<BarConfig, "logoUrl" | "logoEmoji" | "displayName"> }) {
   // eslint-disable-next-line @next/next/no-img-element -- uploaded images live on the Vercel Blob host.
   if (config.logoUrl) return <img src={config.logoUrl} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" />;
@@ -10,14 +11,28 @@ export function BarLogo({ config }: { config: Pick<BarConfig, "logoUrl" | "logoE
   return <span className="calculator-logo" aria-hidden="true">{config.displayName.slice(0, 1).toUpperCase()}</span>;
 }
 
+/** The icon of a category. It shows the image, the emoji, or a drink symbol if neither is set. */
 export function CategoryIcon({ category }: { category: Pick<Category, "image" | "emoji"> }) {
   // eslint-disable-next-line @next/next/no-img-element -- uploaded images live on the Vercel Blob host.
   if (category.image) return <img src={category.image} alt="" className="h-6 w-6 object-contain" />;
   return <span aria-hidden="true">{category.emoji || "🍹"}</span>;
 }
 
-/** The whole menu as one scrolling list, with a bar of categories that follows along and jumps. */
-export default function MenuBoard({ categories, children, end }: { categories: Category[]; children: (category: Category) => ReactNode; end?: ReactNode }) {
+type Props = {
+  categories: Category[];
+  /** Renders the title and the drinks of one category. */
+  children: (category: Category) => ReactNode;
+  /** Shown below the last category. */
+  footer?: ReactNode;
+};
+
+/**
+ * The whole menu in one scrolling list, with a bar of categories above it.
+ *
+ * The bar highlights the category that is in view. A tap on a category scrolls to it. The calculator
+ * and the editor both use this layout.
+ */
+export default function MenuBoard({ categories, children, footer }: Props) {
   const chips = useRef<HTMLElement>(null);
   const list = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
@@ -39,7 +54,7 @@ export default function MenuBoard({ categories, children, end }: { categories: C
     const all = sections();
     let current = 0;
     all.forEach((section, index) => { if (section.offsetTop - area.offsetTop <= area.scrollTop + 40) current = index; });
-    // The last categories may be too short to ever reach the top.
+    // The last categories can be too short to reach the top, so the end of the list selects the last one.
     if (area.scrollTop + area.clientHeight >= area.scrollHeight - 4 && area.scrollTop > 0) current = all.length - 1;
     select(current);
   }
@@ -62,7 +77,7 @@ export default function MenuBoard({ categories, children, end }: { categories: C
       </nav>
       <main ref={list} onScroll={follow} className="menu-list">
         {categories.map((category) => <section key={category.id} data-category={category.id}>{children(category)}</section>)}
-        {end}
+        {footer}
       </main>
     </>
   );

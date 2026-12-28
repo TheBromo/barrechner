@@ -10,10 +10,11 @@ type Props = {
   submitLabel: string;
   action: (state: AuthState, formData: FormData) => Promise<AuthState>;
   mode: "login" | "forgot" | "new-password";
-  /** From an emailed reset link. Without it, a new password needs the current one. */
+  /** Token from the link in a reset email. Without it, the form also asks for the current password. */
   resetToken?: string;
 };
 
+/** Form for logging in, requesting a reset link and setting a new password. */
 export default function AuthForm({ title, submitLabel, action, mode, resetToken }: Props) {
   const [state, formAction, pending] = useActionState(action, null);
   return (

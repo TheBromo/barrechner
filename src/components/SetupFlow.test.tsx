@@ -4,10 +4,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  enter: vi.fn(), startBar: vi.fn(), name: vi.fn(), prepare: vi.fn(), cancel: vi.fn(), save: vi.fn(), publish: vi.fn(), fetch: vi.fn(),
+  authenticate: vi.fn(), startBar: vi.fn(), name: vi.fn(), prepare: vi.fn(), cancel: vi.fn(), save: vi.fn(), publish: vi.fn(), fetch: vi.fn(),
   router: { push: vi.fn(), replace: vi.fn() },
 }));
-vi.mock("@/app/auth/actions", () => ({ enterAction: mocks.enter }));
+vi.mock("@/app/auth/actions", () => ({ authenticateAction: mocks.authenticate }));
 vi.mock("@/app/dashboard/actions", () => ({
   startBarAction: mocks.startBar, nameBarAction: mocks.name, prepareBarImportAction: mocks.prepare,
   cancelBarImportAction: mocks.cancel, saveDraftAction: mocks.save, publishBarAction: mocks.publish,
@@ -69,7 +69,7 @@ describe("setup flow", () => {
     click("Weiter");
 
     fireEvent.change(await screen.findByLabelText("Wie heisst deine Bar?"), { target: { value: "Müllers Bar" } });
-    expect(mocks.enter).toHaveBeenCalledWith("signup", "a@b.ch", "geheim123");
+    expect(mocks.authenticate).toHaveBeenCalledWith("signup", "a@b.ch", "geheim123");
     expect(screen.getByText("Deine Karte wird gelesen")).toBeTruthy();
     click("Weiter");
     await screen.findByRole("heading", { name: "Deine Karte wird gelesen" });
@@ -116,7 +116,7 @@ describe("setup flow", () => {
     const { container } = render(<SetupFlow signedIn={false} landing />);
     pick(container, new File(["x"], "karte.txt", { type: "text/plain" }));
     expect(screen.getByRole("alert").textContent).toContain("Erlaubt sind");
-    mocks.enter.mockResolvedValue({ ok: false, error: "E-Mail-Adresse oder Passwort ist falsch." });
+    mocks.authenticate.mockResolvedValue({ ok: false, error: "E-Mail-Adresse oder Passwort ist falsch." });
     pick(container, photo);
     await screen.findByRole("heading", { name: "Konto erstellen" });
     click("Ich habe schon ein Konto");

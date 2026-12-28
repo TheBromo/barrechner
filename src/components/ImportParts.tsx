@@ -3,12 +3,25 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { IMPORT_MIME_TYPES, MAX_IMPORT_BYTES, isImportMimeType, type ImportProposal } from "@/lib/bar-import";
 import { formatPrice, parsePrice } from "@/lib/format";
-import { DEFAULT_SIZE, checkedCategories, pricesToCheck } from "@/lib/menu";
+import { DEFAULT_SIZE, buildCategories, findUncertainVariantIds } from "@/lib/menu";
 import type { Category } from "@/lib/types";
 import { Icon, Sheet, Spinner } from "./ui";
 
-/** One button that opens the phone's own chooser for camera, photos and files. */
-export function FileButton({ label, onFile, className = "primary-button", disabled = false }: { label: string; onFile: (file: File) => void; className?: string; disabled?: boolean }) {
+type FileButtonProps = {
+  label: string;
+  /** Called with a file of an accepted type and size. */
+  onFile: (file: File) => void;
+  className?: string;
+  disabled?: boolean;
+};
+
+/**
+ * A button for choosing the menu file.
+ *
+ * It opens the file chooser of the device, which offers the camera on phones. If the file has the wrong
+ * type or is too large, an error appears above the button.
+ */
+export function FileButton({ label, onFile, className = "primary-button", disabled = false }: FileButtonProps) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   return (
@@ -27,8 +40,10 @@ export function FileButton({ label, onFile, className = "primary-button", disabl
   );
 }
 
+/** Tells the owner which files are accepted and what happens to them. */
 export const IMPORT_NOTE = "PDF oder Bild bis 10 MB. Mistral AI liest die Datei, danach wird sie gelöscht.";
 
+/** Header with a back button. Pass `step` (1 to 4) to show the progress of the setup. */
 export function StepHeader({ step, onBack }: { step?: number; onBack: () => void }) {
   return (
     <div className="step-header">
@@ -39,7 +54,8 @@ export function StepHeader({ step, onBack }: { step?: number; onBack: () => void
   );
 }
 
-export function Reading() {
+/** Shown while the menu is being read. */
+export function ImportProgress() {
   return (
     <main className="screen-body items-center justify-center text-center" role="status">
       <Spinner size={64} />
@@ -49,7 +65,8 @@ export function Reading() {
   );
 }
 
-export function ReadingFailed({ error, onRetry, onFile, children }: { error: string; onRetry: () => void; onFile: (file: File) => void; children: ReactNode }) {
+/** Shown when the menu could not be read. The owner can try again, choose another file or use the options in `children`. */
+export function ImportFailed({ error, onRetry, onFile, children }: { error: string; onRetry: () => void; onFile: (file: File) => void; children: ReactNode }) {
   return (
     <>
       <main className="screen-body justify-center">
@@ -66,11 +83,12 @@ export function ReadingFailed({ error, onRetry, onFile, children }: { error: str
   );
 }
 
-function MenuFile({ file, onClose }: { file: File; onClose: () => void }) {
+/** Shows the chosen menu, so that the owner can compare it with an imported price. */
+function MenuFilePreview({ file, onClose }: { file: File; onClose: () => void }) {
   const [url, setUrl] = useState("");
   useEffect(() => {
     const created = URL.createObjectURL(file);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- an object URL must be created and released together.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the object URL must be created and released in the same effect.
     setUrl(created);
     return () => URL.revokeObjectURL(created);
   }, [file]);
@@ -85,15 +103,26 @@ function MenuFile({ file, onClose }: { file: File; onClose: () => void }) {
   );
 }
 
-/** Asks about each doubtful price on its own, then shows the whole menu for one confirmation. */
-export function MenuCheck({ proposal, file, step, onBack, children }: {
+type ImportReviewProps = {
   proposal: ImportProposal;
+  /** The imported file. The owner can open it to look up a price. */
   file: File | null;
+  /** Step of the setup, shown in the header. */
   step?: number;
+  /** Called when the owner goes back from the first screen. */
   onBack: () => void;
+  /** Renders the buttons below the finished menu. */
   children: (categories: Category[]) => ReactNode;
-}) {
-  const [queue] = useState(() => pricesToCheck(proposal));
+};
+
+/**
+ * Lets the owner check an imported menu.
+ *
+ * Uncertain prices come first, one per screen. After that, the whole menu is shown, and a tap on a
+ * drink opens its price again.
+ */
+export function ImportReview({ proposal, file, step, onBack, children }: ImportReviewProps) {
+  const [queue] = useState(() => findUncertainVariantIds(proposal));
   const [position, setPosition] = useState(0);
   const [editing, setEditing] = useState<string | null>(null);
   const [prices, setPrices] = useState<Record<string, number | null>>({});
@@ -145,14 +174,14 @@ export function MenuCheck({ proposal, file, step, onBack, children }: {
             <button className="primary-button" disabled={!valid}>{!valid ? "Preis eintippen" : price === known ? <><Icon name="check" />{formatPrice(price)} stimmt</> : `${formatPrice(price)} speichern`}</button>
           </div>
         </form>
-        {showFile && file && <MenuFile file={file} onClose={() => setShowFile(false)} />}
+        {showFile && file && <MenuFilePreview file={file} onClose={() => setShowFile(false)} />}
       </>
     );
   }
 
-  const categories = checkedCategories(proposal, prices);
+  const categories = buildCategories(proposal, prices);
   const drinks = categories.flatMap((category) => category.drinks).length;
-  // The other warnings belong to a price that was just checked.
+  // Warnings about a drink are left out here, because the owner has just checked its price.
   const notes = proposal.warnings.filter((warning) => !/^categories\.\d+\.items\.\d+/.test(warning.path));
   return (
     <>

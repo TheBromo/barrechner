@@ -4,13 +4,19 @@ import { useCallback, useRef, useState } from "react";
 import { cancelBarImportAction, prepareBarImportAction } from "@/app/dashboard/actions";
 import type { ImportProposal, ProcessImportResult } from "@/lib/bar-import";
 
-type ImportState =
+/** Progress of a menu import. `error` is a German message that can be shown to the owner. */
+export type ImportState =
   | { status: "idle" }
   | { status: "reading" }
   | { status: "failed"; error: string }
   | { status: "ready"; proposal: ImportProposal };
 
-/** Uploads a menu file and has it read. A newer file replaces one that is still being read. */
+/**
+ * Uploads a menu file and reads its drinks and prices.
+ *
+ * Call `start` with the bar and the file, and follow the progress in `state`. If `start` is called
+ * again, only the newest file counts. `reset` ignores a running import and returns to `idle`.
+ */
 export function useMenuImport() {
   const [state, setState] = useState<ImportState>({ status: "idle" });
   const latest = useRef(0);
@@ -24,7 +30,7 @@ export function useMenuImport() {
       const prepared = await prepareBarImportAction(barId, { size: file.size, type: file.type });
       if (!prepared.ok) return show({ status: "failed", error: prepared.error });
       importId = prepared.importId;
-      // The signed URL carries its own authorization, so the browser needs no storage credentials.
+      // The upload URL is signed, so the browser needs no credentials for the storage.
       const uploaded = await fetch(prepared.uploadUrl, { method: "PUT", headers: { "content-type": file.type }, body: file }).catch(() => null);
       if (!uploaded?.ok) {
         show({ status: "failed", error: "Die Datei konnte nicht hochgeladen werden." });

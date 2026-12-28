@@ -6,12 +6,24 @@ import { MAX_ASSET_BYTES } from "@/lib/assets";
 import { isSingleEmoji } from "@/lib/types";
 import { Icon } from "./ui";
 
+/** An icon is either an image or an emoji. The other field is an empty string. */
 type IconValue = { image: string; emoji: string };
 
 const LOGO_EMOJIS = ["🍺", "🍻", "🍷", "🍹", "🥂", "🎉", "🎪", "🎸", "⭐", "❤️", "🔥", "🏔️"];
 const CATEGORY_EMOJIS = ["🍺", "🍷", "🥂", "🍹", "🥤", "☕", "🍵", "🧃", "💧", "🥨", "🍕", "🍔"];
 
-export default function IconEditor({ label, value, barId, kind, onChange }: { label: string; value: IconValue; barId: string; kind: "logo" | "category"; onChange: (value: IconValue) => void }) {
+type Props = {
+  label: string;
+  value: IconValue;
+  /** The bar that an uploaded image belongs to. */
+  barId: string;
+  /** Decides which emojis are suggested and how large the stored image is. */
+  kind: "logo" | "category";
+  onChange: (value: IconValue) => void;
+};
+
+/** Lets the owner choose a suggested emoji, type another one or upload an image. */
+export default function IconEditor({ label, value, barId, kind, onChange }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [customEmoji, setCustomEmoji] = useState(value.emoji);

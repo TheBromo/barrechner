@@ -1,4 +1,10 @@
-/** Formats Rappen as francs with two decimals: 500 → "5.00", 123450 → "1’234.50" */
+/**
+ * Formats an amount in Rappen as francs with two decimals.
+ *
+ * @example
+ * formatPrice(500); // "5.00"
+ * formatPrice(123450); // "1’234.50"
+ */
 export function formatPrice(rappen: number): string {
   const francs = String(Math.floor(rappen / 100)).replace(/\B(?=(\d{3})+$)/g, "’");
   return `${francs}.${String(rappen % 100).padStart(2, "0")}`;

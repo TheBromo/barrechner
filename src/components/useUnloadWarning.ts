@@ -1,6 +1,10 @@
 import { useEffect } from "react";
 
-/** Asks before the page is closed or reloaded while something would be lost. */
+/**
+ * Asks for confirmation before the page is closed or reloaded.
+ *
+ * @param active - Whether there is something that would be lost.
+ */
 export function useUnloadWarning(active: boolean) {
   useEffect(() => {
     if (!active) return;

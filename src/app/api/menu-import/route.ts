@@ -8,13 +8,23 @@ import { importBarCard } from "@/lib/mistral-import";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { claimImport, deleteFiles, readFile } from "@/lib/storage";
 
+/** Time limit in seconds. Reading a long menu can take several minutes. */
 export const maxDuration = 300;
 
+/** Creates a JSON response that is never cached. */
 const reply = (result: ProcessImportResult, status = 200) => NextResponse.json(result, { status, headers: { "Cache-Control": "no-store" } });
 
 /**
- * Reads an uploaded menu. This is no Server Action, because the browser runs those one after the
- * other and the owner names the bar while this one takes a minute.
+ * `POST /api/menu-import` reads the drinks and prices from an uploaded menu.
+ *
+ * The request body is JSON with the `barId` and the `importId` from `prepareBarImportAction`. The
+ * response is a {@link ProcessImportResult}. The status is 401 if nobody is signed in and 200 for all
+ * other results, including failed imports.
+ *
+ * Each upload can be read only once. The file is deleted afterwards, even if reading it failed.
+ *
+ * This is a route and not a Server Action, because the browser runs Server Actions one at a time. The
+ * owner could not save the name of the bar while the menu is being read.
  */
 export async function POST(request: NextRequest) {
   const { barId = "", importId = "" } = await request.json().catch(() => ({})) as { barId?: string; importId?: string };

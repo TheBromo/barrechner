@@ -5,42 +5,59 @@ import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import { discardDraftAction, publishBarAction } from "@/app/dashboard/actions";
 import { formatPrice } from "@/lib/format";
-import { DEFAULT_SIZE, move, sameContent } from "@/lib/menu";
+import { DEFAULT_SIZE, hasSameContent, moveItem } from "@/lib/menu";
 import { themeVariables } from "@/lib/theme";
 import type { BarConfig, Category, Drink } from "@/lib/types";
 import Calculator from "./Calculator";
-import { CategorySheet, ConfirmSheet, DrinkSheet, LookSheet } from "./EditorSheets";
+import { AppearanceSheet, CategorySheet, ConfirmSheet, DrinkSheet } from "./EditorSheets";
 import MenuBoard, { BarLogo } from "./MenuBoard";
 import { useAttempt } from "./useAttempt";
 import { useDraft } from "./useDraft";
 import { Icon } from "./ui";
 
-type Open =
-  | { kind: "look" }
+/** The sheet that is open above the menu. `null` stands for a new category or drink. */
+type OpenSheet =
+  | { kind: "appearance" }
   | { kind: "discard" }
   | { kind: "category"; category: Category | null }
+  // A new `round` gives the owner an empty form when they add several drinks in a row.
   | { kind: "drink"; category: Category; drink: Drink | null; round: number };
 
-/** Replaces the item with the same id or adds it, at the given place. */
-function place<T extends { id: string }>(items: T[], item: T, position: number): T[] {
+/** Replaces the item with the same ID and moves it to `position`. An item that is not in the list is added at the end. */
+function upsertAt<T extends { id: string }>(items: T[], item: T, position: number): T[] {
   const index = items.findIndex((other) => other.id === item.id);
   if (index < 0) return [...items, item];
-  return move(items.map((other) => (other.id === item.id ? item : other)), index, position);
+  return moveItem(items.map((other) => (other.id === item.id ? item : other)), index, position);
 }
 
-/** The calculator itself, with every drink, category and the header open for editing. */
-export default function BarEditor({ barId, slug, initial, published }: { barId: string; slug: string; initial: BarConfig; published: BarConfig | null }) {
+type Props = {
+  barId: string;
+  slug: string;
+  /** The stored draft. */
+  initial: BarConfig;
+  /** The version that is live, or `null` if the bar was never published. */
+  published: BarConfig | null;
+};
+
+/**
+ * Editor for the menu and the appearance of a bar.
+ *
+ * It looks like the calculator, and a tap on a drink, a category or the header edits it. Changes are
+ * saved to the draft automatically and become visible to others when the owner publishes them. The
+ * owner can also switch to the real calculator to try the draft.
+ */
+export default function BarEditor({ barId, slug, initial, published }: Props) {
   const router = useRouter();
-  const { config, change, replace, flush, error: saveError, saving } = useDraft(barId, initial);
+  const { config, update, reset, flush, error: saveError, saving } = useDraft(barId, initial);
   const [testing, setTesting] = useState(false);
-  const [open, setOpen] = useState<Open | null>(null);
+  const [open, setOpen] = useState<OpenSheet | null>(null);
   const { busy, error, attempt } = useAttempt();
   const [notice, setNotice] = useState("");
 
   const ready = config.categories.some((category) => category.drinks.some((drink) => drink.active));
-  const changed = published !== null && !sameContent(config, published);
+  const changed = published !== null && !hasSameContent(config, published);
   const close = () => setOpen(null);
-  const setCategories = (categories: Category[]) => { setNotice(""); change({ ...config, categories }); };
+  const setCategories = (categories: Category[]) => { setNotice(""); update({ ...config, categories }); };
 
   const publish = () => attempt(async () => {
     if (!await flush()) return;
@@ -55,14 +72,14 @@ export default function BarEditor({ barId, slug, initial, published }: { barId: 
     await flush();
     const result = await discardDraftAction(barId);
     if (!result.ok) return result.error;
-    replace(published!);
+    reset(published!);
   });
 
-  /** The import page starts from the stored draft, so the last change has to be stored first. */
+  // The import page loads the draft from the server, so all changes must be saved first.
   const importMenu = () => attempt(async () => { if (await flush()) router.push(`/dashboard/bars/${barId}/karte`); });
 
   function saveDrink(category: Category, drink: Drink, position: number, another: boolean) {
-    const next = { ...category, drinks: place(category.drinks, drink, position) };
+    const next = { ...category, drinks: upsertAt(category.drinks, drink, position) };
     setCategories(config.categories.map((item) => (item.id === category.id ? next : item)));
     setOpen(another ? { kind: "drink", category: next, drink: null, round: Date.now() } : null);
   }
@@ -78,7 +95,7 @@ export default function BarEditor({ barId, slug, initial, published }: { barId: 
   return (
     <div className="calculator-theme calculator" style={themeVariables(config.theme.background, config.theme.accent) as CSSProperties}>
       <header className="calculator-header">
-        <button type="button" className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 text-left" aria-label="Name und Aussehen ändern" onClick={() => setOpen({ kind: "look" })}>
+        <button type="button" className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 text-left" aria-label="Name und Aussehen ändern" onClick={() => setOpen({ kind: "appearance" })}>
           <BarLogo config={config} />
           <span className="min-w-0">
             <span className="flex items-center gap-2 text-xl leading-tight font-black tracking-tight"><span className="truncate">{config.displayName}</span><Icon name="pencil" size={18} /></span>
@@ -89,7 +106,7 @@ export default function BarEditor({ barId, slug, initial, published }: { barId: 
       </header>
       {modes}
 
-      <MenuBoard categories={config.categories} end={
+      <MenuBoard categories={config.categories} footer={
         <div className="mt-6 grid gap-1">
           <button type="button" className="add-row" onClick={() => setOpen({ kind: "category", category: null })}><Icon name="plus" />Kategorie</button>
           {ready && <button type="button" className="link-button mt-2" disabled={busy} onClick={() => void importMenu()}><Icon name="camera" />Neue Karte einlesen</button>}
@@ -130,12 +147,12 @@ export default function BarEditor({ barId, slug, initial, published }: { barId: 
               </> : <Link href={`/dashboard/bars/${barId}/teilen`} className="accent-button"><Icon name="share" />Teilen</Link>}
       </footer>
 
-      {open?.kind === "look" && <LookSheet config={config} barId={barId} slug={slug} published={published !== null} onClose={close} onRenamed={() => router.refresh()} onSave={(next) => { change(next); close(); }} />}
+      {open?.kind === "appearance" && <AppearanceSheet config={config} barId={barId} slug={slug} published={published !== null} onClose={close} onRenamed={() => router.refresh()} onSave={(next) => { update(next); close(); }} />}
       {open?.kind === "category" && (
         <CategorySheet category={open.category} barId={barId} count={config.categories.length}
           index={open.category ? config.categories.findIndex((item) => item.id === open.category!.id) : config.categories.length}
           onClose={close}
-          onSave={(category, position) => { setCategories(place(config.categories, category, position)); close(); }}
+          onSave={(category, position) => { setCategories(upsertAt(config.categories, category, position)); close(); }}
           onDelete={() => { setCategories(config.categories.filter((item) => item.id !== open.category!.id)); close(); }} />
       )}
       {open?.kind === "drink" && (
@@ -145,7 +162,7 @@ export default function BarEditor({ barId, slug, initial, published }: { barId: 
           onSave={(drink, position, another) => saveDrink(open.category, drink, position, another)}
           onDelete={() => { setCategories(config.categories.map((item) => (item.id === open.category.id ? { ...item, drinks: item.drinks.filter((drink) => drink.id !== open.drink!.id) } : item))); close(); }} />
       )}
-      {open?.kind === "discard" && <ConfirmSheet title="Änderungen verwerfen?" confirm="Verwerfen" busy={busy} onConfirm={() => void discard()} onClose={close}>Der Rechner bleibt, wie er jetzt live ist.</ConfirmSheet>}
+      {open?.kind === "discard" && <ConfirmSheet title="Änderungen verwerfen?" confirmLabel="Verwerfen" busy={busy} onConfirm={() => void discard()} onClose={close}>Der Rechner bleibt, wie er jetzt live ist.</ConfirmSheet>}
     </div>
   );
 }

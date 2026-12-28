@@ -3,7 +3,7 @@
 import { useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { renameBarAction } from "@/app/dashboard/actions";
 import { formatPrice, parsePrice } from "@/lib/format";
-import { DEFAULT_SIZE, newId } from "@/lib/menu";
+import { DEFAULT_SIZE, createId } from "@/lib/menu";
 import { themeVariables } from "@/lib/theme";
 import type { BarConfig, Category, Drink } from "@/lib/types";
 import { configuredRootDomain } from "@/lib/urls";
@@ -14,10 +14,22 @@ import { useAttempt } from "./useAttempt";
 import { useSlugCheck } from "./useSlugCheck";
 import { Icon, Sheet } from "./ui";
 
-/** A form on its own page, with its save button at the bottom. */
-function FormPage({ label, onClose, onSubmit, onDelete, deleteLabel, actions, children }: { label: string; onClose: () => void; onSubmit: () => void; onDelete?: () => void; deleteLabel?: string; actions: ReactNode; children: ReactNode }) {
+type FormPageProps = {
+  label: string;
+  onClose: () => void;
+  onSubmit: () => void;
+  /** Shows a delete button in the header if it is set. */
+  onDelete?: () => void;
+  deleteLabel?: string;
+  /** Buttons at the bottom of the page. */
+  actions: ReactNode;
+  children: ReactNode;
+};
+
+/** A form that fills the screen, with a header and buttons at the bottom. */
+function FormPage({ label, onClose, onSubmit, onDelete, deleteLabel, actions, children }: FormPageProps) {
   return (
-    <Sheet label={label} onClose={onClose} look="page">
+    <Sheet label={label} onClose={onClose} variant="page">
       <form className="screen" onSubmit={(event: FormEvent) => { event.preventDefault(); onSubmit(); }}>
         <div className="step-header">
           <button type="button" className="icon-button" aria-label="Zurück" onClick={onClose}><Icon name="back" /></button>
@@ -31,6 +43,7 @@ function FormPage({ label, onClose, onSubmit, onDelete, deleteLabel, actions, ch
   );
 }
 
+/** Moves an item up or down in its list. `index` starts at 0. */
 function Position({ index, count, onMove }: { index: number; count: number; onMove: (to: number) => void }) {
   return (
     <div>
@@ -41,31 +54,53 @@ function Position({ index, count, onMove }: { index: number; count: number; onMo
   );
 }
 
-export function ConfirmSheet({ title, children, confirm, busy = false, onConfirm, onClose, extra }: { title: string; children?: ReactNode; confirm: string; busy?: boolean; onConfirm: () => void; onClose: () => void; extra?: ReactNode }) {
+type ConfirmSheetProps = {
+  /** The question to the owner. */
+  title: string;
+  /** Explains what will happen. */
+  children?: ReactNode;
+  confirmLabel: string;
+  /** Disables the confirm button while the action is running. */
+  busy?: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+  /** Another button between confirm and cancel, for example a milder alternative. */
+  secondaryAction?: ReactNode;
+};
+
+/** Asks for confirmation before something is deleted, archived or discarded. */
+export function ConfirmSheet({ title, children, confirmLabel, busy = false, onConfirm, onClose, secondaryAction }: ConfirmSheetProps) {
   return (
     <Sheet label={title} onClose={onClose}>
       <h2 className="sheet-title">{title}</h2>
       {children && <p>{children}</p>}
-      <button type="button" className="primary-button danger" disabled={busy} onClick={onConfirm}>{confirm}</button>
-      {extra}
+      <button type="button" className="primary-button danger" disabled={busy} onClick={onConfirm}>{confirmLabel}</button>
+      {secondaryAction}
       <button type="button" className="link-button" onClick={onClose}>Abbrechen</button>
     </Sheet>
   );
 }
 
+/** A variant while it is being edited. The price is still the text that the owner typed. */
 type DraftVariant = { id: string; label: string; price: string };
-const emptyVariant = (): DraftVariant => ({ id: newId("variant"), label: "", price: "" });
+const emptyVariant = (): DraftVariant => ({ id: createId("variant"), label: "", price: "" });
 
-/** `drink` is null for a new one. `onSave` gets the place the drink should have in its category. */
-export function DrinkSheet({ drink, categoryName, index, count, onSave, onDelete, onClose }: {
+type DrinkSheetProps = {
+  /** The drink to edit, or `null` to add a new one. */
   drink: Drink | null;
   categoryName: string;
+  /** Position of the drink in its category, starting at 0. */
   index: number;
+  /** Number of drinks in the category. */
   count: number;
+  /** Receives the drink and its new position. `another` is `true` if the owner wants to add one more drink. */
   onSave: (drink: Drink, position: number, another: boolean) => void;
   onDelete: () => void;
   onClose: () => void;
-}) {
+};
+
+/** Form for adding or editing a drink with its sizes and prices. */
+export function DrinkSheet({ drink, categoryName, index, count, onSave, onDelete, onClose }: DrinkSheetProps) {
   const [name, setName] = useState(drink?.name ?? "");
   const [note, setNote] = useState(drink?.note ?? "");
   const [active, setActive] = useState(drink?.active ?? true);
@@ -78,7 +113,7 @@ export function DrinkSheet({ drink, categoryName, index, count, onSave, onDelete
       : variants.length > 1 && variants.some((variant) => !variant.label.trim()) ? "Grösse eintippen" : "";
 
   const result = (shown = active): Drink => ({
-    id: drink?.id ?? newId("drink"),
+    id: drink?.id ?? createId("drink"),
     name: name.trim(),
     ...(note.trim() ? { note: note.trim() } : {}),
     active: shown,
@@ -113,22 +148,29 @@ export function DrinkSheet({ drink, categoryName, index, count, onSave, onDelete
         </div>
       )}
       {deleting && (
-        <ConfirmSheet title={`${drink?.name} löschen?`} confirm="Löschen" onConfirm={onDelete} onClose={() => setDeleting(false)}
-          extra={drink?.active && !missing && <button type="button" className="secondary-button" onClick={() => onSave(result(false), position, false)}>Nur ausblenden</button>} />
+        <ConfirmSheet title={`${drink?.name} löschen?`} confirmLabel="Löschen" onConfirm={onDelete} onClose={() => setDeleting(false)}
+          secondaryAction={drink?.active && !missing && <button type="button" className="secondary-button" onClick={() => onSave(result(false), position, false)}>Nur ausblenden</button>} />
       )}
     </FormPage>
   );
 }
 
-export function CategorySheet({ category, barId, index, count, onSave, onDelete, onClose }: {
+type CategorySheetProps = {
+  /** The category to edit, or `null` to add a new one. */
   category: Category | null;
   barId: string;
+  /** Position of the category in the menu, starting at 0. */
   index: number;
+  /** Number of categories in the menu. The last one cannot be deleted. */
   count: number;
+  /** Receives the category and its new position. */
   onSave: (category: Category, position: number) => void;
   onDelete: () => void;
   onClose: () => void;
-}) {
+};
+
+/** Form for adding or editing a category with its name and icon. */
+export function CategorySheet({ category, barId, index, count, onSave, onDelete, onClose }: CategorySheetProps) {
   const [name, setName] = useState(category?.name ?? "");
   const [icon, setIcon] = useState({ image: category?.image ?? "", emoji: category?.emoji ?? "" });
   const [position, setPosition] = useState(index);
@@ -136,13 +178,13 @@ export function CategorySheet({ category, barId, index, count, onSave, onDelete,
   const drinks = category?.drinks.length ?? 0;
   return (
     <FormPage label={category ? "Kategorie" : "Neue Kategorie"} onClose={onClose} onDelete={category && count > 1 ? () => setDeleting(true) : undefined} deleteLabel="Kategorie löschen"
-      onSubmit={() => { if (name.trim()) onSave({ id: category?.id ?? newId("cat"), drinks: category?.drinks ?? [], name: name.trim(), ...icon }, position); }}
+      onSubmit={() => { if (name.trim()) onSave({ id: category?.id ?? createId("cat"), drinks: category?.drinks ?? [], name: name.trim(), ...icon }, position); }}
       actions={<button className="primary-button" disabled={!name.trim()}>{name.trim() ? "Speichern" : "Namen eintippen"}</button>}>
       <label className="field-label">Name<input value={name} maxLength={80} autoFocus={!category} autoComplete="off" onChange={(event) => setName(event.target.value)} className="field-input h-15 text-[22px] font-bold" /></label>
       <IconEditor label="Symbol" kind="category" barId={barId} value={icon} onChange={setIcon} />
       {category && count > 1 && <div className="card-list"><Position index={position} count={count} onMove={setPosition} /></div>}
       {deleting && (
-        <ConfirmSheet title={`${category?.name} löschen?`} confirm="Löschen" onConfirm={onDelete} onClose={() => setDeleting(false)}>
+        <ConfirmSheet title={`${category?.name} löschen?`} confirmLabel="Löschen" onConfirm={onDelete} onClose={() => setDeleting(false)}>
           {drinks > 0 && (drinks === 1 ? "Das Getränk darin wird auch gelöscht." : `Die ${drinks} Getränke darin werden auch gelöscht.`)}
         </ConfirmSheet>
       )}
@@ -150,7 +192,20 @@ export function CategorySheet({ category, barId, index, count, onSave, onDelete,
   );
 }
 
-export function LookSheet({ config, barId, slug, published, onSave, onRenamed, onClose }: { config: BarConfig; barId: string; slug: string; published: boolean; onSave: (config: BarConfig) => void; onRenamed: () => void; onClose: () => void }) {
+type AppearanceSheetProps = {
+  config: BarConfig;
+  barId: string;
+  slug: string;
+  /** Whether the bar is live, so that its old address will redirect after a change. */
+  published: boolean;
+  onSave: (config: BarConfig) => void;
+  /** Called after the address was changed. The address is saved separately from the other fields. */
+  onRenamed: () => void;
+  onClose: () => void;
+};
+
+/** Form for the name, logo, colours and address of a bar. */
+export function AppearanceSheet({ config, barId, slug, published, onSave, onRenamed, onClose }: AppearanceSheetProps) {
   const [name, setName] = useState(config.displayName);
   const [icon, setIcon] = useState({ image: config.logoUrl, emoji: config.logoEmoji });
   const [theme, setTheme] = useState(config.theme);
@@ -173,7 +228,10 @@ export function LookSheet({ config, barId, slug, published, onSave, onRenamed, o
   );
 }
 
-function AddressSheet({ barId, slug, published, onRenamed, onClose }: { barId: string; slug: string; published: boolean; onRenamed: () => void; onClose: () => void }) {
+type AddressSheetProps = Pick<AppearanceSheetProps, "barId" | "slug" | "published" | "onRenamed" | "onClose">;
+
+/** Changes the address of a bar and checks whether the new one is free. */
+function AddressSheet({ barId, slug, published, onRenamed, onClose }: AddressSheetProps) {
   const [value, setValue] = useState(slug);
   const { busy, error, attempt } = useAttempt();
   const check = useSlugCheck(value, slug);

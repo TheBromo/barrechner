@@ -6,21 +6,28 @@ import type { BarConfig } from "@/lib/types";
 import { CONNECTION_ERROR } from "./useAttempt";
 import { useUnloadWarning } from "./useUnloadWarning";
 
-/** Holds the bar while it is edited and saves every change at once, one save after the other. */
+/**
+ * Holds the draft of a bar and saves every change automatically.
+ *
+ * Only one save runs at a time. Changes made in the meantime are saved right after it. If saving
+ * fails, `error` contains a message and the next change or call to `flush` tries again.
+ *
+ * @param initial - The draft as it is stored on the server.
+ */
 export function useDraft(barId: string, initial: BarConfig) {
   const [config, setConfig] = useState(initial);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const latest = useRef(initial);
   const stored = useRef(initial);
-  const running = useRef<Promise<boolean> | null>(null);
+  const pendingSave = useRef<Promise<boolean> | null>(null);
 
-  /** Resolves to true once everything is stored. */
+  /** Saves all open changes. Resolves to `false` if saving failed. */
   const flush = useCallback((): Promise<boolean> => {
-    if (running.current) return running.current;
+    if (pendingSave.current) return pendingSave.current;
     if (stored.current === latest.current) return Promise.resolve(true);
     setSaving(true);
-    running.current = (async () => {
+    pendingSave.current = (async () => {
       let problem = "";
       while (!problem && stored.current !== latest.current) {
         const next = latest.current;
@@ -28,22 +35,23 @@ export function useDraft(barId: string, initial: BarConfig) {
         if (result.ok) stored.current = next;
         else problem = result.error;
       }
-      running.current = null;
+      pendingSave.current = null;
       setError(problem);
       setSaving(false);
       return !problem;
     })();
-    return running.current;
+    return pendingSave.current;
   }, [barId]);
 
-  const change = useCallback((next: BarConfig) => {
+  /** Changes the draft and saves it in the background. */
+  const update = useCallback((next: BarConfig) => {
     latest.current = next;
     setConfig(next);
     void flush();
   }, [flush]);
 
-  /** Takes over a version the server already has. */
-  const replace = useCallback((next: BarConfig) => {
+  /** Replaces the draft with a version that is already stored on the server. */
+  const reset = useCallback((next: BarConfig) => {
     latest.current = next;
     stored.current = next;
     setConfig(next);
@@ -51,5 +59,5 @@ export function useDraft(barId: string, initial: BarConfig) {
   }, []);
 
   useUnloadWarning(saving || Boolean(error));
-  return { config, change, replace, flush, error, saving };
+  return { config, update, reset, flush, error, saving };
 }

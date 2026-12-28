@@ -2,12 +2,27 @@
 
 import { useEffect, useState } from "react";
 
-export type SlugCheck = { status: "checking" | "free" | "taken"; message: string; suggestion: string | null };
+/** Result of {@link useSlugCheck}. */
+export type SlugCheck = {
+  /** `taken` also covers addresses that are too short or not allowed. */
+  status: "checking" | "free" | "taken";
+  /** Explains in German why the address cannot be used. Empty for the other states. */
+  message: string;
+  /** A similar address that is free, if there is one. */
+  suggestion: string | null;
+};
 
-/** Asks the server whether an address is free, shortly after the last keystroke. `own` is the bar's current address. */
-export function useSlugCheck(slug: string, own = ""): SlugCheck {
+/**
+ * Checks whether an address is free while the owner is typing.
+ *
+ * The server is asked shortly after the last change.
+ *
+ * @param slug - The address to check.
+ * @param currentSlug - The address the bar already has. It always counts as free.
+ */
+export function useSlugCheck(slug: string, currentSlug = ""): SlugCheck {
   const [result, setResult] = useState<SlugCheck & { slug: string }>({ slug: "", status: "checking", message: "", suggestion: null });
-  const skip = slug.length < 3 || slug === own;
+  const skip = slug.length < 3 || slug === currentSlug;
   useEffect(() => {
     if (skip) return;
     const controller = new AbortController();
@@ -21,12 +36,12 @@ export function useSlugCheck(slug: string, own = ""): SlugCheck {
           message: body.available ? "" : body.error ?? "Diese Adresse ist schon vergeben.",
           suggestion: body.suggestion ?? null,
         });
-      } catch { /* A later keystroke starts the next check, and the server checks again on saving. */ }
+      } catch { /* The next change starts a new check, and the server checks the address again when it is saved. */ }
     }, 350);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [skip, slug]);
 
-  if (slug === own && slug) return { status: "free", message: "", suggestion: null };
+  if (slug === currentSlug && slug) return { status: "free", message: "", suggestion: null };
   if (slug.length < 3) return { status: "taken", message: "Mindestens 3 Zeichen.", suggestion: null };
   return result.slug === slug ? result : { status: "checking", message: "", suggestion: null };
 }

@@ -40,13 +40,6 @@ describe("calculator", () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => { cleanup(); vi.useRealTimers(); });
 
-  it("links to the privacy policy on the platform, because the bar's own address does not serve it", () => {
-    render(<Calculator menu={starterConfig()} slug="bar" />);
-    const link = screen.getByRole("link", { name: "Datenschutz" });
-    expect(link.getAttribute("href")).toBe("https://barrechner.ch/datenschutz");
-    expect(link.getAttribute("target")).toBe("_blank");
-  });
-
   it("adds up, works out the change and brings the last order back", () => {
     vi.useFakeTimers();
     render(<Calculator menu={starterConfig()} slug="bar" />);

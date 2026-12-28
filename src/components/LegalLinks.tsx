@@ -1,15 +1,13 @@
 /**
  * Links to the AGB and the privacy policy.
  *
- * They open in a new tab, so that a chosen menu file or an open order is not lost.
- *
- * @param origin - Address of the platform. Needed on the subdomains of the bars, which do not serve these pages.
+ * They open in a new tab, so that a chosen menu file is not lost.
  */
-export default function LegalLinks({ origin = "", className = "" }: { origin?: string; className?: string }) {
+export default function LegalLinks() {
   return (
-    <nav aria-label="Rechtliches" className={`legal-links ${className}`}>
-      <a href={`${origin}/datenschutz`} target="_blank" rel="noreferrer">Datenschutz</a>
-      <a href={`${origin}/agb`} target="_blank" rel="noreferrer">AGB</a>
+    <nav aria-label="Rechtliches" className="legal-links">
+      <a href="/datenschutz" target="_blank" rel="noreferrer">Datenschutz</a>
+      <a href="/agb" target="_blank" rel="noreferrer">AGB</a>
     </nav>
   );
 }

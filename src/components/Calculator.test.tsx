@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Calculator from "./Calculator";
 import { encodeStoredOrder } from "@/lib/order-storage";
 import { starterConfig } from "@/lib/seed";
-import { track } from "@/lib/analytics";
+import { track, trackOrder } from "@/lib/analytics";
 
-vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
+vi.mock("@/lib/analytics", () => ({ track: vi.fn(), trackOrder: vi.fn() }));
 
 describe("calculator icons", () => {
   it("renders configured emoji and legacy fallbacks", () => {
@@ -87,6 +87,8 @@ describe("calculator", () => {
     act(() => vi.advanceTimersByTime(8000));
     expect(screen.queryByText("Zurückholen")).toBeNull();
     expect(screen.getByText("Tippe auf ein Getränk")).toBeTruthy();
+    expect(vi.mocked(trackOrder).mock.calls.map(([event, lines, byCard]) => [event, lines.length, byCard]))
+      .toEqual([["order_completed", 2, true], ["order_restored", 2, true], ["order_completed", 1, false]]);
   });
 
   it("restores the order after a reload, but not one with old prices", () => {

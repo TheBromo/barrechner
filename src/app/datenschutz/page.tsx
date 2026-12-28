@@ -15,9 +15,9 @@ export default function PrivacyPage() {
       <section>
         <h2>Das Wichtigste</h2>
         <ul>
-          <li>Wer nur den Rechner einer Bar benutzt, braucht kein Konto. Bestellungen bleiben auf dem Gerät.</li>
+          <li>Wer nur den Rechner einer Bar benutzt, braucht kein Konto. Die laufende Bestellung bleibt auf dem Gerät.</li>
           <li>Von Barbetreibern speichern wir die E-Mail-Adresse, das verschlüsselte Passwort und die Angaben zur Bar.</li>
-          <li>Wir messen ohne Cookies, wie Barrechner genutzt wird und wo Fehler auftreten. Welche Getränke bestellt werden und was sie kosten, erfassen wir dabei nicht.</li>
+          <li>Wir messen ohne Cookies, wie Barrechner genutzt wird und wo Fehler auftreten. Dazu gehört auch, welche Getränke zu welchem Preis verkauft werden.</li>
           <li>Es gibt keine Werbung. Wir verkaufen keine Daten.</li>
         </ul>
       </section>
@@ -33,7 +33,7 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>3. Wenn du den Rechner einer Bar benutzt</h2>
-        <p>Die laufende Bestellung wird nur im Browser deines Geräts gespeichert, damit sie nach einem Neuladen noch da ist. Der Rechner selbst wird dort ebenfalls abgelegt, damit er ohne Internet funktioniert. Wir erhalten weder die bestellten Getränke noch Beträge. Für die Statistik erfahren wir nur, dass eine Bestellung abgeschlossen wurde und ob mit «Bar bezahlt» oder «Mit Karte bezahlt» (siehe Abschnitt 6). Du kannst beides löschen, indem du die Websitedaten im Browser löschst.</p>
+        <p>Die laufende Bestellung wird nur im Browser deines Geräts gespeichert, damit sie nach einem Neuladen noch da ist. Der Rechner selbst wird dort ebenfalls abgelegt, damit er ohne Internet funktioniert. Schliesst du eine Bestellung ab, erfassen wir für die Statistik die Getränke, ihre Grösse, Anzahl und Preise, das Total und ob bar oder mit Karte bezahlt wurde (siehe Abschnitt 6). Wer bestellt hat, erfahren wir nicht. Du kannst beides löschen, indem du die Websitedaten im Browser löschst.</p>
       </section>
       <section>
         <h2>4. Wenn du ein Konto hast</h2>
@@ -55,11 +55,12 @@ export default function PrivacyPage() {
         <p>Wir wollen wissen, welche Teile von Barrechner genutzt werden, wo jemand nicht weiterkommt und wann etwas nicht funktioniert. Dafür verwenden wir PostHog, auf barrechner.ch und in den Rechnern der Bars. Erfasst werden:</p>
         <ul>
           <li><strong>Nutzung:</strong> aufgerufene Seiten, die Seite, von der du kommst, Zeitpunkt, Browser, Gerätetyp, Bildschirmgrösse und Sprache, dazu einzelne Schritte wie «Bar veröffentlicht», «Karte eingelesen» oder «Bestellung abgeschlossen» und angezeigte Fehlermeldungen.</li>
+          <li><strong>Verkäufe:</strong> die Getränke jeder abgeschlossenen Bestellung mit Grösse, Anzahl und Preis, das Total, die Zahlungsart, der Zeitpunkt und die Bar.</li>
           <li><strong>Fehler:</strong> technische Angaben zum Fehler und zur Stelle im Programm, auf dem Server auch die interne Nummer der betroffenen Bar.</li>
           <li><strong>Geschwindigkeit:</strong> wie lange unsere Server für eine Anfrage, eine Datenbankabfrage oder einen anderen Dienst brauchen.</li>
         </ul>
-        <p>Dein Browser speichert dafür nichts, weder Cookies noch andere Kennungen. PostHog berechnet auf dem Server aus IP-Adresse, Browsertyp, Webadresse und einem täglich wechselnden Zufallswert einen Prüfwert, um Besuche zu zählen. Die IP-Adresse selbst wird nicht mit den Ereignissen gespeichert. Am nächsten Tag erkennen wir dich nicht wieder. Mit deinem Konto oder deiner E-Mail-Adresse verknüpfen wir die Statistik nicht, und wir zeichnen weder deinen Bildschirm noch deine Eingaben auf.</p>
-        <p>Du kannst die Statistik im Browser ausschalten: Sendet er das Signal «Global Privacy Control» oder «Do Not Track», erfasst er weder Nutzung noch Fehler. Fehler und Geschwindigkeit auf unseren Servern erfassen wir weiterhin.</p>
+        <p>Dein Browser speichert dafür nichts, weder Cookies noch andere Kennungen. PostHog berechnet auf dem Server aus IP-Adresse, Browsertyp, Webadresse und einem täglich wechselnden Zufallswert einen Prüfwert, um Besuche zu zählen. Die IP-Adresse selbst wird nicht mit den Ereignissen gespeichert. Am nächsten Tag erkennen wir dich nicht wieder. Mit deinem Konto oder deiner E-Mail-Adresse verknüpfen wir die Statistik nicht. Aus den Verkäufen lässt sich aber der ungefähre Umsatz einer Bar ablesen. Wir geben diese Zahlen nicht an Dritte weiter, ausser an PostHog. Ausserdem zeichnen wir weder deinen Bildschirm noch auf, was du in Felder eintippst.</p>
+        <p>Du kannst die Statistik im Browser ausschalten: Sendet er das Signal «Global Privacy Control» oder «Do Not Track», erfasst er weder Nutzung, Verkäufe noch Fehler. Fehler und Geschwindigkeit auf unseren Servern erfassen wir weiterhin.</p>
       </section>
       <section>
         <h2>7. Cookies</h2>
@@ -72,7 +73,7 @@ export default function PrivacyPage() {
           <li><strong>Neon (Databricks, Inc.), USA:</strong> Datenbank mit Konten und Bars. Die Server stehen in Frankfurt, Deutschland.</li>
           <li><strong>Resend (Plus Five Five, Inc.), USA:</strong> Versand der E-Mail bei vergessenem Passwort. Bearbeitet wird sie in den USA.</li>
           <li><strong>Mistral AI, Frankreich:</strong> Lesen der Getränkekarten, standardmässig in der EU.</li>
-          <li><strong>PostHog Inc., USA:</strong> Statistik, Fehlermeldungen und Messung der Geschwindigkeit. Die Server stehen in Frankfurt, Deutschland.</li>
+          <li><strong>PostHog Inc., USA:</strong> Statistik mit Verkäufen, Fehlermeldungen und Messung der Geschwindigkeit. Die Server stehen in Frankfurt, Deutschland.</li>
         </ul>
         <p>Für Deutschland und Frankreich anerkennt die Schweiz einen angemessenen Datenschutz. Auch wenn die Server in der EU stehen, ist ein Zugriff aus den USA möglich. Vercel und PostHog sind nach dem Swiss-U.S. Data Privacy Framework zertifiziert. Für Neon und Resend gelten die Standardvertragsklauseln der EU mit Anpassungen für die Schweiz.</p>
         <p>Sonst geben wir Daten nur weiter, wenn uns ein Gesetz dazu verpflichtet.</p>

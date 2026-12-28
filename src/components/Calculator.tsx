@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
-import { track } from "@/lib/analytics";
+import { track, trackOrder } from "@/lib/analytics";
 import type { Drink, Menu, Variant } from "@/lib/types";
 import { formatPrice, parsePrice } from "@/lib/format";
 import { DEFAULT_SIZE } from "@/lib/menu";
@@ -116,14 +116,14 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
     setBillOpen(true);
   }
 
-  function restoreOrder(lines: OrderLine[]) {
-    if (!preview) track("order_restored");
+  function restoreOrder(lines: OrderLine[], byCard: boolean) {
+    if (!preview) trackOrder("order_restored", lines, byCard);
     setOrder(lines);
     setCleared(null);
   }
 
   function completeOrder(byCard: boolean) {
-    if (!preview) track("order_completed", { payment: byCard ? "card" : "cash" });
+    if (!preview) trackOrder("order_completed", order, byCard);
     setCleared({ order, byCard });
     setOrder([]);
     setBillOpen(false);
@@ -178,7 +178,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
       {cleared && (
         <div role="status" className="undo-bar">
           <span>{cleared.byCard ? "Mit Karte bezahlt" : "Bar bezahlt"}. Nächster Gast.</span>
-          <button type="button" className="link-button" onClick={() => restoreOrder(cleared.order)}>Zurückholen</button>
+          <button type="button" className="link-button" onClick={() => restoreOrder(cleared.order, cleared.byCard)}>Zurückholen</button>
         </div>
       )}
       <footer className="calculator-footer">
@@ -191,7 +191,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
       {infoOpen && (
         <Sheet label="Info" onClose={() => setInfoOpen(false)}>
           <h2 className="sheet-title">Info</h2>
-          <p>Wir messen ohne Cookies, wie der Rechner genutzt wird. Getränke und Beträge erfassen wir nicht.</p>
+          <p>Wir werten aus, wie der Rechner genutzt wird, um ihn zu verbessern.</p>
           {/* The link leads to the platform, because the address of a bar does not serve the privacy policy. */}
           <a href={`${platformOrigin()}/datenschutz`} target="_blank" rel="noreferrer" className="link-button -ml-2 justify-self-start">Datenschutz</a>
           <button type="button" className="primary-button" onClick={() => setInfoOpen(false)}>Schliessen</button>

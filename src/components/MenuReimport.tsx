@@ -1,62 +1,51 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { saveDraftAction } from "@/app/dashboard/actions";
-import { countDrinks } from "@/lib/menu";
 import type { BarConfig, Category } from "@/lib/types";
 import { FileButton, IMPORT_NOTE, MenuCheck, Reading, ReadingFailed, StepHeader } from "./ImportParts";
-import { CONNECTION_ERROR } from "./useDraft";
+import { useAttempt } from "./useAttempt";
 import { useMenuImport } from "./useMenuImport";
+import { useUnloadWarning } from "./useUnloadWarning";
 
 /** Reads a new menu into an existing bar. */
 export default function MenuReimport({ barId, config }: { barId: string; config: BarConfig }) {
   const router = useRouter();
   const editor = `/dashboard/bars/${barId}`;
   const [file, setFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { busy, error, attempt } = useAttempt();
   const { state, start, reset } = useMenuImport();
-  const filled = countDrinks(config.categories) > 0;
+  const filled = config.categories.some((category) => category.drinks.length);
 
-  useEffect(() => {
-    if (state.status === "idle") return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [state.status]);
+  useUnloadWarning(state.status !== "idle");
 
   const choose = (next: File) => { setFile(next); void start(barId, next); };
 
-  async function save(categories: Category[]) {
-    setBusy(true);
-    const result = await saveDraftAction(barId, JSON.stringify({ ...config, categories })).catch(() => ({ ok: false as const, error: CONNECTION_ERROR }));
-    if (result.ok) return router.push(editor);
-    setError(result.error);
-    setBusy(false);
-  }
+  const save = (categories: Category[]) => attempt(async () => {
+    const result = await saveDraftAction(barId, JSON.stringify({ ...config, categories }));
+    if (!result.ok) return result.error;
+    router.push(editor);
+  });
 
   if (state.status === "ready") {
     return (
       <div className="screen">
         <MenuCheck proposal={state.proposal} file={file} onBack={reset}>
-          {(menu) => {
-            const tooMany = config.categories.length + menu.length > 30;
-            return (
-              <>
-                {error && <p role="alert" className="form-message error">{error}</p>}
-                <button type="button" className="primary-button" disabled={busy || !menu.length} onClick={() => void save(menu)}>{busy ? "Bitte warten…" : filled ? "Bisherige Karte ersetzen" : "Alles übernehmen"}</button>
-                {filled && <button type="button" className="secondary-button" disabled={busy || !menu.length || tooMany} onClick={() => void save([...config.categories, ...menu])}>{tooMany ? "Anhängen geht nicht: über 30 Kategorien" : "An bisherige Karte anhängen"}</button>}
-              </>
-            );
-          }}
+          {(menu) => (
+            <>
+              {error && <p role="alert" className="form-message error">{error}</p>}
+              <button type="button" className="primary-button" disabled={busy || !menu.length} onClick={() => void save(menu)}>{busy ? "Bitte warten…" : filled ? "Bisherige Karte ersetzen" : "Alles übernehmen"}</button>
+              {filled && <button type="button" className="secondary-button" disabled={busy || !menu.length} onClick={() => void save([...config.categories, ...menu])}>An bisherige Karte anhängen</button>}
+            </>
+          )}
         </MenuCheck>
       </div>
     );
   }
   return (
     <div className="screen">
-      <StepHeader close onBack={() => router.push(editor)} />
+      <StepHeader onBack={() => router.push(editor)} />
       {state.status === "reading" ? <Reading />
         : state.status === "failed" ? <ReadingFailed error={state.error} onRetry={() => void start(barId, file!)} onFile={choose}><button type="button" className="link-button" onClick={() => router.push(editor)}>Von Hand eintragen</button></ReadingFailed>
           : <>

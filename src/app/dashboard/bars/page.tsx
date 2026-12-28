@@ -28,7 +28,7 @@ export default async function BarsPage() {
             <p className="muted">Archivierte Bars werden nach 30 Tagen gelöscht.</p>
             <div className="card-list">
               {archived.map((bar) => (
-                <form key={bar.id} action={restoreBarAction}><input type="hidden" name="barId" value={bar.id} /><strong className="min-w-0 flex-1 truncate">{bar.label}</strong><button className="link-button" disabled={full}>Zurückholen</button></form>
+                <form key={bar.id} action={restoreBarAction.bind(null, bar.id)}><strong className="min-w-0 flex-1 truncate">{bar.label}</strong><button className="link-button" disabled={full}>Zurückholen</button></form>
               ))}
             </div>
           </section>

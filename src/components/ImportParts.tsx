@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { ImportProposal } from "@/lib/bar-import";
+import { IMPORT_MIME_TYPES, MAX_IMPORT_BYTES, isImportMimeType, type ImportProposal } from "@/lib/bar-import";
 import { formatPrice, parsePrice } from "@/lib/format";
-import { DEFAULT_SIZE, checkedCategories, countDrinks, generalNotes, pricesToCheck } from "@/lib/menu";
+import { DEFAULT_SIZE, checkedCategories, pricesToCheck } from "@/lib/menu";
 import type { Category } from "@/lib/types";
-import { IMPORT_ACCEPT, fileProblem } from "./useMenuImport";
 import { Icon, Sheet, Spinner } from "./ui";
 
 /** One button that opens the phone's own chooser for camera, photos and files. */
@@ -16,11 +15,11 @@ export function FileButton({ label, onFile, className = "primary-button", disabl
     <>
       {error && <p role="alert" className="form-message error">{error}</p>}
       <button type="button" className={className} disabled={disabled} onClick={() => input.current?.click()}><Icon name="camera" />{label}</button>
-      <input ref={input} hidden type="file" accept={IMPORT_ACCEPT} onChange={(event) => {
+      <input ref={input} hidden type="file" accept={IMPORT_MIME_TYPES.join(",")} onChange={(event) => {
         const file = event.target.files?.[0];
         event.target.value = "";
         if (!file) return;
-        const problem = fileProblem(file);
+        const problem = !isImportMimeType(file.type) ? "Erlaubt sind PDF, PNG, JPEG und WebP." : file.size > MAX_IMPORT_BYTES ? "Die Datei ist grösser als 10 MB." : "";
         setError(problem);
         if (!problem) onFile(file);
       }} />
@@ -30,26 +29,23 @@ export function FileButton({ label, onFile, className = "primary-button", disabl
 
 export const IMPORT_NOTE = "PDF oder Bild bis 10 MB. Mistral AI liest die Datei, danach wird sie gelöscht.";
 
-export function StepHeader({ step, onBack, close = false }: { step?: number; onBack: () => void; close?: boolean }) {
+export function StepHeader({ step, onBack }: { step?: number; onBack: () => void }) {
   return (
     <div className="step-header">
-      <button type="button" className="icon-button" aria-label={close ? "Schliessen" : "Zurück"} onClick={onBack}><Icon name={close ? "close" : "back"} /></button>
+      <button type="button" className="icon-button" aria-label="Zurück" onClick={onBack}><Icon name="back" /></button>
       {step && <div role="progressbar" aria-label={`Schritt ${step} von 4`} aria-valuemin={0} aria-valuemax={4} aria-valuenow={step} className="step-progress">{[1, 2, 3, 4].map((index) => <span key={index} className={index <= step ? "done" : ""} />)}</div>}
       <span className="w-11" />
     </div>
   );
 }
 
-export function Reading({ children }: { children?: ReactNode }) {
+export function Reading() {
   return (
-    <>
-      <main className="screen-body items-center justify-center text-center" role="status">
-        <Spinner size={64} />
-        <h1 className="screen-title">Deine Karte wird gelesen</h1>
-        <p className="muted">Das kann eine Minute oder länger dauern. Lass diese Seite offen.</p>
-      </main>
-      {children && <div className="screen-actions">{children}</div>}
-    </>
+    <main className="screen-body items-center justify-center text-center" role="status">
+      <Spinner size={64} />
+      <h1 className="screen-title">Deine Karte wird gelesen</h1>
+      <p className="muted">Das kann eine Minute oder länger dauern. Lass diese Seite offen.</p>
+    </main>
   );
 }
 
@@ -105,9 +101,7 @@ export function MenuCheck({ proposal, file, step, onBack, children }: {
   const [showFile, setShowFile] = useState(false);
 
   const all = new Map(proposal.categories.flatMap((category) => category.items.flatMap((item) => item.variants.map((variant) => [variant.id, { item, variant }] as const))));
-  const check = queue[position];
-  const currentId = editing ?? check?.variantId;
-  const current = currentId ? all.get(currentId) : undefined;
+  const current = all.get(editing ?? queue[position]);
 
   if (current) {
     const { item, variant } = current;
@@ -157,14 +151,15 @@ export function MenuCheck({ proposal, file, step, onBack, children }: {
   }
 
   const categories = checkedCategories(proposal, prices);
-  const drinks = countDrinks(categories);
-  const notes = generalNotes(proposal);
+  const drinks = categories.flatMap((category) => category.drinks).length;
+  // The other warnings belong to a price that was just checked.
+  const notes = proposal.warnings.filter((warning) => !/^categories\.\d+\.items\.\d+/.test(warning.path));
   return (
     <>
       <StepHeader step={step} onBack={() => (queue.length ? setPosition(queue.length - 1) : onBack())} />
       <main className="screen-body">
         <h1 className="screen-title">{drinks === 1 ? "1 Getränk bereit" : `${drinks} Getränke bereit`}</h1>
-        {notes.length > 0 && <ul className="import-notes">{notes.map((note, index) => <li key={index}>{note}</li>)}</ul>}
+        {notes.length > 0 && <ul className="import-notes">{notes.map((note, index) => <li key={index}>{note.message}</li>)}</ul>}
         {proposal.categories.map((category) => (
           <section key={category.id} className="grid gap-2">
             <h2 className="text-lg font-bold">{category.emoji} {category.name}</h2>

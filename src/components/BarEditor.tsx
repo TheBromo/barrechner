@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import { discardDraftAction, publishBarAction } from "@/app/dashboard/actions";
 import { formatPrice } from "@/lib/format";
-import { DEFAULT_SIZE, hasActiveDrink, move, sameContent } from "@/lib/menu";
+import { DEFAULT_SIZE, move, sameContent } from "@/lib/menu";
 import { themeVariables } from "@/lib/theme";
 import type { BarConfig, Category, Drink } from "@/lib/types";
 import Calculator from "./Calculator";
 import { CategorySheet, ConfirmSheet, DrinkSheet, LookSheet } from "./EditorSheets";
 import MenuBoard, { BarLogo } from "./MenuBoard";
-import { CONNECTION_ERROR, useDraft } from "./useDraft";
+import { useAttempt } from "./useAttempt";
+import { useDraft } from "./useDraft";
 import { Icon } from "./ui";
 
 type Open =
@@ -33,28 +34,15 @@ export default function BarEditor({ barId, slug, initial, published }: { barId: 
   const { config, change, replace, flush, error: saveError, saving } = useDraft(barId, initial);
   const [testing, setTesting] = useState(false);
   const [open, setOpen] = useState<Open | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { busy, error, attempt } = useAttempt();
   const [notice, setNotice] = useState("");
 
-  const ready = hasActiveDrink(config);
+  const ready = config.categories.some((category) => category.drinks.some((drink) => drink.active));
   const changed = published !== null && !sameContent(config, published);
   const close = () => setOpen(null);
-  const setCategories = (categories: Category[]) => { setNotice(""); setError(""); change({ ...config, categories }); };
+  const setCategories = (categories: Category[]) => { setNotice(""); change({ ...config, categories }); };
 
-  async function run(work: () => Promise<string | void>) {
-    setBusy(true);
-    setNotice("");
-    try {
-      setError(await work() ?? "");
-    } catch {
-      setError(CONNECTION_ERROR);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const publish = () => run(async () => {
+  const publish = () => attempt(async () => {
     if (!await flush()) return;
     const result = await publishBarAction(barId);
     if (!result.ok) return result.error;
@@ -62,7 +50,7 @@ export default function BarEditor({ barId, slug, initial, published }: { barId: 
     else router.push(`/dashboard/bars/${barId}/teilen`);
   });
 
-  const discard = () => run(async () => {
+  const discard = () => attempt(async () => {
     close();
     await flush();
     const result = await discardDraftAction(barId);
@@ -71,7 +59,7 @@ export default function BarEditor({ barId, slug, initial, published }: { barId: 
   });
 
   /** The import page starts from the stored draft, so the last change has to be stored first. */
-  const importMenu = () => run(async () => { if (await flush()) router.push(`/dashboard/bars/${barId}/karte`); });
+  const importMenu = () => attempt(async () => { if (await flush()) router.push(`/dashboard/bars/${barId}/karte`); });
 
   function saveDrink(category: Category, drink: Drink, position: number, another: boolean) {
     const next = { ...category, drinks: place(category.drinks, drink, position) };
@@ -103,7 +91,7 @@ export default function BarEditor({ barId, slug, initial, published }: { barId: 
 
       <MenuBoard categories={config.categories} end={
         <div className="mt-6 grid gap-1">
-          {config.categories.length < 30 && <button type="button" className="add-row" onClick={() => setOpen({ kind: "category", category: null })}><Icon name="plus" />Kategorie</button>}
+          <button type="button" className="add-row" onClick={() => setOpen({ kind: "category", category: null })}><Icon name="plus" />Kategorie</button>
           {ready && <button type="button" className="link-button mt-2" disabled={busy} onClick={() => void importMenu()}><Icon name="camera" />Neue Karte einlesen</button>}
         </div>
       }>
@@ -125,7 +113,7 @@ export default function BarEditor({ barId, slug, initial, published }: { barId: 
                 <Icon name="pencil" size={20} />
               </button>
             ))}
-            {category.drinks.length < 100 && <button type="button" className="add-row" aria-label={`Getränk zu ${category.name} hinzufügen`} onClick={() => setOpen({ kind: "drink", category, drink: null, round: 0 })}><Icon name="plus" />Getränk</button>}
+            <button type="button" className="add-row" aria-label={`Getränk zu ${category.name} hinzufügen`} onClick={() => setOpen({ kind: "drink", category, drink: null, round: 0 })}><Icon name="plus" />Getränk</button>
           </>
         )}
       </MenuBoard>

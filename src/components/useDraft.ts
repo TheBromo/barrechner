@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { saveDraftAction } from "@/app/dashboard/actions";
 import type { BarConfig } from "@/lib/types";
-
-export const CONNECTION_ERROR = "Keine Verbindung. Bitte versuche es erneut.";
+import { CONNECTION_ERROR } from "./useAttempt";
+import { useUnloadWarning } from "./useUnloadWarning";
 
 /** Holds the bar while it is edited and saves every change at once, one save after the other. */
 export function useDraft(barId: string, initial: BarConfig) {
@@ -50,15 +50,6 @@ export function useDraft(barId: string, initial: BarConfig) {
     setError("");
   }, []);
 
-  const unsaved = saving || Boolean(error);
-  useEffect(() => {
-    if (!unsaved) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    const retry = () => void flush();
-    window.addEventListener("beforeunload", warn);
-    window.addEventListener("online", retry);
-    return () => { window.removeEventListener("beforeunload", warn); window.removeEventListener("online", retry); };
-  }, [flush, unsaved]);
-
+  useUnloadWarning(saving || Boolean(error));
   return { config, change, replace, flush, error, saving };
 }

@@ -1,3 +1,4 @@
+import { newId } from "./menu";
 import { isSingleEmoji } from "./types";
 
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
@@ -71,10 +72,6 @@ function optionalString(value: unknown, maxLength: number): string {
   return value.trim().slice(0, maxLength);
 }
 
-function generatedId(prefix: string): string {
-  return `${prefix}-${crypto.randomUUID().slice(0, 12)}`;
-}
-
 export function isImportMimeType(value: string): value is ImportMimeType {
   return (IMPORT_MIME_TYPES as readonly string[]).includes(value);
 }
@@ -140,18 +137,18 @@ export function validateImportProposal(input: unknown): ImportProposal {
             message: reason ? `${itemName}: ${reason}` : (price === null ? `${itemName}: Preis muss ergänzt werden.` : `${itemName}: Preiszuordnung bitte prüfen.`),
           });
         }
-        return { id: generatedId("variant"), label, price };
+        return { id: newId("variant"), label, price };
       });
 
       return {
-        id: generatedId("drink"),
+        id: newId("drink"),
         name: itemName,
         note: optionalString(item.note, 200),
         variants,
       };
     });
 
-    return { id: generatedId("cat"), name: categoryName, emoji, items };
+    return { id: newId("cat"), name: categoryName, emoji, items };
   });
 
   if (Array.isArray(raw.warnings)) {

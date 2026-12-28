@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import type { Drink, Menu, Variant } from "@/lib/types";
 import { formatPrice, parsePrice } from "@/lib/format";
 import { DEFAULT_SIZE } from "@/lib/menu";
@@ -26,10 +26,8 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: { m
   const [order, setOrder] = useState<OrderLine[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [staleOrder, setStaleOrder] = useState<OrderLine[]>([]);
-  const [cleared, setCleared] = useState<OrderLine[] | null>(null);
-  const [paidByCard, setPaidByCard] = useState(false);
+  const [cleared, setCleared] = useState<{ order: OrderLine[]; byCard: boolean } | null>(null);
   const [billOpen, setBillOpen] = useState(false);
-  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const online = useSyncExternalStore(subscribeToConnection, () => navigator.onLine, () => true);
 
   // Restore a half-finished order after a reload or phone lock. This must run after hydration,
@@ -37,7 +35,6 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: { m
   useEffect(() => {
     if (preview) return;
     const stored = decodeStoredOrder(localStorage.getItem(storageKey), menu.revision);
-    if (stored.stale.length) localStorage.removeItem(storageKey);
     /* eslint-disable react-hooks/set-state-in-effect -- localStorage is an external system and must hydrate after mount. */
     setOrder(stored.lines);
     setStaleOrder(stored.stale);
@@ -65,7 +62,11 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: { m
       })();
     }
   }, [menu.categories, menu.logoUrl, preview]);
-  useEffect(() => () => { if (undoTimer.current) clearTimeout(undoTimer.current); }, []);
+  useEffect(() => {
+    if (!cleared) return;
+    const timer = setTimeout(() => setCleared(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [cleared]);
 
   const total = order.reduce((sum, line) => sum + line.price * line.qty, 0);
   const count = order.reduce((sum, line) => sum + line.qty, 0);
@@ -85,12 +86,9 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: { m
   }
 
   function nextGuest(byCard: boolean) {
-    setPaidByCard(byCard);
-    setCleared(order);
+    setCleared({ order, byCard });
     setOrder([]);
     setBillOpen(false);
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-    undoTimer.current = setTimeout(() => setCleared(null), UNDO_MS);
   }
 
   return (
@@ -138,8 +136,8 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: { m
 
       {cleared && (
         <div role="status" className="undo-bar">
-          <span>{paidByCard ? "Mit Karte bezahlt" : "Bar bezahlt"}. Nächster Gast.</span>
-          <button type="button" className="link-button" onClick={() => { setOrder(cleared); setCleared(null); }}>Zurückholen</button>
+          <span>{cleared.byCard ? "Mit Karte bezahlt" : "Bar bezahlt"}. Nächster Gast.</span>
+          <button type="button" className="link-button" onClick={() => { setOrder(cleared.order); setCleared(null); }}>Zurückholen</button>
         </div>
       )}
       <footer className="calculator-footer">

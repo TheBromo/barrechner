@@ -56,9 +56,8 @@ export async function cancelBarImportAction(barId: string, importId: string): Pr
   }
 }
 
-async function changeStatus(event: string, change: (ownerId: string, barId: string) => Promise<void>, formData: FormData) {
+async function changeStatus(event: string, change: (ownerId: string, barId: string) => Promise<void>, barId: string) {
   const user = await requireUser();
-  const barId = String(formData.get("barId") ?? "");
   try {
     await change(user.id, barId);
   } catch (error) {
@@ -79,11 +78,9 @@ export async function startBarAction(): Promise<{ ok: true; barId: string } | { 
   }
 }
 
-export async function nameBarAction(barId: string, nameInput: string, slugInput: string): Promise<SaveResult> {
+export async function nameBarAction(barId: string, name: string, slugInput: string): Promise<SaveResult> {
   try {
     await enforceRateLimit("rename-bar", 20, 60 * 60);
-    const name = nameInput.trim().slice(0, 80);
-    if (!name) throw new Error("Bitte gib deiner Bar einen Namen.");
     await nameBar((await requireUser()).id, barId, name, validateSlug(slugInput));
     return { ok: true };
   } catch (error) {
@@ -146,12 +143,12 @@ export async function renameBarAction(barId: string, slugInput: string): Promise
   }
 }
 
-export async function archiveBarAction(formData: FormData) {
-  await changeStatus("bar.archive", archiveBar, formData);
+export async function archiveBarAction(barId: string) {
+  await changeStatus("bar.archive", archiveBar, barId);
 }
 
-export async function restoreBarAction(formData: FormData) {
-  await changeStatus("bar.restore", restoreBar, formData);
+export async function restoreBarAction(barId: string) {
+  await changeStatus("bar.restore", restoreBar, barId);
 }
 
 export async function uploadAssetAction(barId: string, kind: "logo" | "category", formData: FormData): Promise<UploadResult> {

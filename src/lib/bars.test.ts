@@ -8,11 +8,18 @@ vi.mock("@/lib/db", async (original) => {
 });
 
 import { query } from "./db";
-import { archiveBar, createBar, discardDraft, expiredBarImages, findOwnedBar, findPublicBar, isSlugAvailable, listBars, nameBar, publishBar, purgeExpiredData, renameBar, restoreBar, saveDraft, startBar, suggestSlug } from "./bars";
-import { emptyConfig, starterConfig } from "./seed";
+import { archiveBar, discardDraft, expiredBarImages, findOwnedBar, findPublicBar, isSlugAvailable, listBars, nameBar, publishBar, purgeExpiredData, renameBar, restoreBar, saveDraft, startBar, suggestSlug } from "./bars";
+import { starterConfig } from "./seed";
 import { userMessage } from "./errors";
+import type { BarConfig } from "./types";
 
 const newOwner = async (email: string) => (await query<{ id: string }>("insert into users(email, password_hash) values($1, 'x') returning id", [email]))[0].id;
+const createBar = async (ownerId: string, slug: string, config: BarConfig) => {
+  const barId = await startBar(ownerId);
+  await nameBar(ownerId, barId, config.displayName, slug);
+  await saveDraft(ownerId, barId, config, []);
+  return barId;
+};
 let owner = "";
 let stranger = "";
 
@@ -91,12 +98,6 @@ describe("bars", () => {
     expect(await isSlugAvailable("dorffest")).toBe(true);
     expect(await suggestSlug("dorffest-aarau")).toBe("dorffest-aarau-bar");
     await expect(nameBar(founder, barId, "Dorffest", "privatbar")).rejects.toThrow();
-  });
-
-  it("does not publish an empty menu", async () => {
-    const barId = await createBar(await newOwner("empty@example.ch"), "leere-bar", emptyConfig("Leer"));
-    await expect(publishBar((await query<{ owner_id: string }>("select owner_id from bars where id = $1", [barId]))[0].owner_id, barId)).rejects.toThrow("Trage zuerst ein Getränk ein");
-    expect(await findPublicBar("leere-bar")).toEqual({ kind: "unpublished" });
   });
 
   it("limits active bars, frees a place on archiving and deletes after 30 days", async () => {

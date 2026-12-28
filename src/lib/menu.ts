@@ -25,14 +25,6 @@ export function move<T>(items: T[], from: number, to: number): T[] {
   return copy;
 }
 
-export function countDrinks(categories: Pick<Category, "drinks">[]): number {
-  return categories.reduce((sum, category) => sum + category.drinks.length, 0);
-}
-
-export function hasActiveDrink(config: Pick<BarConfig, "categories">): boolean {
-  return config.categories.some((category) => category.drinks.some((drink) => drink.active));
-}
-
 /** Key order is irrelevant: Postgres reorders the keys of stored JSON. */
 function equal(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
@@ -43,27 +35,17 @@ function equal(a: unknown, b: unknown): boolean {
 
 /** Whether volunteers would see the same calculator, ignoring version and date. */
 export function sameContent(a: BarConfig, b: BarConfig): boolean {
-  const content = ({ displayName, logoUrl, logoEmoji, theme, categories }: BarConfig) => ({ displayName, logoUrl: logoUrl || "", logoEmoji: logoEmoji || "", theme, categories: categories.map((category) => ({ ...category, image: category.image || "", emoji: category.emoji || "", drinks: category.drinks.map((drink) => ({ ...drink, note: drink.note || "" })) })) });
-  return equal(content(a), content(b));
+  const undated = (config: BarConfig) => ({ ...config, revision: 0, updatedAt: "" });
+  return equal(undated(a), undated(b));
 }
 
-export type PriceCheck = { drinkId: string; variantId: string; reason: "missing" | "unsure" };
-
-/** Every price the owner has to confirm, in menu order. A warning about a drink covers all its sizes. */
-export function pricesToCheck(proposal: ImportProposal): PriceCheck[] {
-  const warned = new Set(proposal.warnings.map((warning) => warning.path));
-  return proposal.categories.flatMap((category, c) => category.items.flatMap((item, i) => item.variants.flatMap((variant, v): PriceCheck[] => {
+/** The variants whose price the owner has to confirm, in menu order. A warning about a drink covers all its sizes. */
+export function pricesToCheck(proposal: ImportProposal): string[] {
+  return proposal.categories.flatMap((category, c) => category.items.flatMap((item, i) => item.variants.filter((variant, v) => {
     const itemPath = `categories.${c}.items.${i}`;
-    if (variant.price === null) return [{ drinkId: item.id, variantId: variant.id, reason: "missing" }];
     const path = `${itemPath}.variants.${v}`;
-    const unsure = warned.has(itemPath) || [...warned].some((warning) => warning === path || warning.startsWith(`${path}.`));
-    return unsure ? [{ drinkId: item.id, variantId: variant.id, reason: "unsure" }] : [];
-  })));
-}
-
-/** Notes of the import that belong to no single drink, such as an unreadable part of the page. */
-export function generalNotes(proposal: ImportProposal): string[] {
-  return proposal.warnings.filter((warning) => !/^categories\.\d+\.items\.\d+/.test(warning.path)).map((warning) => warning.message);
+    return variant.price === null || proposal.warnings.some((warning) => warning.path === itemPath || warning.path === path || warning.path.startsWith(`${path}.`));
+  }).map((variant) => variant.id)));
 }
 
 /** Turns the checked import into the menu. A price of null was left out by the owner. */

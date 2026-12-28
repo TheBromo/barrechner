@@ -85,13 +85,4 @@ describe("bar editor", () => {
     click("Lager ändern"); click("Getränk löschen"); click("Löschen");
     await waitFor(() => expect(saved().categories[0].drinks.map((drink) => drink.name)).toEqual(["Panaché"]));
   });
-
-  it("tries the draft in the real calculator", () => {
-    open(starterConfig("Bar"), null);
-    click("Testen");
-    click("Lager 3 dl mehr");
-    expect(screen.getByRole("button", { name: /1 Getränk/ }).textContent).toContain("CHF 5.00");
-    click("Bearbeiten");
-    expect(screen.getByRole("button", { name: "Lager ändern" })).toBeTruthy();
-  });
 });

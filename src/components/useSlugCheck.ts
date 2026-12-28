@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export type SlugCheck = { status: "checking" | "free" | "taken" | "invalid"; message: string; suggestion: string | null };
+export type SlugCheck = { status: "checking" | "free" | "taken"; message: string; suggestion: string | null };
 
 /** Asks the server whether an address is free, shortly after the last keystroke. `own` is the bar's current address. */
 export function useSlugCheck(slug: string, own = ""): SlugCheck {
@@ -17,7 +17,7 @@ export function useSlugCheck(slug: string, own = ""): SlugCheck {
         const body = await response.json() as { available: boolean; error?: string; suggestion?: string | null };
         setResult({
           slug,
-          status: body.available ? "free" : body.error ? "invalid" : "taken",
+          status: body.available ? "free" : "taken",
           message: body.available ? "" : body.error ?? "Diese Adresse ist schon vergeben.",
           suggestion: body.suggestion ?? null,
         });
@@ -27,6 +27,6 @@ export function useSlugCheck(slug: string, own = ""): SlugCheck {
   }, [skip, slug]);
 
   if (slug === own && slug) return { status: "free", message: "", suggestion: null };
-  if (slug.length < 3) return { status: "invalid", message: "Mindestens 3 Zeichen.", suggestion: null };
+  if (slug.length < 3) return { status: "taken", message: "Mindestens 3 Zeichen.", suggestion: null };
   return result.slug === slug ? result : { status: "checking", message: "", suggestion: null };
 }

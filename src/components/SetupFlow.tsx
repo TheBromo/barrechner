@@ -6,7 +6,6 @@ import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { enterAction } from "@/app/auth/actions";
 import { nameBarAction, publishBarAction, saveDraftAction, startBarAction } from "@/app/dashboard/actions";
 import { formatPrice } from "@/lib/format";
-import { countDrinks } from "@/lib/menu";
 import { emptyConfig } from "@/lib/seed";
 import { normalizeSlug } from "@/lib/slug";
 import { themeVariables } from "@/lib/theme";
@@ -14,13 +13,13 @@ import type { BarTheme, Category } from "@/lib/types";
 import { configuredRootDomain } from "@/lib/urls";
 import ColorPicker from "./ColorPicker";
 import { FileButton, IMPORT_NOTE, MenuCheck, Reading, ReadingFailed, StepHeader } from "./ImportParts";
-import { CONNECTION_ERROR } from "./useDraft";
+import { useAttempt } from "./useAttempt";
 import { useMenuImport } from "./useMenuImport";
 import { useSlugCheck } from "./useSlugCheck";
+import { useUnloadWarning } from "./useUnloadWarning";
 import { Icon, Spinner } from "./ui";
 
 type Step = "konto" | "name" | "karte" | "farben";
-
 
 /** Steps are entries in the browser history, so the phone's back gesture goes one step back. */
 function openStep(step: Step, replace = false) {
@@ -36,43 +35,22 @@ export default function SetupFlow({ signedIn, landing = false }: { signedIn: boo
   const router = useRouter();
   const requested = useSearchParams().get("schritt") as Step | null;
   const [entered, setEntered] = useState(signedIn);
-  const [byHand, setByHand] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [barId, setBarId] = useState("");
   const [named, setNamed] = useState({ name: "", slug: "" });
   const [categories, setCategories] = useState<Category[] | null>(null);
   const [theme, setTheme] = useState<BarTheme>({ background: "#101a17", accent: "#f3ba45" });
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { busy, error, attempt } = useAttempt();
   const { state: reading, start, reset } = useMenuImport();
 
-  const chosen = Boolean(file) || byHand;
   // After a reload the file is gone, so a step without its data falls back to the start.
-  const step = requested === "konto" && chosen && !barId ? "konto"
+  const step = requested === "konto" && !barId ? "konto"
     : requested === "name" && barId ? "name"
       : requested === "karte" && barId && file ? "karte"
         : requested === "farben" && barId && categories ? "farben" : null;
 
-  useEffect(() => {
-    if (!file) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [file]);
-  useEffect(() => { window.scrollTo?.(0, 0); }, [step]);
-
-  /** Runs a step that talks to the server, showing its error on the current screen. */
-  async function attempt(work: () => Promise<string | void>) {
-    setBusy(true);
-    setError("");
-    try {
-      setError(await work() ?? "");
-    } catch {
-      setError(CONNECTION_ERROR);
-    } finally {
-      setBusy(false);
-    }
-  }
+  useUnloadWarning(Boolean(file));
+  useEffect(() => { window.scrollTo(0, 0); }, [step]);
 
   async function openBar(menu: File | null, fromAccount: boolean): Promise<string | void> {
     let id = barId;
@@ -88,11 +66,9 @@ export default function SetupFlow({ signedIn, landing = false }: { signedIn: boo
 
   function choose(menu: File | null) {
     setFile(menu);
-    setByHand(!menu);
-    setCategories(null);
     if (!menu) reset();
     if (entered) void attempt(() => openBar(menu, false));
-    else { setError(""); openStep("konto"); }
+    else openStep("konto");
   }
 
   function enter(mode: "signup" | "login", email: string, password: string) {
@@ -110,8 +86,8 @@ export default function SetupFlow({ signedIn, landing = false }: { signedIn: boo
     void attempt(async () => {
       const result = await nameBarAction(barId, name, slug);
       if (!result.ok) return result.error;
-      setNamed({ name: name.trim(), slug });
-      if (byHand) router.push(`/dashboard/bars/${barId}`);
+      setNamed({ name, slug });
+      if (!file) router.push(`/dashboard/bars/${barId}`);
       else openStep("karte");
     });
   }
@@ -245,10 +221,9 @@ function NameStep({ saved, reading, busy, error, onBack, onSave }: { saved: { na
   const check = useSlugCheck(wanted, saved.slug);
   // A taken address nobody typed on purpose is swapped for a free one without asking.
   const slug = typedSlug === null && check.status === "taken" && check.suggestion ? check.suggestion : wanted;
-  const swapped = slug !== wanted;
-  const problem = !swapped && (check.status === "taken" || check.status === "invalid");
+  const problem = slug === wanted && check.status === "taken";
   return (
-    <form className="screen" onSubmit={(event) => { event.preventDefault(); onSave(name, normalizeSlug(slug)); }}>
+    <form className="screen" onSubmit={(event) => { event.preventDefault(); onSave(name.trim(), normalizeSlug(slug)); }}>
       <StepHeader step={2} onBack={onBack} />
       <main className="screen-body">
         <label className="grid gap-5"><span className="screen-title" role="heading" aria-level={1}>Wie heisst deine Bar?</span>
@@ -274,7 +249,7 @@ function NameStep({ saved, reading, busy, error, onBack, onSave }: { saved: { na
         {reading.status !== "idle" && (
           <div role="status" className="reading-card">
             {reading.status === "reading" && <><Spinner /><span><strong className="block">Deine Karte wird gelesen</strong><span className="muted">Das kann eine Minute dauern</span></span></>}
-            {reading.status === "ready" && <><span className="text-[#1f704c]"><Icon name="check" size={28} /></span><strong>{countDrinks(reading.proposal.categories.map((category) => ({ drinks: category.items.map((item) => ({ ...item, active: true, variants: [] })) })))} Getränke gefunden</strong></>}
+            {reading.status === "ready" && <><span className="text-[#1f704c]"><Icon name="check" size={28} /></span><strong>{reading.proposal.categories.flatMap((category) => category.items).length} Getränke gefunden</strong></>}
             {reading.status === "failed" && <><span className="text-[#76501c]"><Icon name="warning" size={28} /></span><strong>Die Karte wurde nicht gelesen</strong></>}
           </div>
         )}

@@ -23,16 +23,8 @@ import { emailLinkOrigin } from "@/lib/urls";
 export type AuthState = { error?: string; success?: string } | null;
 
 export async function signInAction(_state: AuthState, formData: FormData): Promise<AuthState> {
-  try {
-    await enforceRateLimit("login", 8, 15 * 60);
-    const user = await authenticate(validateEmail(formData.get("email")), String(formData.get("password") ?? ""));
-    if (!user) return { error: "E-Mail-Adresse oder Passwort ist falsch." };
-    await startSession(user.id);
-  } catch (error) {
-    unstable_rethrow(error);
-    logError("auth.sign_in", error);
-    return { error: userMessage(error, "Anmeldung fehlgeschlagen.") };
-  }
+  const result = await enterAction("login", String(formData.get("email")), String(formData.get("password")));
+  if (!result.ok) return { error: result.error };
   redirect("/dashboard");
 }
 

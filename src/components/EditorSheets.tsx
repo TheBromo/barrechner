@@ -4,14 +4,13 @@ import { useState, type CSSProperties, type FormEvent, type ReactNode } from "re
 import { renameBarAction } from "@/app/dashboard/actions";
 import { formatPrice, parsePrice } from "@/lib/format";
 import { DEFAULT_SIZE, newId } from "@/lib/menu";
-import { normalizeSlug } from "@/lib/slug";
 import { themeVariables } from "@/lib/theme";
 import type { BarConfig, Category, Drink } from "@/lib/types";
 import { configuredRootDomain } from "@/lib/urls";
 import ColorPicker from "./ColorPicker";
 import IconEditor from "./IconEditor";
 import { BarLogo } from "./MenuBoard";
-import { CONNECTION_ERROR } from "./useDraft";
+import { useAttempt } from "./useAttempt";
 import { useSlugCheck } from "./useSlugCheck";
 import { Icon, Sheet } from "./ui";
 
@@ -104,7 +103,7 @@ export function DrinkSheet({ drink, categoryName, index, count, onSave, onDelete
             {variants.length > 1 && <button type="button" className="icon-button" aria-label={`Grösse ${variant.label} entfernen`} onClick={() => setVariants((all) => all.filter((item) => item.id !== variant.id))}><Icon name="close" /></button>}
           </div>
         ))}
-        {variants.length < 20 && <button type="button" className="link-button justify-self-start px-0" onClick={() => setVariants((all) => [...all, emptyVariant()])}><Icon name="plus" />Weitere Grösse</button>}
+        <button type="button" className="link-button justify-self-start px-0" onClick={() => setVariants((all) => [...all, emptyVariant()])}><Icon name="plus" />Weitere Grösse</button>
       </div>
       <label className="field-label">Beschreibung (freiwillig)<input value={note} maxLength={200} autoComplete="off" onChange={(event) => setNote(event.target.value)} className="field-input" /></label>
       {drink && (
@@ -176,24 +175,21 @@ export function LookSheet({ config, barId, slug, published, onSave, onRenamed, o
 
 function AddressSheet({ barId, slug, published, onRenamed, onClose }: { barId: string; slug: string; published: boolean; onRenamed: () => void; onClose: () => void }) {
   const [value, setValue] = useState(slug);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { busy, error, attempt } = useAttempt();
   const check = useSlugCheck(value, slug);
-  const blocked = check.status === "taken" || check.status === "invalid";
+  const blocked = check.status === "taken";
 
-  async function save() {
-    setBusy(true);
-    const result = await renameBarAction(barId, normalizeSlug(value)).catch(() => ({ ok: false as const, error: CONNECTION_ERROR }));
-    setBusy(false);
-    if (result.ok) onRenamed();
-    else setError(result.error);
-  }
+  const save = () => attempt(async () => {
+    const result = await renameBarAction(barId, value);
+    if (!result.ok) return result.error;
+    onRenamed();
+  });
 
   return (
     <Sheet label="Webadresse ändern" onClose={onClose}>
       <h2 className="sheet-title">Webadresse ändern</h2>
       <label className="field-label"><span className="sr-only">Webadresse</span>
-        <span className="flex items-center gap-1.5"><input value={value} maxLength={32} autoCapitalize="none" autoCorrect="off" spellCheck={false} onChange={(event) => { setError(""); setValue(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-")); }} className="field-input min-w-0 flex-1" /><span className="font-normal">.{configuredRootDomain()}</span></span>
+        <span className="flex items-center gap-1.5"><input value={value} maxLength={32} autoCapitalize="none" autoCorrect="off" spellCheck={false} onChange={(event) => setValue(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} className="field-input min-w-0 flex-1" /><span className="font-normal">.{configuredRootDomain()}</span></span>
       </label>
       {(error || blocked) && <p role="alert" className="danger-text">{error || check.message}</p>}
       {published && <p className="muted">Die alte Adresse leitet noch 30 Tage weiter.</p>}

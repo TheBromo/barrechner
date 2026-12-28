@@ -1,9 +1,7 @@
 import "server-only";
 import { query, transaction, type Query } from "@/lib/db";
 import { randomBytes } from "crypto";
-import { hasActiveDrink } from "@/lib/menu";
 import { emptyConfig } from "@/lib/seed";
-import { normalizeSlug } from "@/lib/slug";
 import type { BarConfig, BarSummary } from "@/lib/types";
 
 export const MAX_ACTIVE_BARS = 5;
@@ -23,7 +21,7 @@ async function activeBars(run: Query, ownerId: string): Promise<number> {
   return row.count;
 }
 
-async function assertSlugFree(run: Query, slug: string, ownBarId: string | null = null) {
+async function assertSlugFree(run: Query, slug: string, ownBarId: string) {
   const reserved = await run(
     "select 1 from slug_redirects where old_slug = $1 and expires_at > now() and bar_id is distinct from $2",
     [slug, ownBarId],
@@ -108,7 +106,7 @@ export async function isSlugAvailable(slug: string): Promise<boolean> {
 
 /** A free address close to a taken one, or null when none of the usual variations is free. */
 export async function suggestSlug(taken: string): Promise<string | null> {
-  const base = normalizeSlug(taken).slice(0, 27).replace(/-+$/, "");
+  const base = taken.slice(0, 27).replace(/-+$/, "");
   for (const suffix of ["bar", "fest", String(new Date().getFullYear()), "2", "3"]) {
     const slug = `${base}-${suffix}`;
     if (await isSlugAvailable(slug)) return slug;
@@ -128,23 +126,12 @@ export function startBar(ownerId: string): Promise<string> {
       [ownerId, UNNAMED_SLUG],
     );
     if (unnamed) return unnamed.id;
-    return insertBar(run, ownerId, `neu-${randomBytes(6).toString("hex")}`, emptyConfig("Neue Bar"));
+    if (await activeBars(run, ownerId) >= MAX_ACTIVE_BARS) throw new Error("Maximal fünf aktive Bars sind erlaubt.");
+    const config = emptyConfig("Neue Bar");
+    const [{ id }] = await run<{ id: string }>("insert into bars(owner_id, slug, label) values($1, $2, $3) returning id", [ownerId, `neu-${randomBytes(6).toString("hex")}`, config.displayName]);
+    await run("insert into bar_drafts(bar_id, config) values($1, $2)", [id, JSON.stringify(config)]);
+    return id;
   });
-}
-
-export function createBar(ownerId: string, slug: string, config: BarConfig): Promise<string> {
-  return transaction(async (run) => {
-    await lockOwner(run, ownerId);
-    return insertBar(run, ownerId, slug, config);
-  });
-}
-
-async function insertBar(run: Query, ownerId: string, slug: string, config: BarConfig): Promise<string> {
-  if (await activeBars(run, ownerId) >= MAX_ACTIVE_BARS) throw new Error("Maximal fünf aktive Bars sind erlaubt.");
-  await assertSlugFree(run, slug);
-  const [{ id }] = await run<{ id: string }>("insert into bars(owner_id, slug, label) values($1, $2, $3) returning id", [ownerId, slug, config.displayName]);
-  await run("insert into bar_drafts(bar_id, config) values($1, $2)", [id, JSON.stringify(config)]);
-  return id;
 }
 
 async function writeDraft(run: Query, barId: string, config: BarConfig) {
@@ -177,7 +164,6 @@ export async function publishBar(ownerId: string, barId: string): Promise<number
       [barId],
     );
     if (!bar) throw new Error("Archivierte Bars können nicht veröffentlicht werden.");
-    if (!hasActiveDrink(bar.config)) throw new Error("Trage zuerst ein Getränk ein.");
     const [{ version }] = await run<{ version: number }>("select coalesce(max(version), 0) + 1 as version from bar_revisions where bar_id = $1", [barId]);
     const config: BarConfig = { ...bar.config, revision: version, updatedAt: new Date().toISOString() };
     const [{ id }] = await run<{ id: string }>("insert into bar_revisions(bar_id, version, config) values($1, $2, $3) returning id", [barId, version, JSON.stringify(config)]);

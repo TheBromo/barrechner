@@ -2,19 +2,9 @@
 
 import { useCallback, useRef, useState } from "react";
 import { cancelBarImportAction, prepareBarImportAction } from "@/app/dashboard/actions";
-import { IMPORT_MIME_TYPES, MAX_IMPORT_BYTES, isImportMimeType, type ImportProposal, type ProcessImportResult } from "@/lib/bar-import";
+import type { ImportProposal, ProcessImportResult } from "@/lib/bar-import";
 
-export const IMPORT_ACCEPT = IMPORT_MIME_TYPES.join(",");
-
-/** What is wrong with a chosen menu file, or "" when it can be uploaded. */
-export function fileProblem(file: File): string {
-  if (!isImportMimeType(file.type)) return "Erlaubt sind PDF, PNG, JPEG und WebP.";
-  if (file.size === 0) return "Die Datei ist leer.";
-  if (file.size > MAX_IMPORT_BYTES) return "Die Datei ist grösser als 10 MB.";
-  return "";
-}
-
-export type ImportState =
+type ImportState =
   | { status: "idle" }
   | { status: "reading" }
   | { status: "failed"; error: string }

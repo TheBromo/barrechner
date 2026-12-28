@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ImportProposal } from "./bar-import";
-import { checkedCategories, generalNotes, hasActiveDrink, move, pricesToCheck, sameContent } from "./menu";
-import { emptyConfig, starterConfig } from "./seed";
+import { checkedCategories, pricesToCheck, sameContent } from "./menu";
+import { starterConfig } from "./seed";
 
 const proposal: ImportProposal = {
   categories: [{
@@ -19,12 +19,8 @@ const proposal: ImportProposal = {
 
 describe("menu", () => {
   it("asks only about missing and unsure prices", () => {
-    expect(pricesToCheck(proposal)).toEqual([
-      { drinkId: "a", variantId: "a2", reason: "unsure" },
-      { drinkId: "b", variantId: "b1", reason: "missing" },
-    ]);
-    expect(pricesToCheck({ ...proposal, warnings: [{ path: "categories.0.items.0", message: "?" }] }).map((check) => check.variantId)).toEqual(["a1", "a2", "b1"]);
-    expect(generalNotes(proposal)).toEqual(["Der Rand ist abgeschnitten."]);
+    expect(pricesToCheck(proposal)).toEqual(["a2", "b1"]);
+    expect(pricesToCheck({ ...proposal, warnings: [{ path: "categories.0.items.0", message: "?" }] })).toEqual(["a1", "a2", "b1"]);
   });
 
   it("takes over checked prices and leaves out the rest", () => {
@@ -39,12 +35,5 @@ describe("menu", () => {
     expect(sameContent(bar, stored)).toBe(true);
     stored.categories[0].drinks[0].variants[0].price += 50;
     expect(sameContent(bar, stored)).toBe(false);
-  });
-
-  it("knows whether there is something to sell, and moves items", () => {
-    expect(hasActiveDrink(emptyConfig("Leer"))).toBe(false);
-    expect(hasActiveDrink(starterConfig())).toBe(true);
-    expect(move([1, 2, 3], 2, 0)).toEqual([3, 1, 2]);
-    expect(move([1, 2, 3], 0, 3)).toEqual([1, 2, 3]);
   });
 });

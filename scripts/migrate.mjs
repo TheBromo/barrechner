@@ -37,6 +37,8 @@ async function migrate(client, env) {
     if (!applied.has(SUPABASE_IMPORT)) assertSupabaseReachable(env);
     const supabaseUrl = supabaseConnectionString(env);
     if (supabaseUrl) await once(SUPABASE_IMPORT, () => importFromSupabase(client, supabaseUrl));
+    const { rows: [total] } = await client.query("select (select count(*)::int from users) as accounts, (select count(*)::int from bars) as bars");
+    console.log(`Database holds ${total.accounts} accounts and ${total.bars} bars`);
   } finally {
     await client.query("select pg_advisory_unlock(727401)");
   }

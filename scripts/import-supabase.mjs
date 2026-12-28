@@ -11,6 +11,8 @@ export function supabaseConnectionString(env) {
 export function assertSupabaseReachable(env) {
   if (supabaseConnectionString(env)) return;
   const names = Object.keys(env).filter((name) => /supabase/i.test(name));
+  // Variables of a disconnected or production-only integration are invisible to this build.
+  if (env.VERCEL && !names.length) throw new Error("Die Supabase-Daten wurden noch nicht übernommen, und dieser Build sieht keine Supabase-Variablen. Setze SUPABASE_DB_URL für diese Umgebung");
   if (names.length) throw new Error(`Supabase ist verbunden (${names[0]}), aber SUPABASE_DB_URL fehlt für die Datenübernahme`);
 }
 

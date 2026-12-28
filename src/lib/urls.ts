@@ -17,6 +17,12 @@ export function platformOrigin(): string {
   return `https://${configuredRootDomain()}`;
 }
 
+/** Server only. A preview has its own accounts, so a link into production would not work there. */
+export function emailLinkOrigin(): string {
+  const { VERCEL_ENV, VERCEL_BRANCH_URL } = process.env;
+  return VERCEL_ENV === "preview" && VERCEL_BRANCH_URL ? `https://${VERCEL_BRANCH_URL}` : platformOrigin();
+}
+
 export function tenantOrigin(slug: string): string {
   if (process.env.NODE_ENV === "development") return `http://${slug}.localhost:3000`;
   return `https://${slug}.${configuredRootDomain()}`;

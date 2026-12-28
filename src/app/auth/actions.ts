@@ -18,7 +18,7 @@ import { assertEmailConfigured, sendPasswordResetEmail } from "@/lib/email";
 import { userMessage } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { logError } from "@/lib/log";
-import { platformOrigin } from "@/lib/urls";
+import { emailLinkOrigin } from "@/lib/urls";
 
 export type AuthState = { error?: string; success?: string } | null;
 
@@ -57,7 +57,7 @@ export async function requestPasswordResetAction(_state: AuthState, formData: Fo
     const token = await createPasswordReset(email);
     // Sent after the response, so its timing does not reveal whether the account exists.
     if (token) {
-      after(() => sendPasswordResetEmail(email, `${platformOrigin()}/passwort-neu?token=${token}`)
+      after(() => sendPasswordResetEmail(email, `${emailLinkOrigin()}/passwort-neu?token=${token}`)
         .catch((error) => logError("auth.password_reset_email", error)));
     }
     return { success: "Falls ein Konto existiert, haben wir einen Link gesendet." };

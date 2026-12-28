@@ -75,19 +75,23 @@ export type PublicBarResult =
 // Deduplicated per request: metadata and the page both need the same bar.
 export const getPublicBar = cache(async (slug: string): Promise<PublicBarResult> => {
   const supabase = createSupabaseAdminClient();
-  const { data } = await supabase
+  // A failed lookup must surface as a server error: reporting it as "missing" would answer 200,
+  // and the service worker would replace the team's working offline calculator with that page.
+  const { data, error: barError } = await supabase
     .from("bars")
     .select("id,slug,status,archived_at,current_revision_id")
     .eq("slug", slug)
     .maybeSingle<PublicBarRow>();
+  if (barError) throw new Error(`Bar konnte nicht geladen werden: ${barError.message}`);
 
   if (!data) {
-    const { data: redirectRow } = await supabase
+    const { data: redirectRow, error: redirectError } = await supabase
       .from("slug_redirects")
       .select("bar:bars!inner(slug,status)")
       .eq("old_slug", slug)
       .gt("expires_at", new Date().toISOString())
       .maybeSingle();
+    if (redirectError) throw new Error(`Weiterleitung konnte nicht geladen werden: ${redirectError.message}`);
     const target = redirectRow?.bar as unknown as { slug: string; status: string } | null;
     return target?.status === "active" ? { kind: "redirect", slug: target.slug } : { kind: "missing" };
   }
@@ -99,7 +103,7 @@ export const getPublicBar = cache(async (slug: string): Promise<PublicBarResult>
     .select("config,version")
     .eq("id", data.current_revision_id)
     .single<RevisionRow>();
-  if (error || !revision) return { kind: "unpublished" };
+  if (error || !revision) throw new Error(`Veröffentlichte Version konnte nicht geladen werden: ${error?.message ?? "nicht gefunden"}`);
   return {
     kind: "published",
     slug: data.slug,

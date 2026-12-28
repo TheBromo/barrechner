@@ -15,7 +15,7 @@ Multi-Tenant-Preisrechner für Vereinsfeste und kleine Bars. Besitzer verwalten 
 1. Ein Supabase-Projekt erstellen.
 2. Alle Migrationen aus `supabase/migrations` ausführen (`supabase db push` mit verknüpftem Projekt).
 3. `.env.example` nach `.env.local` kopieren und die Werte eintragen.
-4. In Supabase Auth die Site URL und Redirect URLs für `http://localhost:3000/auth/callback` sowie die Produktionsdomain eintragen. Die App verschickt und prüft einen eigenen Bestätigungslink, damit neue Konten vorher 30 Tage lang genutzt werden können.
+4. In Supabase Auth die Site URL und Redirect URLs für `http://localhost:3000/auth/callback` sowie die Produktionsdomain eintragen. Neue Konten funktionieren sofort, ihre E-Mail-Adresse wird nicht bestätigt.
 5. Abhängigkeiten installieren und starten:
 
 ```bash
@@ -41,16 +41,15 @@ npm run build
 4. `CRON_SECRET` muss in Vercel gesetzt sein; Vercel sendet ihn automatisch als Bearer-Token an den täglichen Cleanup-Endpunkt.
 5. Der Barkarten-Import (OCR und Auswertung) braucht bis zu 120 Sekunden (`maxDuration` im Bar-Editor). Der Vercel-Plan muss Funktionen mit dieser Laufzeit erlauben (mit Fluid Compute auch im Hobby-Plan der Fall).
 
-### E-Mail-Vorlagen in Supabase
+### E-Mail-Vorlage in Supabase
 
-Passwort-Reset- und Bestätigungslinks müssen auch funktionieren, wenn sie auf einem anderen Gerät geöffnet werden als dem, auf dem sie angefordert wurden. Dafür verwenden sie `token_hash` statt eines PKCE-Codes. Lokal sind die Vorlagen in `supabase/config.toml` eingetragen; im gehosteten Projekt unter **Authentication → Email Templates** den Link ersetzen:
+Passwort-Reset-Links müssen auch funktionieren, wenn sie auf einem anderen Gerät geöffnet werden als dem, auf dem sie angefordert wurden. Dafür verwenden sie `token_hash` statt eines PKCE-Codes. Lokal ist die Vorlage in `supabase/config.toml` eingetragen; im gehosteten Projekt unter **Authentication → Email Templates** den Link ersetzen:
 
-- **Reset Password:** `<a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/passwort-neu&verify_email=1">Neues Passwort festlegen</a>`
-- **Magic Link:** `<a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email&next=/dashboard&verify_email=1">E-Mail-Adresse bestätigen</a>`
+- **Reset Password:** `<a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/passwort-neu">Neues Passwort festlegen</a>`
 
 Die Site URL muss dafür `https://barrechner.ch` sein.
 
-Die vollständigen Texte liegen in `supabase/templates/`. Alte Links mit `code` funktionieren weiterhin im selben Browser.
+Der vollständige Text liegt in `supabase/templates/recovery.html`. Alte Links mit `code` funktionieren weiterhin im selben Browser.
 
 Der Secret- beziehungsweise Service-Role-Key wird ausschliesslich serverseitig verwendet und darf nie mit `NEXT_PUBLIC_` beginnen. Neue `sb_secret_…`-Schlüssel werden gegenüber dem alten `service_role`-JWT bevorzugt.
 

@@ -1,11 +1,13 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { deleteAccountAction } from "@/app/auth/actions";
+import { track } from "@/lib/analytics";
 
 /** Asks for the password and a typed confirmation before the account is deleted. */
 export default function DeleteAccountForm({ confirmation }: { confirmation: string }) {
   const [state, formAction, pending] = useActionState(deleteAccountAction, null);
+  useEffect(() => { if (state?.error) track("problem_shown", { message: state.error }); }, [state]);
   return (
     <form action={formAction} className="grid gap-5">
       <label className="field-label">Passwort

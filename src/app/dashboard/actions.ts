@@ -63,7 +63,8 @@ async function changeStatus(event: string, change: (ownerId: string, barId: stri
     await change(user.id, barId);
   } catch (error) {
     logError(event, error, { barId });
-    throw new Error(errorMessage(error));
+    // `logged` keeps `onRequestError` from reporting the same failure again.
+    throw Object.assign(new Error(errorMessage(error)), { logged: true });
   }
   revalidatePath("/dashboard", "layout");
 }

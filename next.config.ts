@@ -13,6 +13,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // POS-like fullscreen app — the floating dev indicator overlaps the total bar
   devIndicators: false,
+  // The code is public anyway. PostHog reads the maps to show readable stack traces.
+  productionBrowserSourceMaps: true,
   experimental: {
     // Logo and category images (max. 4 MB) are posted to a Server Action. Vercel caps request bodies at 4.5 MB.
     serverActions: { bodySizeLimit: "4.5mb" },

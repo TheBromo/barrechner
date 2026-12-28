@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { saveDraftAction } from "@/app/dashboard/actions";
+import { track } from "@/lib/analytics";
 import type { BarConfig } from "@/lib/types";
 import { CONNECTION_ERROR } from "./useAttempt";
 import { useUnloadWarning } from "./useUnloadWarning";
@@ -36,6 +37,7 @@ export function useDraft(barId: string, initial: BarConfig) {
         else problem = result.error;
       }
       pendingSave.current = null;
+      if (problem) track("problem_shown", { message: problem });
       setError(problem);
       setSaving(false);
       return !problem;

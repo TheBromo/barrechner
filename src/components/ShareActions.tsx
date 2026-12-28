@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { track } from "@/lib/analytics";
 import { Icon } from "./ui";
 
 /** Width and height of the saved QR code. Large enough to print on a poster. */
@@ -47,6 +48,7 @@ export default function ShareActions({ url, title, slug, qrSvg }: Props) {
     try {
       if (navigator.share) await navigator.share({ title, url });
       else { await navigator.clipboard.writeText(url); setCopied(true); }
+      track("link_shared");
     } catch (reason) {
       // The browser reports an AbortError when the user closes the share menu. That is not a failure.
       if (!(reason instanceof DOMException && reason.name === "AbortError")) setError("Das hat nicht geklappt. Halte den Link oben gedrückt, um ihn zu kopieren.");
@@ -58,7 +60,7 @@ export default function ShareActions({ url, title, slug, qrSvg }: Props) {
       {error && <p role="alert" className="form-message error">{error}</p>}
       <button type="button" className="primary-button" onClick={() => void share()}><Icon name={copied ? "check" : "share"} />{copied ? "Link kopiert" : "Link teilen"}</button>
       <div className="flex gap-2">
-        <button type="button" className="secondary-button" onClick={() => void downloadQr(qrSvg, slug).catch(() => setError("Der QR-Code konnte nicht gespeichert werden."))}>QR speichern</button>
+        <button type="button" className="secondary-button" onClick={() => void downloadQr(qrSvg, slug).then(() => track("qr_saved")).catch(() => setError("Der QR-Code konnte nicht gespeichert werden."))}>QR speichern</button>
         <a href={url} target="_blank" rel="noreferrer" className="secondary-button">Rechner öffnen</a>
       </div>
     </>

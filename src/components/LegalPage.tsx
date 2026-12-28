@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Icon } from "./ui";
 
 /** Shown on the legal pages. Change it whenever one of the texts changes. */
-const LAST_CHANGED = "28. Dezember 2026";
+const LAST_CHANGED = "29. Dezember 2026";
 
 /** A long text with a title, used for the AGB and the privacy policy. */
 export function LegalPage({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {

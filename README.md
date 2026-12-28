@@ -19,6 +19,7 @@ Danach bearbeiten Besitzer ihre Bar direkt im Rechner. Jede Änderung wird sofor
 - Eigene Anmeldung: bcrypt-Passwörter, Sitzungen in der Datenbank, Passwort-Links per Resend
 - Barkarten-Import mit Mistral
 - Vercel Wildcard-Domain und täglicher Cleanup-Job
+- PostHog (EU) für Statistik, Fehler und Traces
 - Service Worker für den zuletzt geladenen Rechner
 
 ## Lokal starten
@@ -51,13 +52,24 @@ Die Tests führen die echten Migrationen in einem eingebetteten Postgres (PGlite
 2. **Blob:** Unter **Storage** einen Blob-Store mit **öffentlichem** Zugriff anlegen und verbinden. Der Zugriffsmodus lässt sich später nicht ändern.
 3. **Resend:** Die Domain `barrechner.ch` hinzufügen, die angezeigten DNS-Einträge setzen und den API-Key als `RESEND_API_KEY` eintragen. Einen anderen Absender setzt `EMAIL_FROM`.
 4. `CRON_SECRET` und `MISTRAL_API_KEY` setzen. Vercel sendet das Secret automatisch an den täglichen Cleanup-Endpunkt.
-5. `barrechner.ch`, `www.barrechner.ch` und `*.barrechner.ch` zum Projekt hinzufügen. Für das Wildcard-Zertifikat die von Vercel verlangten Nameserver verwenden.
+5. **PostHog:** Unter **Settings > Project > Web analytics** «Enable cookieless tracking» einschalten, sonst verwirft PostHog alle Ereignisse aus dem Browser. Den Project Token (`phc_…`) als `NEXT_PUBLIC_POSTHOG_KEY` eintragen und neu deployen, weil er beim Build eingesetzt wird.
+6. `barrechner.ch`, `www.barrechner.ch` und `*.barrechner.ch` zum Projekt hinzufügen. Für das Wildcard-Zertifikat die von Vercel verlangten Nameserver verwenden.
 
 Der Barkarten-Import braucht bis zu 300 Sekunden (`maxDuration` in `src/app/api/menu-import/route.ts`). Der Vercel-Plan muss Funktionen mit dieser Laufzeit erlauben (mit Fluid Compute auch im Hobby-Plan der Fall).
 
 ## Deployments und Migrationen
 
 Vercel führt vor jedem Build `npm run db:migrate` aus. Das wendet neue Dateien aus `migrations/` je in einer Transaktion an und merkt sie sich in `schema_migrations`. Schlägt eine Migration fehl, bricht der Build ab und die bisherige Version bleibt live. Weil die alte Version während des Builds noch läuft, müssen Migrationen mit ihr verträglich sein.
+
+## Statistik und Fehler
+
+Nur die Produktion sendet Daten an PostHog. Die Eigenschaft `area` trennt `calculator`, `admin` (Einrichtung, Anmeldung und Dashboard), `website` und `server`.
+
+- **Nutzung:** `src/lib/analytics.ts` lädt PostHog im Hintergrund, ohne Cookies und Browser-Speicher. Dort stehen auch alle Ereignisse. Ohne Internet warten sie im Speicher der Seite und gehen verloren, wenn sie vorher geschlossen wird.
+- **Fehler:** Im Browser automatisch, auf dem Server über `logError` und `onRequestError`. Erwartete Meldungen wie «Das Passwort ist falsch.» sind keine Fehler, sondern erscheinen als Ereignis `problem_shown`.
+- **Traces:** `src/lib/tracing.ts` sendet Anfragen, Datenbankabfragen und Aufrufe anderer Dienste. Ein Fehler auf dem Server trägt die `trace_id` seiner Anfrage.
+
+Vor dem Senden entfernt `src/lib/telemetry.ts` Abfrageteile von Adressen (darin steht zum Beispiel das Token zum Zurücksetzen des Passworts), IDs und E-Mail-Adressen. Getränke, Preise und Beträge dürfen nie in ein Ereignis, denn `/datenschutz` verspricht das.
 
 ## Daten und Sicherheit
 

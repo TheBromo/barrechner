@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: "Barrechner", description: "Eigene Getränkekarte, eigene Webadresse, schneller kassieren.", images: ["/og.png"] },
 };
 
-export const viewport: Viewport = { themeColor: "#101a17", width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#f5f3ec", width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, viewportFit: "cover" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="de-CH" className="h-full antialiased"><body className="min-h-full">{children}</body></html>;

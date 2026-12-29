@@ -12,6 +12,7 @@ import type { BarConfig, Category, Drink } from "@/lib/types";
 import Calculator from "./Calculator";
 import { AppearanceSheet, CategorySheet, ConfirmSheet, DrinkSheet } from "./EditorSheets";
 import MenuBoard, { BarLogo } from "./MenuBoard";
+import PageColor from "./PageColor";
 import { useAttempt } from "./useAttempt";
 import { useDraft } from "./useDraft";
 import { Icon } from "./ui";
@@ -97,6 +98,7 @@ export default function BarEditor({ barId, slug, initial, published }: Props) {
 
   return (
     <div className="calculator-theme calculator" style={themeVariables(config.theme.background, config.theme.accent) as CSSProperties}>
+      <PageColor color={config.theme.background} bottom="var(--bar-surface)" />
       <header className="calculator-header">
         <button type="button" className="flex min-h-12 min-w-0 flex-1 items-center gap-2.5 text-left" aria-label="Name und Aussehen ändern" onClick={() => setOpen({ kind: "appearance" })}>
           <BarLogo config={config} />

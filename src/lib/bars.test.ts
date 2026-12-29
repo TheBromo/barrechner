@@ -8,7 +8,7 @@ vi.mock("@/lib/db", async (original) => {
 });
 
 import { query } from "./db";
-import { archiveBar, discardDraft, expiredBarImages, findOwnedBar, findPublicBar, isSlugAvailable, listBars, nameBar, publishBar, purgeExpiredData, renameBar, restoreBar, saveDraft, startBar, suggestSlug } from "./bars";
+import { archiveBar, barListings, discardDraft, expiredBarImages, findOwnedBar, findPublicBar, isSlugAvailable, listBars, nameBar, publishBar, purgeExpiredData, renameBar, restoreBar, saveDraft, startBar, suggestSlug } from "./bars";
 import { starterConfig } from "./seed";
 import { userMessage } from "./errors";
 import type { BarConfig } from "./types";
@@ -27,6 +27,15 @@ describe("bars", () => {
   beforeAll(async () => {
     owner = await newOwner("owner@example.ch");
     stranger = await newOwner("stranger@example.ch");
+  });
+
+  it("lists named bars for the operator without their owners", async () => {
+    const lister = await newOwner("lister@example.ch");
+    const barId = await startBar(lister);
+    expect(await barListings(barId)).toEqual([]);
+    await nameBar(lister, barId, "Trottirennen Bar", "trotti");
+    expect(await barListings(barId)).toEqual([{ id: barId, slug: "trotti", label: "Trottirennen Bar", status: "active", published: false, created_at: expect.any(Date) }]);
+    expect((await barListings()).map((bar) => bar.slug)).toContain("trotti");
   });
 
   it("goes live only when published, and keeps later drafts private", async () => {

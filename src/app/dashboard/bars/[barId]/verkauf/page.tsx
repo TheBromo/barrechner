@@ -66,7 +66,7 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
               <ul className="hour-chart">
                 {report.hours.map(({ hour, orders, amount }) => (
                   <li key={hour}>
-                    <span>{hour} Uhr</span>
+                    <span>{String(hour).padStart(2, "0")}:00</span>
                     <span aria-hidden="true" className="hour-track">{amount > 0 && <span style={{ width: `${(amount / busiest) * 100}%` }} />}</span>
                     <span className="text-right"><strong className="block">{formatPrice(amount)}</strong><span className="muted">{count(orders, "Bestellung", "Bestellungen")}</span></span>
                   </li>
@@ -74,7 +74,7 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
               </ul>
             </section>
           )}
-          <p className="muted">Ein Tag dauert von 6 Uhr bis 6 Uhr am nächsten Morgen. Geräte ohne Internet melden ihre Verkäufe, sobald sie wieder online sind und der Rechner offen ist. Die Zahlen sind eine Hilfe und ersetzen keine Abrechnung.</p>
+          <p className="muted">Ein Tag dauert von 06:00 bis 06:00 Uhr am nächsten Morgen. Geräte ohne Internet melden ihre Verkäufe, sobald sie wieder online sind und der Rechner offen ist. Die Zahlen sind eine Hilfe und ersetzen keine Abrechnung.</p>
         </>}
       </main>
     </div>

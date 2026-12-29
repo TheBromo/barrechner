@@ -46,6 +46,14 @@ npm run build
 
 Die Tests führen die echten Migrationen in einem eingebetteten Postgres (PGlite) aus.
 
+## Abhängigkeiten
+
+Alle 14 Tage aktualisiert Claude die Abhängigkeiten und öffnet dafür einen Pull Request. `.npmrc` lässt dabei nur Versionen zu, die seit mindestens 7 Tagen veröffentlicht sind, weil manipulierte Pakete meist in den ersten Tagen auffallen. Das wirkt erst ab npm 11.10, ältere Versionen ignorieren die Einstellung. Mit einem älteren npm neue Pakete deshalb so hinzufügen:
+
+```bash
+npx npm@11 install <paket>
+```
+
 ## Vercel einrichten
 
 1. **Neon:** Unter **Storage** eine Neon-Datenbank in der Region Frankfurt anlegen und mit dem Projekt verbinden. Das setzt `DATABASE_URL`. Eigene Datenbank-Branches für Preview-Deployments aktivieren, damit Previews nie die Produktionsdaten verändern.

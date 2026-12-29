@@ -67,7 +67,7 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>7. Wenn du uns Feedback schickst</h2>
-        <p>Dein Text kommt per E-Mail zu uns. Schickst du ihn aus dem Rechner einer Bar, steht die Adresse des Rechners dabei, sonst nichts über dich. Schickst du ihn angemeldet unter «Deine Bars», steht die E-Mail-Adresse deines Kontos dabei, damit wir antworten können. Wir verwenden dein Feedback nur, um dir zu antworten und Barrechner zu verbessern.</p>
+        <p>Deinen Text speichern wir bei PostHog. Schickst du ihn aus dem Rechner einer Bar, steht die Adresse des Rechners dabei, sonst nichts über dich. Schickst du ihn angemeldet unter «Deine Bars», steht die E-Mail-Adresse deines Kontos dabei, damit wir antworten können. Mit der Statistik aus Abschnitt 6 verknüpfen wir dein Feedback nicht. Wir verwenden es nur, um dir zu antworten und Barrechner zu verbessern.</p>
       </section>
       <section>
         <h2>8. Cookies</h2>
@@ -78,9 +78,9 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Vercel Inc., USA:</strong> Hosting und Speicher für Bilder und Karten. Die Server stehen in Frankfurt, Deutschland.</li>
           <li><strong>Neon (Databricks, Inc.), USA:</strong> Datenbank mit Konten, Bars und Verkäufen. Die Server stehen in Frankfurt, Deutschland.</li>
-          <li><strong>Resend (Plus Five Five, Inc.), USA:</strong> Versand der E-Mails bei vergessenem Passwort und mit deinem Feedback. Bearbeitet werden sie in den USA.</li>
+          <li><strong>Resend (Plus Five Five, Inc.), USA:</strong> Versand der E-Mail bei vergessenem Passwort. Bearbeitet wird sie in den USA.</li>
           <li><strong>Mistral AI, Frankreich:</strong> Lesen der Getränkekarten, standardmässig in der EU.</li>
-          <li><strong>PostHog Inc., USA:</strong> Statistik mit Verkäufen, Fehlermeldungen und Messung der Geschwindigkeit. Die Server stehen in Frankfurt, Deutschland.</li>
+          <li><strong>PostHog Inc., USA:</strong> Statistik mit Verkäufen, Feedback, Fehlermeldungen und Messung der Geschwindigkeit. Die Server stehen in Frankfurt, Deutschland.</li>
         </ul>
         <p>Für Deutschland und Frankreich anerkennt die Schweiz einen angemessenen Datenschutz. Auch wenn die Server in der EU stehen, ist ein Zugriff aus den USA möglich. Vercel und PostHog sind nach dem Swiss-U.S. Data Privacy Framework zertifiziert. Für Neon und Resend gelten die Standardvertragsklauseln der EU mit Anpassungen für die Schweiz.</p>
         <p>Sonst geben wir Daten nur weiter, wenn uns ein Gesetz dazu verpflichtet.</p>
@@ -92,8 +92,7 @@ export default function PrivacyPage() {
           <li>Archivierte Bars löschen wir nach 30 Tagen samt Bildern und Verkäufen.</li>
           <li>Bilder, die keine Bar mehr verwendet, löschen wir beim täglichen Aufräumen, frühestens nach einem Tag.</li>
           <li>Änderst du die Adresse einer Bar, leitet die alte noch 30 Tage weiter.</li>
-          <li>Feedback bewahren wir auf, solange wir es für die Antwort oder die Verbesserung von Barrechner brauchen.</li>
-          <li>Statistik und Fehlermeldungen löscht PostHog nach einem Jahr.</li>
+          <li>Statistik, Feedback und Fehlermeldungen löscht PostHog nach einem Jahr.</li>
         </ul>
         <p>Dein Konto löschst du unter «Deine Bars» mit «Konto löschen». Konto, Bars, Verkäufe und Bilder werden dann sofort gelöscht. In Sicherungen und Protokollen unserer Anbieter können Daten noch für begrenzte Zeit vorhanden sein.</p>
       </section>

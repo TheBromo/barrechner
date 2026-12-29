@@ -1,14 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { currentUser } from "@/lib/auth";
-import { assertEmailConfigured, sendFeedbackEmail } from "@/lib/email";
 import { userMessage } from "@/lib/errors";
 import { validateFeedback } from "@/lib/feedback";
 import { resolveHost } from "@/lib/hostname";
 import { logError } from "@/lib/log";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { sendFeedback } from "@/lib/report";
 
 /**
- * `POST /api/feedback` with `{ message }` sends feedback to the operator by email.
+ * `POST /api/feedback` with `{ message }` stores feedback for the operator in PostHog.
  *
  * On the address of a bar, anyone can send it. On the platform, only signed-in owners can. This is not
  * a Server Action, because a calculator can stay open for days and must still work after a deployment.
@@ -23,8 +23,7 @@ export async function POST(request: NextRequest) {
     const message = validateFeedback(body?.message);
     // The whole team of a bar often shares one IP address.
     await enforceRateLimit("feedback", 10, 60 * 60);
-    assertEmailConfigured();
-    await sendFeedbackEmail(message, host.kind === "tenant" ? { slug: host.slug } : { ownerEmail: user!.email });
+    await sendFeedback(message, host.kind === "tenant" ? { slug: host.slug } : { ownerEmail: user!.email });
     return NextResponse.json({ ok: true });
   } catch (error) {
     logError("feedback.send", error);

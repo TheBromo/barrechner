@@ -11,6 +11,10 @@ describe("bar themes", () => {
     expect(readableColor("#ffffff", ["#000000"])).toBe("#ffffff");
     expect(contrastRatio(readableColor("#777777", ["#777777"]), "#777777")).toBeGreaterThanOrEqual(4.5);
   });
+  it("tells the browser whether the bar is dark or light", () => {
+    expect(themeVariables("#101a17", "#f3ba45")["--bar-scheme"]).toBe("dark");
+    expect(themeVariables("#f6f0df", "#f3ba45")["--bar-scheme"]).toBe("light");
+  });
   it.each([
     ["#000000", "#000000"],
     ["#ffffff", "#ffffff"],

@@ -110,6 +110,8 @@
   .calculator-theme { background: var(--bar-bg); color: var(--bar-text); }
   .calculator-theme .theme-muted { color: var(--bar-muted); }
   .calculator-theme :focus-visible { outline-color: var(--bar-accent-ink); }
+  /* Scrollbars in the colours of the bar. Browsers without scrollbar-color still follow the colour scheme. */
+  .menu-list, .bill-lines { color-scheme: var(--bar-scheme); scrollbar-width: thin; scrollbar-color: var(--bar-border) transparent; }
   .calculator { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
   .calculator > * { width: 100%; max-width: 40rem; margin-inline: auto; }
   .calculator-header { display: flex; flex: none; min-height: 56px; align-items: center; gap: .625rem; padding: .4rem 1rem; padding-top: max(.4rem, env(safe-area-inset-top)); }

@@ -36,6 +36,8 @@ export default function MenuBoard({ categories, children, footer }: Props) {
   const chips = useRef<HTMLElement>(null);
   const list = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
+  /** Where the last tap on a category left the list, or `null` once someone has scrolled away from there. */
+  const jumpedTo = useRef<number | null>(null);
 
   function sections() {
     return [...(list.current?.querySelectorAll<HTMLElement>("[data-category]") ?? [])];
@@ -51,6 +53,9 @@ export default function MenuBoard({ categories, children, footer }: Props) {
 
   function follow(event: UIEvent<HTMLElement>) {
     const area = event.currentTarget;
+    // A short menu ends before the tapped category reaches the top. The tap still decides what is selected.
+    if (jumpedTo.current !== null && Math.abs(area.scrollTop - jumpedTo.current) < 2) return;
+    jumpedTo.current = null;
     const all = sections();
     let current = 0;
     all.forEach((section, index) => { if (section.offsetTop - area.offsetTop <= area.scrollTop + 40) current = index; });
@@ -62,7 +67,11 @@ export default function MenuBoard({ categories, children, footer }: Props) {
   function jump(index: number) {
     const area = list.current;
     const section = sections()[index];
-    if (area && section) area.scrollTop = section.offsetTop - area.offsetTop;
+    if (area && section) {
+      area.scrollTop = section.offsetTop - area.offsetTop;
+      // Read it back, because the browser stops at the end of the list.
+      jumpedTo.current = area.scrollTop;
+    }
     select(index);
   }
 

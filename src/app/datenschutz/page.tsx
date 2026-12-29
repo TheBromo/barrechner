@@ -59,11 +59,12 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Nutzung:</strong> aufgerufene Seiten, die Seite, von der du kommst, Zeitpunkt, Browser, Gerätetyp, Bildschirmgrösse und Sprache, dazu einzelne Schritte wie «Bar veröffentlicht», «Karte eingelesen» oder «Bestellung abgeschlossen» und angezeigte Fehlermeldungen.</li>
           <li><strong>Verkäufe:</strong> die Getränke jeder abgeschlossenen Bestellung mit Grösse, Anzahl und Preis, das Total, die Zahlungsart, der Zeitpunkt und die Bar.</li>
+          <li><strong>Bars:</strong> Name, Webadresse und interne Nummer jeder Bar, wann sie erstellt wurde und ob sie veröffentlicht oder archiviert ist. So sehen wir, welche Bars es gibt.</li>
           <li><strong>Fehler:</strong> technische Angaben zum Fehler und zur Stelle im Programm, auf dem Server auch die interne Nummer der betroffenen Bar.</li>
           <li><strong>Geschwindigkeit:</strong> wie lange unsere Server für eine Anfrage, eine Datenbankabfrage oder einen anderen Dienst brauchen.</li>
         </ul>
         <p>Dein Browser speichert dafür nichts, weder Cookies noch andere Kennungen. PostHog berechnet auf dem Server aus IP-Adresse, Browsertyp, Webadresse und einem täglich wechselnden Zufallswert einen Prüfwert, um Besuche zu zählen. Die IP-Adresse selbst wird nicht mit den Ereignissen gespeichert. Am nächsten Tag erkennen wir dich nicht wieder. Mit deinem Konto oder deiner E-Mail-Adresse verknüpfen wir die Statistik nicht. Aus den Verkäufen lässt sich aber der ungefähre Umsatz einer Bar ablesen. Wir geben diese Zahlen nicht an Dritte weiter, ausser an PostHog. Ausserdem zeichnen wir weder deinen Bildschirm noch auf, was du in Felder eintippst.</p>
-        <p>Du kannst die Statistik im Browser ausschalten: Sendet er das Signal «Global Privacy Control» oder «Do Not Track», sendet er weder Nutzung, Verkäufe noch Fehler an PostHog. Die Verkäufe für den Barbetreiber (siehe Abschnitt 3) speichern wir trotzdem, weil seine Zahlen sonst nicht stimmen. Auch Fehler und Geschwindigkeit auf unseren Servern erfassen wir weiterhin.</p>
+        <p>Du kannst die Statistik im Browser ausschalten: Sendet er das Signal «Global Privacy Control» oder «Do Not Track», sendet er weder Nutzung, Verkäufe noch Fehler an PostHog. Die Verkäufe für den Barbetreiber (siehe Abschnitt 3) speichern wir trotzdem, weil seine Zahlen sonst nicht stimmen. Auch die Liste der Bars sowie Fehler und Geschwindigkeit auf unseren Servern erfassen wir weiterhin.</p>
       </section>
       <section>
         <h2>7. Wenn du uns Feedback schickst</h2>
@@ -80,7 +81,7 @@ export default function PrivacyPage() {
           <li><strong>Neon (Databricks, Inc.), USA:</strong> Datenbank mit Konten, Bars und Verkäufen. Die Server stehen in Frankfurt, Deutschland.</li>
           <li><strong>Resend (Plus Five Five, Inc.), USA:</strong> Versand der E-Mail bei vergessenem Passwort. Bearbeitet wird sie in den USA.</li>
           <li><strong>Mistral AI, Frankreich:</strong> Lesen der Getränkekarten, standardmässig in der EU.</li>
-          <li><strong>PostHog Inc., USA:</strong> Statistik mit Verkäufen, Feedback, Fehlermeldungen und Messung der Geschwindigkeit. Die Server stehen in Frankfurt, Deutschland.</li>
+          <li><strong>PostHog Inc., USA:</strong> Statistik mit Verkäufen und Namen der Bars, Feedback, Fehlermeldungen und Messung der Geschwindigkeit. Die Server stehen in Frankfurt, Deutschland.</li>
         </ul>
         <p>Für Deutschland und Frankreich anerkennt die Schweiz einen angemessenen Datenschutz. Auch wenn die Server in der EU stehen, ist ein Zugriff aus den USA möglich. Vercel und PostHog sind nach dem Swiss-U.S. Data Privacy Framework zertifiziert. Für Neon und Resend gelten die Standardvertragsklauseln der EU mit Anpassungen für die Schweiz.</p>
         <p>Sonst geben wir Daten nur weiter, wenn uns ein Gesetz dazu verpflichtet.</p>

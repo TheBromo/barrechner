@@ -53,6 +53,17 @@ export async function listBars(ownerId: string): Promise<BarSummary[]> {
   }));
 }
 
+export type BarListing = { id: string; slug: string; label: string; status: BarSummary["status"]; published: boolean; created_at: Date };
+
+/** All named bars of all owners, or only the one with `barId`, without anything about the owner. */
+export function barListings(barId: string | null = null): Promise<BarListing[]> {
+  return query<BarListing>(
+    `select id, slug, label, status, current_revision_id is not null as published, created_at
+     from bars where slug !~ $1 and ($2::uuid is null or id = $2) order by created_at`,
+    [UNNAMED_SLUG_PATTERN, barId],
+  );
+}
+
 export async function findOwnedBar(ownerId: string, barId: string) {
   if (!UUID.test(barId)) return null;
   const [row] = await query<{ slug: string; status: BarSummary["status"]; config: BarConfig; published: BarConfig | null }>(

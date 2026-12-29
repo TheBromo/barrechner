@@ -3,12 +3,14 @@
 import sharp from "sharp";
 import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
+import { after } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { archiveBar, assertOwnsBar, discardDraft, nameBar, publishBar, renameBar, restoreBar, saveDraft, startBar } from "@/lib/bars";
+import { archiveBar, assertOwnsBar, barListings, discardDraft, nameBar, publishBar, renameBar, restoreBar, saveDraft, startBar } from "@/lib/bars";
 import { userMessage } from "@/lib/errors";
 import { MAX_ASSET_BYTES, configImageUrls } from "@/lib/assets";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { logError } from "@/lib/log";
+import { reportBars } from "@/lib/report";
 import { validateSlug } from "@/lib/slug";
 import { claimImport, deleteFiles, prepareImport, storeBarImage } from "@/lib/storage";
 import { sanitizeBarConfig } from "@/lib/types";
@@ -21,6 +23,15 @@ export type PrepareImportResult =
   | { ok: false; error: string };
 
 const errorMessage = (error: unknown) => userMessage(error);
+
+/** Updates the operator's list of bars after the response. The owner never sees a problem with it. */
+const listBarLater = (barId: string) => after(async () => {
+  try {
+    reportBars(await barListings(barId));
+  } catch (error) {
+    logError("bar.list", error, { barId });
+  }
+});
 
 const ASSET_FORMATS = new Set(["png", "jpeg", "webp"]);
 const MAX_ASSET_PIXELS = 24_000_000;
@@ -90,6 +101,7 @@ export async function nameBarAction(barId: string, name: string, slugInput: stri
   try {
     await enforceRateLimit("rename-bar", 20, 60 * 60);
     await nameBar((await requireUser()).id, barId, name, validateSlug(slugInput));
+    listBarLater(barId);
     return { ok: true };
   } catch (error) {
     unstable_rethrow(error);
@@ -123,6 +135,7 @@ export async function publishBarAction(barId: string): Promise<SaveResult> {
   try {
     await enforceRateLimit("publish-bar", 20, 60 * 60);
     await publishBar((await requireUser()).id, barId);
+    listBarLater(barId);
     revalidatePath("/dashboard", "layout");
     return { ok: true };
   } catch (error) {

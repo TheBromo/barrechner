@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { expiredBarImages, purgeExpiredData } from "@/lib/bars";
+import { barListings, expiredBarImages, purgeExpiredData } from "@/lib/bars";
 import { logError } from "@/lib/log";
+import { reportBars } from "@/lib/report";
 import { deleteFiles, removeOrphanedAssets, removeStaleImports } from "@/lib/storage";
 
 export async function GET(request: NextRequest) {
@@ -14,6 +15,7 @@ export async function GET(request: NextRequest) {
     const removedImports = await removeStaleImports();
     await purgeExpiredData();
     const removedOrphans = await removeOrphanedAssets();
+    reportBars(await barListings());
     return NextResponse.json({ ok: true, removedAssets: expired.length, removedOrphans, removedImports });
   } catch (error) {
     logError("cleanup.failed", error);

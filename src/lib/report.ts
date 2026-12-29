@@ -3,10 +3,16 @@ import { randomUUID } from "node:crypto";
 import { trace } from "@opentelemetry/api";
 import { waitUntil } from "@vercel/functions";
 import { PostHog } from "posthog-node";
+import type { BarListing } from "./bars";
 import { ServiceError } from "./errors";
 import { POSTHOG_HOST, POSTHOG_KEY, cleanProperties, serverTelemetryEnabled } from "./telemetry";
 
 let client: PostHog | undefined;
+
+const posthog = () => client ??= new PostHog(POSTHOG_KEY, {
+  host: POSTHOG_HOST,
+  beforeSend: (event) => event && { ...event, properties: cleanProperties(event.properties ?? {}) },
+});
 
 /**
  * Sends an error on the server to PostHog.
@@ -15,13 +21,30 @@ let client: PostHog | undefined;
  */
 export function reportServerError(error: unknown, properties: Record<string, unknown> = {}) {
   if (!serverTelemetryEnabled()) return;
-  client ??= new PostHog(POSTHOG_KEY, {
-    host: POSTHOG_HOST,
-    beforeSend: (event) => event && { ...event, properties: cleanProperties(event.properties ?? {}) },
-  });
   const traceId = trace.getActiveSpan()?.spanContext().traceId;
   // Vercel stops the function after the response, unless it is told to wait.
-  waitUntil(client.captureExceptionImmediate(error, { properties: { ...properties, area: "server", ...(traceId ? { trace_id: traceId } : {}) } }).catch(() => {}));
+  waitUntil(posthog().captureExceptionImmediate(error, { properties: { ...properties, area: "server", ...(traceId ? { trace_id: traceId } : {}) } }).catch(() => {}));
+}
+
+/**
+ * Sends the names and the state of bars to PostHog as `bar_listed` events, for the operator's list of bars.
+ *
+ * The newest event of a bar counts. Nothing about the owner is sent, and a failure is ignored, because
+ * the daily cleanup sends all bars again.
+ */
+export function reportBars(bars: BarListing[]) {
+  if (!serverTelemetryEnabled() || !bars.length) return;
+  // Without a `distinctId`, PostHog creates no person.
+  for (const bar of bars) {
+    posthog().capture({
+      event: "bar_listed",
+      properties: {
+        area: "server", bar_id: bar.id, bar: bar.slug, bar_name: bar.label, status: bar.status,
+        published: bar.published, created_at: bar.created_at.toISOString(),
+      },
+    });
+  }
+  waitUntil(posthog().flush().catch(() => {}));
 }
 
 /** Where feedback comes from: the calculator of a bar, or a signed-in owner. */

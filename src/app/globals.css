@@ -138,6 +138,9 @@
   .calculator-footer > p { display: grid; min-height: 68px; place-items: center; color: var(--bar-muted); font-size: 1.125rem; }
   .total-button { display: flex; width: 100%; min-height: 68px; align-items: center; justify-content: space-between; border-radius: 14px; background: var(--bar-accent); padding: 0 1.125rem; color: var(--bar-accent-text); font-size: 1.0625rem; font-weight: 700; }
   .total-button strong { font-size: 1.875rem; font-weight: 900; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  /* Lies on the empty space below the footer. Safari only reads elements that are more than 10px high. */
+  .bottom-edge { position: fixed; inset: auto 0 0; z-index: 1; height: 12px; pointer-events: none; }
+  @media (min-width: 30rem) { .bottom-edge { display: none; } }
   .bill-back { display: flex; min-height: 60px; flex: none; align-items: center; gap: .5rem; align-self: flex-start; padding: max(.25rem, env(safe-area-inset-top)) 1rem 0; font-weight: 700; }
   .bill-total { flex: none; padding: 0 .75rem 1rem; text-align: center; color: var(--bar-muted); font-size: 1.125rem; }
   .bill-total strong { display: block; color: var(--bar-accent-ink); font-size: 5.25rem; line-height: 1; font-weight: 900; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
@@ -162,7 +165,7 @@
     .sheet-bill .bill-total { padding-bottom: .4rem; }
     .sheet-bill .bill-total > span { display: none; }
     .sheet-bill .bill-total strong { font-size: 3rem; }
-    .sheet-bill .bill-footer { gap: .5rem; padding-top: .5rem; padding-bottom: max(.5rem, env(safe-area-inset-bottom)); }
+    .sheet-bill .bill-footer { gap: .5rem; padding-top: .5rem; padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
     .sheet-bill .bill-message { min-height: 44px; }
     .sheet-bill .note-button, .sheet-bill .note-input { min-height: 44px; height: 44px; }
     .sheet-bill .accent-button { min-height: 50px; }

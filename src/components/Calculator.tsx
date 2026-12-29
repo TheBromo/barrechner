@@ -11,6 +11,7 @@ import { decodeStoredOrder, encodeStoredOrder, type OrderLine } from "@/lib/orde
 import { recordSale, startSendingSales, voidSale, type OutgoingSale } from "@/lib/sales-outbox";
 import FeedbackSheet from "./FeedbackSheet";
 import MenuBoard, { BarLogo } from "./MenuBoard";
+import PageColor, { BottomEdge } from "./PageColor";
 import { Icon, Sheet } from "./ui";
 
 /** How long a finished order can be brought back, in milliseconds. */
@@ -136,6 +137,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
 
   return (
     <div className="calculator-theme calculator" style={themeVariables(menu.theme.background, menu.theme.accent) as CSSProperties}>
+      <PageColor color={menu.theme.background} bottom="var(--bar-surface)" />
       <header className="calculator-header">
         <BarLogo config={menu} /><h1>{menu.displayName}</h1>
         {!preview && <button type="button" className="icon-button theme-muted" aria-label="Info" onClick={() => setInfoOpen(true)}><Icon name="info" size={22} /></button>}
@@ -245,6 +247,7 @@ function Bill({ order, total, onRemove, onClose, onDone }: BillProps) {
       : changeDue === 0 ? ["exact", "Passt genau"] : ["return", "Zurückgeben"];
   return (
     <Sheet label="Rechnung" onClose={onClose} variant="bill">
+      <BottomEdge color="var(--bar-surface)" />
       <button type="button" className="bill-back" onClick={onClose}><Icon name="back" />Noch etwas dazu</button>
       <div className="bill-total"><span>CHF</span><strong className={total >= 100_000 ? "long" : ""}>{formatPrice(total)}</strong></div>
       <ul className="bill-lines">

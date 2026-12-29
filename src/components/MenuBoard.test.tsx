@@ -2,12 +2,29 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import MenuBoard from "./MenuBoard";
+import MenuBoard, { BarLogo } from "./MenuBoard";
 import { starterConfig } from "@/lib/seed";
 
 /** The list is 600 px high and its content 770 px, so it scrolls 170 px at most. */
 const MAX_SCROLL = 170;
 const SECTION_TOPS = [0, 230, 470];
+
+describe("logo of a bar without an image or emoji", () => {
+  afterEach(cleanup);
+
+  it.each([
+    ["waldfest", "W"],
+    ["élan", "É"],
+    ["🍺 Bierzelt", "🍺"],
+    ["🇨🇭 Bundesfeier", "🇨🇭"],
+    ["❤️ Bar", "❤️"],
+    ["👍🏽 Bar", "👍🏽"],
+    ["👨‍👩‍👧 Familienbar", "👨‍👩‍👧"],
+  ])("shows the whole first character of %s", (displayName, expected) => {
+    const { container } = render(<BarLogo config={{ logoUrl: "", logoEmoji: "", displayName }} />);
+    expect(container.textContent).toBe(expected);
+  });
+});
 
 describe("category bar of a short menu", () => {
   const categories = starterConfig().categories.slice(0, 1).flatMap((category) =>

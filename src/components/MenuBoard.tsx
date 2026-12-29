@@ -3,12 +3,20 @@
 import { useRef, useState, type ReactNode, type UIEvent } from "react";
 import type { BarConfig, Category } from "@/lib/types";
 
-/** The logo of a bar. It shows the image, the emoji, or the first letter of the name, in that order. */
+/**
+ * The first visible character of a text. An emoji can consist of several characters, such as a flag or a
+ * family. Half an emoji changes on the way to the browser, so React reports an error when the page starts.
+ *
+ * `Intl.Segmenter` could do this too, but it is missing in older browsers, and this runs on the phones of the team.
+ */
+const FIRST_CHARACTER = /^(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}[\ufe0f\p{Emoji_Modifier}]?(?:\u200d\p{Extended_Pictographic}[\ufe0f\p{Emoji_Modifier}]?)*|[^])/u;
+
+/** The logo of a bar. It shows the image, the emoji, or the first character of the name, in that order. */
 export function BarLogo({ config }: { config: Pick<BarConfig, "logoUrl" | "logoEmoji" | "displayName"> }) {
   // eslint-disable-next-line @next/next/no-img-element -- uploaded images live on the Vercel Blob host.
   if (config.logoUrl) return <img src={config.logoUrl} alt="" className="h-9 w-9 shrink-0 rounded-lg object-cover" />;
   if (config.logoEmoji) return <span className="w-9 shrink-0 text-center text-[26px] leading-9" aria-hidden="true">{config.logoEmoji}</span>;
-  return <span className="calculator-logo" aria-hidden="true">{config.displayName.slice(0, 1).toUpperCase()}</span>;
+  return <span className="calculator-logo" aria-hidden="true">{FIRST_CHARACTER.exec(config.displayName)?.[0].toUpperCase()}</span>;
 }
 
 /** The icon of a category. It shows the image, the emoji, or a drink symbol if neither is set. */

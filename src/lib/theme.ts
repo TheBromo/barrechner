@@ -63,6 +63,7 @@ export function themeVariables(background: string, accent: string): Record<strin
   const mutedCandidate = mix(text, lightBackground ? "#ffffff" : "#000000", 0.35);
   const borderCandidate = mix(text, lightBackground ? "#ffffff" : "#000000", 0.55);
   return {
+    "--bar-scheme": text === "#ffffff" ? "dark" : "light",
     "--bar-bg": background,
     "--bar-surface": surface,
     "--bar-surface-strong": strongSurface,

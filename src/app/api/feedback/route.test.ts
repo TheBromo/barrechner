@@ -25,7 +25,7 @@ describe("feedback", () => {
   it("names only the bar if it comes from a calculator", async () => {
     expect((await send("sonnenrain.barrechner.ch", { message: "  Mehr Farben " })).status).toBe(200);
     const email = sentEmail();
-    expect(email.to).toEqual(["contact@strenge.ch"]);
+    expect(email.to).toEqual(["noreply@barrechner.ch"]);
     expect(email.subject).toContain("sonnenrain");
     expect(email.text).toBe("Mehr Farben\n\n--\nRechner: https://sonnenrain.barrechner.ch");
     expect(email).not.toHaveProperty("reply_to");

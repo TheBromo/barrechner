@@ -5,8 +5,8 @@ import { tenantOrigin } from "./urls";
 
 const DEFAULT_FROM = "Barrechner <noreply@barrechner.ch>";
 
-/** Receives the feedback, unless `FEEDBACK_EMAIL` is set. The same address is in the privacy policy. */
-const DEFAULT_FEEDBACK_TO = "contact@strenge.ch";
+/** Receives the feedback, unless `FEEDBACK_EMAIL` is set. The address needs a mailbox or forwarding. */
+const DEFAULT_FEEDBACK_TO = "noreply@barrechner.ch";
 
 export function assertEmailConfigured() {
   if (!process.env.RESEND_API_KEY && process.env.NODE_ENV === "production") {

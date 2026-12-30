@@ -20,6 +20,11 @@ describe("bar configuration", () => {
     expect(sanitizeBarConfig({ ...starterConfig(), twintCode: "" })).not.toHaveProperty("twintCode");
     for (const twintCode of [5, " ", "x".repeat(1001)]) expect(() => sanitizeBarConfig({ ...starterConfig(), twintCode })).toThrow("TWINT-Code");
   });
+  it("accepts a payment link instead of a TWINT code, but not both", () => {
+    expect(sanitizeBarConfig({ ...starterConfig(), twintLink: "pay.raisenow.io/abcde" }).twintLink).toBe("https://pay.raisenow.io/abcde");
+    expect(() => sanitizeBarConfig({ ...starterConfig(), twintLink: "https://example.com" })).toThrow("Zahlungslink");
+    expect(() => sanitizeBarConfig({ ...starterConfig(), twintLink: "https://pay.raisenow.io/abcde", twintCode: "x" })).toThrow("entweder");
+  });
   it("rejects identifiers that would collide in an order", () => {
     const config = starterConfig();
     config.categories[1].drinks[0].id = config.categories[0].drinks[0].id;

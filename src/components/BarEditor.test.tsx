@@ -72,19 +72,26 @@ describe("bar editor", () => {
   it("adds a TWINT code from a picture and removes it again", async () => {
     const config = starterConfig("Bar");
     open(config, config);
-    click("TWINT-Code hinzufügen");
+    click("TWINT hinzufügen");
     const choose = () => fireEvent.change(screen.getByLabelText("Bild mit dem TWINT-Code"), { target: { files: [new File(["x"], "code.png", { type: "image/png" })] } });
     readQrCode.mockResolvedValueOnce(null).mockResolvedValueOnce("https://example.com/twint");
     choose();
     expect((await screen.findByRole("alert")).textContent).toContain("Kein Code gefunden");
-    expect(screen.getByRole("button", { name: "Code hochladen" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Code oder Link angeben" })).toHaveProperty("disabled", true);
     choose();
     await screen.findByRole("img", { name: "TWINT-Code" });
     click("Speichern");
     await waitFor(() => expect(saved().twintCode).toBe("https://example.com/twint"));
     await screen.findByRole("button", { name: "Änderungen veröffentlichen" });
-    click("TWINT-Code ändern"); click("TWINT-Code entfernen");
-    await waitFor(() => expect(saved()).not.toHaveProperty("twintCode"));
+    click("TWINT ändern");
+    type("Oder Zahlungslink", "https://example.com/pay");
+    expect(screen.getByRole("button", { name: "Link prüfen" })).toHaveProperty("disabled", true);
+    type("Oder Zahlungslink", "pay.raisenow.io/abcde");
+    click("Speichern");
+    await waitFor(() => expect(saved().twintLink).toBe("https://pay.raisenow.io/abcde"));
+    expect(saved()).not.toHaveProperty("twintCode");
+    click("TWINT ändern"); click("TWINT entfernen");
+    await waitFor(() => expect(saved()).not.toHaveProperty("twintLink"));
     expect(await screen.findByRole("link", { name: "Teilen" })).toBeTruthy();
   });
 

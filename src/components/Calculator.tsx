@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { track, trackOrder } from "@/lib/analytics";
-import type { Drink, Menu, Variant } from "@/lib/types";
+import type { BarConfig, Drink, Menu, Variant } from "@/lib/types";
 import { formatPrice, parsePrice } from "@/lib/format";
 import { DEFAULT_SIZE } from "@/lib/menu";
 import { themeVariables } from "@/lib/theme";
@@ -198,7 +198,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
           : <p>Tippe auf ein Getränk</p>}
       </footer>
 
-      {billOpen && <Bill order={order} total={total} twintCode={menu.twintCode} onTwintShown={() => { if (!preview) track("twint_code_shown"); }} onRemove={removeOne} onClose={() => setBillOpen(false)} onDone={completeOrder} />}
+      {billOpen && <Bill order={order} total={total} twint={menu} onTwintShown={() => { if (!preview) track("twint_code_shown"); }} onRemove={removeOne} onClose={() => setBillOpen(false)} onDone={completeOrder} />}
       {infoOpen && (
         <Sheet label="Info" onClose={() => setInfoOpen(false)}>
           <h2 className="sheet-title">Info</h2>
@@ -229,8 +229,8 @@ type BillProps = {
   order: OrderLine[];
   /** Total in Rappen. */
   total: number;
-  /** Text of the TWINT code. Without it, the bill does not offer TWINT. */
-  twintCode?: string;
+  /** The TWINT code or payment link. Without them, the bill does not offer TWINT. */
+  twint: Pick<BarConfig, "twintCode" | "twintLink">;
   /** Called when the TWINT code is shown to the guest. */
   onTwintShown: () => void;
   /** Removes one piece of the drink with this key. */
@@ -246,10 +246,11 @@ type BillProps = {
  * Tap the notes and coins the guest hands over, or type the amount. The bill then shows how much is
  * missing or how much change to give back.
  */
-function Bill({ order, total, twintCode, onTwintShown, onRemove, onClose, onDone }: BillProps) {
+function Bill({ order, total, twint, onTwintShown, onRemove, onClose, onDone }: BillProps) {
   const [given, setGiven] = useState("");
   const [twintOpen, setTwintOpen] = useState(false);
   const amount = parsePrice(given);
+  const hasTwint = Boolean(twint.twintCode || twint.twintLink);
   const changeDue = Number.isNaN(amount) ? null : amount - total;
   const [status, message] = changeDue === null ? ["", "Der Gast gibt"]
     : changeDue < 0 ? ["missing", "Es fehlen noch"]
@@ -278,13 +279,13 @@ function Bill({ order, total, twintCode, onTwintShown, onRemove, onClose, onDone
           <input inputMode="decimal" autoComplete="off" aria-label="Erhaltener Betrag" placeholder="Anderer Betrag" value={given} onChange={(event) => setGiven(event.target.value)} className="field-input note-input" />
           {given && <button type="button" onClick={() => setGiven("")} aria-label="Betrag löschen" className="step-button h-auto"><Icon name="close" /></button>}
         </div>
-        {twintCode && <button type="button" className="accent-button outlined" onClick={() => { onTwintShown(); setTwintOpen(true); }}><Icon name="qr" />TWINT-Code zeigen</button>}
+        {hasTwint && <button type="button" className="accent-button outlined" onClick={() => { onTwintShown(); setTwintOpen(true); }}><Icon name="qr" />TWINT-Code zeigen</button>}
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className="accent-button outlined" onClick={() => onDone("card")}><Icon name="card" />Mit Karte bezahlt</button>
           <button type="button" className="accent-button" onClick={() => onDone("cash")}><Icon name="check" />Bar bezahlt</button>
         </div>
       </div>
-      {twintCode && twintOpen && <TwintPayment code={twintCode} total={total} onPaid={() => onDone("twint")} onClose={() => setTwintOpen(false)} />}
+      {hasTwint && twintOpen && <TwintPayment twint={twint} total={total} onPaid={() => onDone("twint")} onClose={() => setTwintOpen(false)} />}
     </Sheet>
   );
 }

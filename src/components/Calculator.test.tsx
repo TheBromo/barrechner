@@ -2,6 +2,7 @@
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { renderSVG } from "uqr";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Calculator from "./Calculator";
 import { encodeStoredOrder } from "@/lib/order-storage";
@@ -135,6 +136,17 @@ describe("calculator", () => {
     click("TWINT-Code zeigen"); click("Mit TWINT bezahlt");
     expect(screen.getByText("Mit TWINT bezahlt. Nächster Gast.")).toBeTruthy();
     expect(vi.mocked(recordSale).mock.calls.map((call) => call[3])).toEqual(["twint"]);
+  });
+
+  it("puts the total of each order into the code if the bar has a payment link", () => {
+    render(<Calculator menu={{ ...starterConfig(), twintLink: "https://pay.raisenow.io/abcde" }} slug="bar" />);
+    const code = () => screen.getByRole("img", { name: "TWINT-Code" }).querySelector("path")!.getAttribute("d")!;
+    click("Lager 3 dl mehr"); click(/1 Getränk/); click("TWINT-Code zeigen");
+    expect(screen.getByText("Mit der Handykamera scannen")).toBeTruthy();
+    expect(renderSVG("https://pay.raisenow.io/abcde?amount.values=5.00&amount.custom=false", { border: 2, ecc: "M" }).includes(code())).toBe(true);
+    const first = code();
+    click("Zurück"); click("Noch etwas dazu"); click("Lager 3 dl mehr"); click(/2 Getränke/); click("TWINT-Code zeigen");
+    expect(code()).not.toBe(first);
   });
 
   it("does not record sales while the owner tries out a draft", () => {

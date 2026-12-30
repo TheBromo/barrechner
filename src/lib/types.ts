@@ -1,4 +1,4 @@
-import { MAX_TWINT_CODE_LENGTH } from "./twint";
+import { MAX_TWINT_CODE_LENGTH, parsePaymentLink } from "./twint";
 
 export type Variant = {
   id: string;
@@ -38,6 +38,8 @@ export type BarConfig = {
   theme: BarTheme;
   /** Text of the QR code that guests scan to pay with TWINT. Missing if the bar has none. */
   twintCode?: string;
+  /** Payment link that gets the amount of each order. Used instead of `twintCode`. */
+  twintLink?: string;
   categories: Category[];
 };
 
@@ -112,6 +114,13 @@ function safeTwintCode(value: unknown): string {
   return value;
 }
 
+function safeTwintLink(value: unknown): string {
+  if (value === "" || value == null) return "";
+  const link = typeof value === "string" ? parsePaymentLink(value) : null;
+  if (!link) throw new Error("Der Zahlungslink ist ungültig.");
+  return link;
+}
+
 /** Validate all untrusted owner input before it reaches a draft or revision. */
 export function sanitizeBarConfig(input: unknown): BarConfig {
   if (!input || typeof input !== "object") throw new Error("Ungültiges Bar-Format.");
@@ -184,6 +193,8 @@ export function sanitizeBarConfig(input: unknown): BarConfig {
   if (logoUrl && logoEmoji) throw new Error("Logo: Bitte wähle entweder ein Emoji oder ein Bild.");
 
   const twintCode = safeTwintCode(raw.twintCode);
+  const twintLink = safeTwintLink(raw.twintLink);
+  if (twintCode && twintLink) throw new Error("TWINT: Bitte wähle entweder einen Code oder einen Zahlungslink.");
 
   return {
     schemaVersion: 1,
@@ -197,6 +208,7 @@ export function sanitizeBarConfig(input: unknown): BarConfig {
       accent: safeColor((raw.theme as Record<string, unknown> | undefined)?.accent, "Akzentfarbe"),
     },
     ...(twintCode ? { twintCode } : {}),
+    ...(twintLink ? { twintLink } : {}),
     categories,
   };
 }

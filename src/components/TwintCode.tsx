@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { renderSVG } from "uqr";
 import { formatPrice } from "@/lib/format";
-import { codeWithAmount } from "@/lib/twint";
+import { codeWithAmount, linkProvider } from "@/lib/twint";
 import { BottomEdge } from "./PageColor";
 import { Icon, Sheet } from "./ui";
 import { useWakeLock } from "./useWakeLock";
@@ -13,6 +13,9 @@ export function TwintQr({ code }: { code: string }) {
   const svg = useMemo(() => renderSVG(code, { border: 2, ecc: "M" }), [code]);
   return <div role="img" aria-label="TWINT-Code" className="twint-qr" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
+
+/** What the guest scans the code with. The links of other providers open a website, which then opens the TWINT app. */
+export const scannerFor = (code: string) => (["raisenow", "payrexx"].includes(linkProvider(code) ?? "") ? "Handykamera" : "TWINT-App");
 
 type TwintPaymentProps = {
   code: string;
@@ -33,7 +36,7 @@ export function TwintPayment({ code, withAmount, total, onPaid, onClose }: Twint
       <button type="button" className="bill-back" onClick={onClose}><Icon name="back" />Zurück</button>
       <div className="twint-guest">
         <p className="twint-total">CHF {formatPrice(total)}</p>
-        <p>{withAmount ? "Mit der TWINT-App scannen" : "Code scannen und Betrag eingeben"}</p>
+        <p>{`Mit der ${scannerFor(code)} scannen${withAmount ? "" : " und Betrag eingeben"}`}</p>
         <TwintQr code={withAmount ? codeWithAmount(code, total) : code} />
       </div>
       <div className="twint-actions">

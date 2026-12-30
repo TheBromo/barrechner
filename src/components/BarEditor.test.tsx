@@ -77,7 +77,7 @@ describe("bar editor", () => {
     readQrCode.mockResolvedValueOnce(null).mockResolvedValueOnce("https://example.com/twint");
     choose();
     expect((await screen.findByRole("alert")).textContent).toContain("Kein Code gefunden");
-    expect(screen.getByRole("button", { name: "Code hochladen" })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: "Code oder Link angeben" })).toHaveProperty("disabled", true);
     choose();
     await screen.findByRole("img", { name: "TWINT-Code" });
     click("Speichern");
@@ -92,6 +92,13 @@ describe("bar editor", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Betrag eintragen" }));
     click("Speichern");
     await waitFor(() => expect(saved()).toMatchObject({ twintCode: "https://go.twint.ch/1/e/tw?tw=acq.abc_DE-1.", twintAmount: true }));
+    click("TWINT-Code ändern");
+    type("Oder Zahlungslink einfügen", "https://example.com/pay");
+    expect(screen.getByRole("button", { name: "Link prüfen" })).toHaveProperty("disabled", true);
+    type("Oder Zahlungslink einfügen", "pay.raisenow.io/abcde");
+    expect(screen.getByText(/mit der Handykamera/)).toBeTruthy();
+    click("Speichern");
+    await waitFor(() => expect(saved()).toMatchObject({ twintCode: "https://pay.raisenow.io/abcde", twintAmount: true }));
     click("TWINT-Code ändern"); click("TWINT-Code entfernen");
     await waitFor(() => expect(saved()).not.toHaveProperty("twintCode"));
     expect(await screen.findByRole("link", { name: "Teilen" })).toBeTruthy();

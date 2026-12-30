@@ -1,4 +1,4 @@
-import { MAX_TWINT_CODE_LENGTH, takesAmount } from "./twint";
+import { MAX_TWINT_CODE_LENGTH, linkProvider } from "./twint";
 
 export type Variant = {
   id: string;
@@ -36,9 +36,9 @@ export type BarConfig = {
   logoUrl: string;
   logoEmoji: string;
   theme: BarTheme;
-  /** Text of the QR code that guests scan to pay with TWINT. Missing if the bar has none. */
+  /** Text of the QR code that guests scan to pay with TWINT. It can be a payment link. Missing if the bar has none. */
   twintCode?: string;
-  /** Adds the total of each order to the TWINT code. Missing if the guest types the amount. */
+  /** Adds the total of each order to the payment link in `twintCode`. Missing if the guest types the amount. */
   twintAmount?: true;
   categories: Category[];
 };
@@ -199,7 +199,7 @@ export function sanitizeBarConfig(input: unknown): BarConfig {
       accent: safeColor((raw.theme as Record<string, unknown> | undefined)?.accent, "Akzentfarbe"),
     },
     ...(twintCode ? { twintCode } : {}),
-    ...(raw.twintAmount === true && takesAmount(twintCode) ? { twintAmount: true as const } : {}),
+    ...(raw.twintAmount === true && linkProvider(twintCode) ? { twintAmount: true as const } : {}),
     categories,
   };
 }

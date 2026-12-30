@@ -42,11 +42,11 @@ export default function PrivacyPage() {
         <p>Wir bearbeiten diese Daten, um dein Konto und deine Bars bereitzustellen:</p>
         <ul>
           <li><strong>Konto:</strong> E-Mail-Adresse, Zeitpunkt der Registrierung und Passwort. Das Passwort speichern wir nur als Hash, wir können es nicht lesen.</li>
-          <li><strong>Bar:</strong> Name, Webadresse, Getränke, Preise, Farben, Bilder und der Inhalt deines TWINT-Codes, auch frühere veröffentlichte Versionen.</li>
+          <li><strong>Bar:</strong> Name, Webadresse, Getränke, Preise, Farben, Bilder und der Inhalt deines TWINT-Codes oder dein Zahlungslink, auch frühere veröffentlichte Versionen.</li>
           <li><strong>Verkäufe:</strong> die abgeschlossenen Bestellungen aus dem Rechner deiner Bar (siehe Abschnitt 3). Nur du siehst sie in deinem Konto.</li>
           <li><strong>Passwort vergessen:</strong> Wir senden dir einen Link per E-Mail. Er ist eine Stunde gültig.</li>
         </ul>
-        <p>Eine veröffentlichte Bar ist öffentlich. Alle mit dem Link sehen Name, Getränke, Preise, Bilder und den TWINT-Code, falls du einen hinterlegst. Das Foto des Codes wird nur auf deinem Gerät gelesen und nicht hochgeladen. Ob ein Gast bezahlt hat, erfahren wir von TWINT nicht. Auch hochgeladene Bilder sind über ihre Adresse öffentlich abrufbar.</p>
+        <p>Eine veröffentlichte Bar ist öffentlich. Alle mit dem Link sehen Name, Getränke, Preise, Bilder und den TWINT-Code oder Zahlungslink, falls du einen hinterlegst. Das Foto des Codes wird nur auf deinem Gerät gelesen und nicht hochgeladen. Ob ein Gast bezahlt hat, erfahren wir von TWINT oder dem Anbieter des Zahlungslinks nicht. Auch hochgeladene Bilder sind über ihre Adresse öffentlich abrufbar.</p>
       </section>
       <section>
         <h2>5. Wenn du eine Getränkekarte hochlädst</h2>

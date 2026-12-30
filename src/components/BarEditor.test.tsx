@@ -96,6 +96,7 @@ describe("bar editor", () => {
     await waitFor(() => expect(saved()).toMatchObject({ twintCode: "https://pay.raisenow.io/abcde", twintMode: "amount" }));
     click("TWINT ändern");
     fireEvent.click(screen.getByRole("radio", { name: /Bestellung mit Trinkgeld/ }));
+    expect(screen.getByRole("img", { name: /gibt Trinkgeld und bezahlt/ }).getAttribute("src")).toBe("/twint/bestellung.svg");
     click("Speichern");
     await waitFor(() => expect(saved()).toMatchObject({ twintCode: "https://pay.raisenow.io/abcde", twintMode: "order" }));
     click("TWINT ändern"); click("TWINT entfernen");

@@ -16,10 +16,11 @@ const SAMPLE_TOTAL = 550;
 
 type Mode = "code" | "amount" | "order";
 
-const MODES: { mode: Mode; title: string; text: string }[] = [
-  { mode: "code", title: "Nur Code zeigen", text: "Der Gast tippt den Betrag selbst ein." },
-  { mode: "amount", title: "Code mit Betrag", text: "Der Betrag ist schon eingetragen." },
-  { mode: "order", title: "Bestellung mit Trinkgeld", text: "Der Gast sieht seine Bestellung, kann Trinkgeld geben und bezahlt dann." },
+/** `image` is a drawing in `public/twint` that shows the steps of the payment, described by `steps`. */
+const MODES: { mode: Mode; title: string; text: string; image: string; steps: string }[] = [
+  { mode: "code", title: "Nur Code zeigen", text: "Der Gast tippt den Betrag selbst ein.", image: "/twint/code.svg", steps: "Das Team zeigt immer den gleichen Code. Der Gast scannt ihn und tippt den Betrag selbst ein. Das Team prüft die Zahlung auf dem Handy des Gasts." },
+  { mode: "amount", title: "Code mit Betrag", text: "Der Betrag ist schon eingetragen.", image: "/twint/betrag.svg", steps: "Das Team zeigt einen Code mit dem Betrag. Der Gast scannt ihn und muss nur noch bestätigen. Das Team prüft die Zahlung auf dem Handy des Gasts." },
+  { mode: "order", title: "Bestellung mit Trinkgeld", text: "Der Gast sieht seine Bestellung, kann Trinkgeld geben und bezahlt dann.", image: "/twint/bestellung.svg", steps: "Das Team zeigt einen Code mit der Bestellung. Der Gast scannt ihn, sieht seine Bestellung, gibt Trinkgeld und bezahlt. Das Team prüft die Zahlung auf dem Handy des Gasts." },
 ];
 
 type TwintSheetProps = {
@@ -38,6 +39,7 @@ export default function TwintSheet({ stored, onSave, onClose }: TwintSheetProps)
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
 
+  const flow = MODES.find((option) => option.mode === mode)!;
   const needsLink = mode !== "code";
   const linkInvalid = needsLink && linkText.trim() !== "" && !parsePaymentLink(linkText);
   const isLink = linkProvider(code) !== null;
@@ -80,6 +82,8 @@ export default function TwintSheet({ stored, onSave, onClose }: TwintSheetProps)
           </label>
         ))}
       </fieldset>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG gains nothing from the image optimizer. */}
+      <img src={flow.image} alt={flow.steps} width={350} height={256} className="mx-auto h-auto w-full max-w-90" />
       {needsLink && <>
         <label className="field-label">Zahlungslink<input value={linkText} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={MAX_TWINT_CODE_LENGTH} placeholder={isLink ? "Anderen Link einfügen" : "https://…"} onChange={(event) => changeLink(event.target.value)} aria-invalid={linkInvalid || undefined} className="field-input" /></label>
         <p className="muted">Geht mit Links von TWINT (go.twint.ch), RaiseNow (pay.raisenow.io) und dem Terminal von Payrexx (endet auf /vpos). Kläre mit dem Anbieter, ob du den Link an der Bar verwenden darfst.</p>

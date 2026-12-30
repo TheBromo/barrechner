@@ -38,8 +38,11 @@ export type BarConfig = {
   theme: BarTheme;
   /** Text of the QR code that guests scan to pay with TWINT. It can be a payment link. Missing if the bar has none. */
   twintCode?: string;
-  /** Adds the total of each order to the payment link in `twintCode`. Missing if the guest types the amount. */
-  twintAmount?: true;
+  /**
+   * What the guest gets if `twintCode` is a payment link: a code with the total (`amount`), or a page
+   * with the order on which they can add a tip (`order`). Missing if `twintCode` is shown as it is.
+   */
+  twintMode?: "amount" | "order";
   categories: Category[];
 };
 
@@ -199,7 +202,7 @@ export function sanitizeBarConfig(input: unknown): BarConfig {
       accent: safeColor((raw.theme as Record<string, unknown> | undefined)?.accent, "Akzentfarbe"),
     },
     ...(twintCode ? { twintCode } : {}),
-    ...(raw.twintAmount === true && linkProvider(twintCode) ? { twintAmount: true as const } : {}),
+    ...((raw.twintMode === "amount" || raw.twintMode === "order") && linkProvider(twintCode) ? { twintMode: raw.twintMode } : {}),
     categories,
   };
 }

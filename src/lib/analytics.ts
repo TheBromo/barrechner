@@ -14,6 +14,8 @@ type Events = {
   // Calculator
   bill_opened: undefined;
   twint_code_shown: undefined;
+  /** A guest went from the order page to the payment. Whether they paid is not known. */
+  guest_payment_opened: { with_tip: boolean };
   order_completed: OrderSummary;
   /** The team brought a completed order back. It counts as not sold until it is completed again. */
   order_restored: OrderSummary;

@@ -36,6 +36,7 @@ export default function PrivacyPage() {
         <h2>3. Wenn du den Rechner einer Bar benutzt</h2>
         <p>Die laufende Bestellung wird nur im Browser deines Geräts gespeichert, damit sie nach einem Neuladen noch da ist. Der Rechner selbst wird dort ebenfalls abgelegt, damit er ohne Internet funktioniert. Du kannst beides löschen, indem du die Websitedaten im Browser löschst.</p>
         <p>Schliesst du eine Bestellung ab, speichern wir in unserer Datenbank die Getränke, ihre Grösse, Anzahl und Preise, den Zeitpunkt und ob bar, mit Karte oder mit TWINT bezahlt wurde. Holst du sie zurück, vermerken wir das. Der Barbetreiber sieht daraus in seinem Konto, was wann verkauft wurde. Ohne Internet wartet die Bestellung im Browser deines Geräts, bis es wieder online ist. Wer bestellt oder bedient hat und auf welchem Gerät, speichern wir dabei nicht. Dieselben Angaben gehen auch in unsere Statistik (siehe Abschnitt 6).</p>
+        <p>Manche Bars zeigen dir einen Code, mit dem du deine Bestellung auf deinem Handy siehst und Trinkgeld geben kannst. Die Bestellung steht dabei in der Adresse der Seite. Wir speichern sie dafür nicht zusätzlich. Dein Trinkgeld und deine Zahlung sehen wir nicht. In der Statistik steht nur, dass jemand zur Zahlung gewechselt hat und ob ein Trinkgeld dabei war. Bezahlt wird beim Anbieter des Zahlungslinks, dort gilt dessen Datenschutzerklärung.</p>
       </section>
       <section>
         <h2>4. Wenn du ein Konto hast</h2>

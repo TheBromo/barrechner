@@ -90,7 +90,13 @@ Unter `/dashboard/bars/{id}/verkauf` sehen Besitzer Umsatz, Getränke, Zahlungsa
 
 Besitzer können im Editor ein Bild ihres eigenen TWINT-Codes wählen. `src/lib/twint.ts` liest den Code im Browser, das Bild wird nicht hochgeladen. Gespeichert wird nur der Text des Codes als `twintCode` in der Konfiguration der Bar, und der Rechner zeichnet ihn neu. Deshalb funktioniert die Anzeige auch ohne Internet.
 
-Statt eines Bildes können sie auch einen Zahlungslink einfügen. Bei Links von TWINT (`https://go.twint.ch/1/e/tw?tw=acq.…`), RaiseNow (`https://pay.raisenow.io/…`) und dem Terminal von Payrexx (`https://….payrexx.com/…/vpos`) kann der Rechner das Total anhängen und für jede Bestellung einen eigenen Code zeichnen (`twintAmount`). Alle anderen Codes bleiben unverändert, und der Gast gibt den Betrag selbst ein.
+Besitzer wählen eine von drei Möglichkeiten:
+
+1. **Nur Code zeigen:** Der Code bleibt unverändert, und der Gast gibt den Betrag selbst ein.
+2. **Code mit Betrag** (`twintMode: "amount"`): Der Rechner hängt das Total an einen Zahlungslink und zeichnet für jede Bestellung einen eigenen Code.
+3. **Bestellung mit Trinkgeld** (`twintMode: "order"`): Der Code führt auf `{barname}.barrechner.ch/bestellung`. Dort sieht der Gast seine Bestellung, wählt ein Trinkgeld und öffnet den Zahlungslink mit dem neuen Total. Die Adresse enthält nur die Version der Karte, Positionen und Anzahl (`src/lib/guest-order.ts`). Namen und Preise liest der Server aus dieser Version. Die Bestellung wird dafür nicht gespeichert, und das Trinkgeld erscheint nicht in den Verkäufen.
+
+Die Möglichkeiten 2 und 3 brauchen einen Zahlungslink von TWINT (`https://go.twint.ch/1/e/tw?tw=acq.…`), RaiseNow (`https://pay.raisenow.io/…`) oder dem Terminal von Payrexx (`https://….payrexx.com/…/vpos`).
 
 Barrechner ist nicht mit TWINT verbunden und weiss nicht, ob eine Zahlung angekommen ist: Das Team bestätigt sie von Hand.
 

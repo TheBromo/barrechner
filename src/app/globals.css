@@ -183,6 +183,18 @@
   .twint-guest .twint-qr { min-height: 0; flex: 1; }
   .twint-actions { display: grid; flex: none; gap: .75rem; padding: .5rem 1rem max(1rem, env(safe-area-inset-bottom)); text-align: center; }
 
+  /* The page on which guests see their order. */
+  .guest-order { display: flex; min-height: 100dvh; flex: 1; flex-direction: column; }
+  .guest-order > * { width: 100%; max-width: 30rem; margin-inline: auto; }
+  .guest-order-body { display: grid; flex: 1; align-content: start; gap: 1rem; padding: .75rem 1rem 1.5rem; }
+  .guest-order-lines li { display: flex; min-height: 48px; align-items: center; gap: .5rem; border-bottom: 1px solid var(--bar-surface-strong); font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
+  .guest-order .note-button[aria-pressed="true"] { border-color: var(--bar-text); background: var(--bar-text); color: var(--bar-bg); }
+  .guest-order-footer { position: sticky; bottom: 0; display: grid; gap: .625rem; background: var(--bar-surface); padding: .875rem 1rem max(1rem, env(safe-area-inset-bottom)); font-variant-numeric: tabular-nums; }
+
+  /* Three ways to pay with TWINT. */
+  .option-list label { cursor: pointer; }
+  .option-list input { width: 1.5rem; height: 1.5rem; flex: none; accent-color: #1f704c; }
+
   /* Editing happens inside the same calculator. */
   .mode-switch { display: flex; flex: none; gap: .25rem; padding: 0 1rem .625rem; }
   .mode-switch button { display: flex; min-height: 46px; flex: 1; align-items: center; justify-content: center; gap: .5rem; border: 1px solid var(--bar-surface-strong); border-radius: 14px; font-weight: 700; }

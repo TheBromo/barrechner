@@ -20,11 +20,11 @@ describe("bar configuration", () => {
     expect(sanitizeBarConfig({ ...starterConfig(), twintCode: "" })).not.toHaveProperty("twintCode");
     for (const twintCode of [5, " ", "x".repeat(1001)]) expect(() => sanitizeBarConfig({ ...starterConfig(), twintCode })).toThrow("TWINT-Code");
   });
-  it("adds the total only to TWINT codes that support it", () => {
+  it("offers the total and the order page only with a payment link", () => {
     const twintCode = "https://go.twint.ch/1/e/tw?tw=acq.abc_DE-1.";
-    expect(sanitizeBarConfig({ ...starterConfig(), twintCode, twintAmount: true })).toMatchObject({ twintCode, twintAmount: true });
-    for (const change of [{ twintCode, twintAmount: "ja" }, { twintCode: "https://example.com", twintAmount: true }, { twintAmount: true }]) {
-      expect(sanitizeBarConfig({ ...starterConfig(), ...change })).not.toHaveProperty("twintAmount");
+    expect(sanitizeBarConfig({ ...starterConfig(), twintCode, twintMode: "order" })).toMatchObject({ twintCode, twintMode: "order" });
+    for (const change of [{ twintCode, twintMode: "ja" }, { twintCode: "https://example.com", twintMode: "amount" }, { twintMode: "order" }]) {
+      expect(sanitizeBarConfig({ ...starterConfig(), ...change })).not.toHaveProperty("twintMode");
     }
   });
   it("rejects identifiers that would collide in an order", () => {

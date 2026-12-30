@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { renderSVG } from "uqr";
 import { formatPrice } from "@/lib/format";
 import { codeWithAmount, linkProvider } from "@/lib/twint";
+import type { BarConfig } from "@/lib/types";
 import { BottomEdge } from "./PageColor";
 import { Icon, Sheet } from "./ui";
 import { useWakeLock } from "./useWakeLock";
@@ -18,29 +19,38 @@ export function TwintQr({ code }: { code: string }) {
 export const scannerFor = (code: string) => (["raisenow", "payrexx"].includes(linkProvider(code) ?? "") ? "Handykamera" : "TWINT-App");
 
 type TwintPaymentProps = {
-  code: string;
-  /** Puts the total into the code, so that the guest does not have to type it. */
-  withAmount: boolean;
+  twint: Pick<BarConfig, "twintCode" | "twintMode">;
+  /** Address of the page with the order, for the mode `order`. `null` while the owner tries out a draft. */
+  orderUrl: string | null;
   /** Total in Rappen. */
   total: number;
+  /** Opens the page with the order for the owner, because guests cannot open the one of a draft. */
+  onShowOrder: () => void;
   onPaid: () => void;
   onClose: () => void;
 };
 
-/** Shows a QR code to the guest. If the code has no amount, the guest types it. The team then confirms the payment. */
-export function TwintPayment({ code, withAmount, total, onPaid, onClose }: TwintPaymentProps) {
+/** Shows the guest how to pay, in the way that the owner chose. The team then confirms the payment. */
+export function TwintPayment({ twint: { twintCode = "", twintMode }, orderUrl, total, onShowOrder, onPaid, onClose }: TwintPaymentProps) {
   useWakeLock();
+  const code = twintMode === "order" ? orderUrl : twintMode === "amount" ? codeWithAmount(twintCode, total) : twintCode;
+  const instruction = twintMode === "order" ? "Mit der Handykamera scannen"
+    : `Mit der ${scannerFor(twintCode)} scannen${twintMode === "amount" ? "" : " und Betrag eingeben"}`;
   return (
     <Sheet label="Mit TWINT bezahlen" onClose={onClose} variant="twint">
       <BottomEdge color="#ffffff" />
       <button type="button" className="bill-back" onClick={onClose}><Icon name="back" />Zurück</button>
       <div className="twint-guest">
         <p className="twint-total">CHF {formatPrice(total)}</p>
-        <p>{`Mit der ${scannerFor(code)} scannen${withAmount ? "" : " und Betrag eingeben"}`}</p>
-        <TwintQr code={withAmount ? codeWithAmount(code, total) : code} />
+        {code ? <><p>{instruction}</p><TwintQr code={code} /></> : (
+          <div className="my-auto grid gap-4">
+            <p>Sobald die Bar veröffentlicht ist, erscheint hier der Code zur Bestellung.</p>
+            <button type="button" className="secondary-button" onClick={onShowOrder}>So sieht es der Gast</button>
+          </div>
+        )}
       </div>
       <div className="twint-actions">
-        <p>Zeigt das Handy des Gasts die Zahlung und den richtigen Betrag?</p>
+        <p>{twintMode === "order" ? `Zeigt das Handy des Gasts eine Zahlung von mindestens CHF ${formatPrice(total)}?` : "Zeigt das Handy des Gasts die Zahlung und den richtigen Betrag?"}</p>
         <button type="button" className="primary-button" onClick={onPaid}><Icon name="check" />Mit TWINT bezahlt</button>
       </div>
     </Sheet>

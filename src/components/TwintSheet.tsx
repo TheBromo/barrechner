@@ -9,10 +9,18 @@ import { FormPage } from "./EditorSheets";
 import { TwintQr, scannerFor } from "./TwintCode";
 import { Icon } from "./ui";
 
-type Twint = Pick<BarConfig, "twintCode" | "twintAmount">;
+type Twint = Pick<BarConfig, "twintCode" | "twintMode">;
 
 /** Amount in the code that the owner scans as a check. It has Rappen, so that the owner sees whether they arrive. */
 const SAMPLE_TOTAL = 550;
+
+type Mode = "code" | "amount" | "order";
+
+const MODES: { mode: Mode; title: string; text: string }[] = [
+  { mode: "code", title: "Nur Code zeigen", text: "Der Gast tippt den Betrag selbst ein." },
+  { mode: "amount", title: "Code mit Betrag", text: "Der Betrag ist schon eingetragen." },
+  { mode: "order", title: "Bestellung mit Trinkgeld", text: "Der Gast sieht seine Bestellung, kann Trinkgeld geben und bezahlt dann." },
+];
 
 type TwintSheetProps = {
   stored: Twint;
@@ -21,30 +29,25 @@ type TwintSheetProps = {
   onClose: () => void;
 };
 
-/** Form for the TWINT code of a bar. The owner uploads a picture of it or pastes a payment link. */
+/** Form for payments with TWINT. The owner chooses what the guest gets and provides a code or a payment link. */
 export default function TwintSheet({ stored, onSave, onClose }: TwintSheetProps) {
   const input = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<Mode>(stored.twintMode ?? "code");
   const [code, setCode] = useState(stored.twintCode ?? "");
-  // Turned on for a new code that supports it. The owner checks it by scanning the sample.
-  const [amountWanted, setAmountWanted] = useState(stored.twintCode ? stored.twintAmount === true : true);
+  const [linkText, setLinkText] = useState("");
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
 
-  const [linkText, setLinkText] = useState("");
-  const linkInvalid = linkText.trim() !== "" && !parsePaymentLink(linkText);
-  const canHaveAmount = linkProvider(code) !== null;
-  const withAmount = canHaveAmount && amountWanted;
-
-  function choose(text: string) {
-    setCode(text);
-    setAmountWanted(true);
-  }
+  const needsLink = mode !== "code";
+  const linkInvalid = needsLink && linkText.trim() !== "" && !parsePaymentLink(linkText);
+  const isLink = linkProvider(code) !== null;
+  const usable = Boolean(code) && !linkInvalid && (!needsLink || isLink);
 
   function changeLink(text: string) {
     setLinkText(text);
     setError("");
     const link = parsePaymentLink(text);
-    if (link) choose(link);
+    if (link) setCode(link);
   }
 
   async function read(file: File) {
@@ -55,7 +58,7 @@ export default function TwintSheet({ stored, onSave, onClose }: TwintSheetProps)
       const text = await readQrCode(file);
       if (!text) problem = "Kein Code gefunden. Fotografiere den Code gerade, scharf und aus der Nähe.";
       else if (text.length > MAX_TWINT_CODE_LENGTH) problem = "Das ist kein TWINT-Code.";
-      else { choose(text); setLinkText(""); }
+      else { setCode(text); setLinkText(""); }
     } catch {
       problem = "Das Bild konnte nicht geöffnet werden. Nimm ein Foto oder einen Screenshot.";
     }
@@ -65,28 +68,34 @@ export default function TwintSheet({ stored, onSave, onClose }: TwintSheetProps)
   }
 
   return (
-    <FormPage label="TWINT-Code" onClose={onClose} onSubmit={() => { if (code && !linkInvalid) onSave({ twintCode: code, ...(withAmount ? { twintAmount: true } : {}) }); }}
-      onDelete={stored.twintCode ? () => onSave({}) : undefined} deleteLabel="TWINT-Code entfernen"
-      actions={<button className="primary-button" disabled={!code || linkInvalid || reading}>{linkInvalid ? "Link prüfen" : code ? "Speichern" : "Code oder Link angeben"}</button>}>
-      <p>Dein Team zeigt den Code in der Rechnung, und der Gast scannt ihn.</p>
-      {code && !linkInvalid && (
-        <div className="grid place-items-center gap-2 rounded-[18px] border border-[#dcdad2] bg-white p-4 text-center">
-          <div className="w-58 max-w-full"><TwintQr code={withAmount ? codeWithAmount(code, SAMPLE_TOTAL) : code} /></div>
-          <p>{withAmount
-            ? `Scanne den Code mit der ${scannerFor(code)}. Es muss CHF ${formatPrice(SAMPLE_TOTAL)} erscheinen. Wenn nicht, schalte «Betrag eintragen» aus.`
-            : `Scanne den Code zur Kontrolle mit der ${scannerFor(code)}. Der Gast tippt den Betrag selbst ein.`}</p>
-        </div>
-      )}
-      {canHaveAmount && !linkInvalid && (
-        <div className="card-list">
-          <button type="button" role="switch" aria-checked={amountWanted} onClick={() => setAmountWanted(!amountWanted)}><strong className="flex-1">Betrag eintragen</strong><span className="switch" aria-hidden="true"><span /></span></button>
-        </div>
-      )}
-      <button type="button" className="secondary-button" disabled={reading} onClick={() => input.current?.click()}><Icon name="image" />{reading ? "Wird gelesen…" : code ? "Anderen Code hochladen" : "Foto oder Screenshot wählen"}</button>
+    <FormPage label="TWINT" onClose={onClose} onSubmit={() => { if (usable) onSave({ twintCode: code, ...(mode === "code" ? {} : { twintMode: mode }) }); }}
+      onDelete={stored.twintCode ? () => onSave({}) : undefined} deleteLabel="TWINT entfernen"
+      actions={<button className="primary-button" disabled={!usable || reading}>{linkInvalid ? "Link prüfen" : usable ? "Speichern" : needsLink ? "Zahlungslink angeben" : "Code hochladen"}</button>}>
+      <fieldset className="card-list option-list">
+        <legend className="sr-only">Wie bezahlt der Gast?</legend>
+        {MODES.map((option) => (
+          <label key={option.mode}>
+            <input type="radio" name="twint-mode" checked={mode === option.mode} onChange={() => { setMode(option.mode); setError(""); }} />
+            <span><strong className="block">{option.title}</strong><span className="muted">{option.text}</span></span>
+          </label>
+        ))}
+      </fieldset>
+      {needsLink && <>
+        <label className="field-label">Zahlungslink<input value={linkText} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={MAX_TWINT_CODE_LENGTH} placeholder={isLink ? "Anderen Link einfügen" : "https://…"} onChange={(event) => changeLink(event.target.value)} aria-invalid={linkInvalid || undefined} className="field-input" /></label>
+        <p className="muted">Geht mit Links von TWINT (go.twint.ch), RaiseNow (pay.raisenow.io) und dem Terminal von Payrexx (endet auf /vpos). Kläre mit dem Anbieter, ob du den Link an der Bar verwenden darfst.</p>
+      </>}
+      <button type="button" className="secondary-button" disabled={reading} onClick={() => input.current?.click()}><Icon name="camera" />{reading ? "Wird gelesen…" : needsLink ? "Oder Code des Links fotografieren" : code ? "Anderen Code fotografieren" : "Code fotografieren oder Bild wählen"}</button>
       {error && <p role="alert" className="danger-text">{error}</p>}
-      <label className="field-label">Oder Zahlungslink einfügen<input value={linkText} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={MAX_TWINT_CODE_LENGTH} placeholder="https://…" onChange={(event) => changeLink(event.target.value)} aria-invalid={linkInvalid || undefined} className="field-input" /></label>
-      <p className="muted">Mit einem Zahlungslink ist der Betrag schon eingetragen. Das geht mit TWINT (go.twint.ch), RaiseNow (pay.raisenow.io) und dem Terminal von Payrexx (endet auf /vpos). Kläre mit dem Anbieter, ob du den Link an der Bar verwenden darfst.</p>
-      <p className="muted">Ein TWINT-Code darf keinen festen Betrag haben. Alle mit dem Link zu deinem Rechner können ihn sehen.</p>
+      {!error && needsLink && code && !isLink && <p role="status">Dein Code enthält keinen Zahlungslink. Füge einen Link ein oder wähle «Nur Code zeigen».</p>}
+      {usable && (
+        <div className="grid place-items-center gap-2 rounded-[18px] border border-[#dcdad2] bg-white p-4 text-center">
+          <div className="w-58 max-w-full"><TwintQr code={needsLink ? codeWithAmount(code, SAMPLE_TOTAL) : code} /></div>
+          <p>{needsLink
+            ? `Scanne den Code zur Kontrolle mit der ${scannerFor(code)}. Es muss CHF ${formatPrice(SAMPLE_TOTAL)} erscheinen. Wenn nicht, wähle «Nur Code zeigen».`
+            : `Scanne den Code zur Kontrolle mit der ${scannerFor(code)}.${isLink ? " Er enthält einen Zahlungslink, damit gehen auch die anderen beiden Möglichkeiten." : ""}`}</p>
+        </div>
+      )}
+      <p className="muted">Der Code darf keinen festen Betrag haben. Alle mit dem Link zu deinem Rechner können ihn sehen.</p>
       <input ref={input} type="file" hidden accept="image/*" aria-label="Bild mit dem TWINT-Code" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void read(file); }} />
     </FormPage>
   );

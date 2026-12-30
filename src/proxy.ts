@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { GUEST_ORDER_PATH } from "@/lib/guest-order";
 import { resolveHost } from "@/lib/hostname";
 import { configuredRootDomain } from "@/lib/urls";
 
 // Paths a tenant host serves besides static assets, which the matcher already excludes.
-const TENANT_PATHS = new Set(["/", "/manifest.webmanifest", "/api/feedback", "/api/sales"]);
+const TENANT_PATHS = new Set(["/", GUEST_ORDER_PATH, "/manifest.webmanifest", "/api/feedback", "/api/sales"]);
 
 export function proxy(request: NextRequest) {
   const host = request.headers.get("host") ?? "";
@@ -15,9 +16,9 @@ export function proxy(request: NextRequest) {
   const context = resolveHost(host, root);
   if (context.kind === "tenant") {
     if (!TENANT_PATHS.has(pathname)) return new NextResponse(null, { status: 404 });
-    if (pathname !== "/") return NextResponse.next();
+    if (pathname !== "/" && pathname !== GUEST_ORDER_PATH) return NextResponse.next();
     const url = request.nextUrl.clone();
-    url.pathname = `/b/${context.slug}`;
+    url.pathname = `/b/${context.slug}${pathname === "/" ? "" : pathname}`;
     return NextResponse.rewrite(url);
   }
   // Calculators only render on their own subdomain, so their service worker never controls the platform.

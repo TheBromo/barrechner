@@ -139,7 +139,7 @@ describe("calculator", () => {
   });
 
   it("puts the total of each order into the code if the bar turned that on", () => {
-    render(<Calculator menu={{ ...starterConfig(), twintCode: "https://go.twint.ch/1/e/tw?tw=acq.abc_DE-1.", twintAmount: true }} slug="bar" />);
+    render(<Calculator menu={{ ...starterConfig(), twintCode: "https://go.twint.ch/1/e/tw?tw=acq.abc_DE-1.", twintMode: "amount" }} slug="bar" />);
     const code = () => screen.getByRole("img", { name: "TWINT-Code" }).querySelector("path")!.getAttribute("d")!;
     click("Lager 3 dl mehr"); click(/1 Getränk/); click("TWINT-Code zeigen");
     expect(screen.getByText("Mit der TWINT-App scannen")).toBeTruthy();
@@ -147,6 +147,20 @@ describe("calculator", () => {
     const first = code();
     click("Zurück"); click("Noch etwas dazu"); click("Lager 3 dl mehr"); click(/2 Getränke/); click("TWINT-Code zeigen");
     expect(code()).not.toBe(first);
+  });
+
+  it("gives the guest a page with the order, and shows it to an owner who tries out a draft", () => {
+    const menu = { ...starterConfig(), revision: 3, twintCode: "https://pay.raisenow.io/abcde", twintMode: "order" as const };
+    const { unmount } = render(<Calculator menu={menu} slug="bar" />);
+    click("Weisswein 1 dl mehr"); click(/1 Getränk/); click("TWINT-Code zeigen");
+    const path = screen.getByRole("img", { name: "TWINT-Code" }).querySelector("path")!.getAttribute("d")!;
+    expect(renderSVG(`${location.origin}/bestellung?v=3&o=2x1`, { border: 2, ecc: "M" })).toContain(path);
+    unmount();
+    render(<Calculator menu={menu} slug="bar" preview />);
+    click("Weisswein 1 dl mehr"); click(/1 Getränk/); click("TWINT-Code zeigen");
+    expect(screen.queryByRole("img", { name: "TWINT-Code" })).toBeNull();
+    click("So sieht es der Gast");
+    expect(screen.getByRole("link", { name: "Mit TWINT bezahlen" }).getAttribute("href")).toContain("amount.values=6.00");
   });
 
   it("does not record sales while the owner tries out a draft", () => {

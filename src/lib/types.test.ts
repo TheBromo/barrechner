@@ -20,10 +20,12 @@ describe("bar configuration", () => {
     expect(sanitizeBarConfig({ ...starterConfig(), twintCode: "" })).not.toHaveProperty("twintCode");
     for (const twintCode of [5, " ", "x".repeat(1001)]) expect(() => sanitizeBarConfig({ ...starterConfig(), twintCode })).toThrow("TWINT-Code");
   });
-  it("accepts a payment link instead of a TWINT code, but not both", () => {
-    expect(sanitizeBarConfig({ ...starterConfig(), twintLink: "pay.raisenow.io/abcde" }).twintLink).toBe("https://pay.raisenow.io/abcde");
-    expect(() => sanitizeBarConfig({ ...starterConfig(), twintLink: "https://example.com" })).toThrow("Zahlungslink");
-    expect(() => sanitizeBarConfig({ ...starterConfig(), twintLink: "https://pay.raisenow.io/abcde", twintCode: "x" })).toThrow("entweder");
+  it("adds the total only to TWINT codes that support it", () => {
+    const twintCode = "https://go.twint.ch/1/e/tw?tw=acq.abc_DE-1.";
+    expect(sanitizeBarConfig({ ...starterConfig(), twintCode, twintAmount: true })).toMatchObject({ twintCode, twintAmount: true });
+    for (const change of [{ twintCode, twintAmount: "ja" }, { twintCode: "https://example.com", twintAmount: true }, { twintAmount: true }]) {
+      expect(sanitizeBarConfig({ ...starterConfig(), ...change })).not.toHaveProperty("twintAmount");
+    }
   });
   it("rejects identifiers that would collide in an order", () => {
     const config = starterConfig();

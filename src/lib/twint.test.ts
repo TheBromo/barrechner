@@ -1,18 +1,16 @@
 import { expect, it } from "vitest";
-import { parsePaymentLink, paymentLinkWithAmount } from "./twint";
+import { codeWithAmount, takesAmount } from "./twint";
 
-it("accepts links of providers that take an amount, and nothing else", () => {
-  expect(parsePaymentLink(" pay.raisenow.io/pprjw ")).toBe("https://pay.raisenow.io/pprjw");
-  expect(parsePaymentLink("https://festbar.payrexx.com/de-CH/vpos")).toBe("https://festbar.payrexx.com/de-CH/vpos");
-  for (const link of [
-    "", "Bier", "javascript:alert(1)", "http://pay.raisenow.io/pprjw", "https://pay.raisenow.io/", "https://pay.raisenow.io.example.com/pprjw",
-    "https://pay.raisenow.io@example.com/pprjw", "https://festbar.payrexx.com/de-CH/", "https://example.com/vpos", "https://go.twint.ch/1/e/tw?tw=acq.abc",
-  ]) expect(parsePaymentLink(link), link).toBeNull();
+const LINK = "https://go.twint.ch/1/e/tw?tw=acq.abc_DE-1.";
+
+it("adds amounts only to TWINT's own payment links", () => {
+  for (const code of [LINK, `${LINK}&trxInfo=Bar`]) expect(takesAmount(code), code).toBe(true);
+  for (const code of ["", "02:abc#def", "https://example.com/?tw=acq.abc", "https://go.twint.ch.example.com/1/e/tw?tw=acq.abc", "https://go.twint.ch/1/e/tw", `${LINK}#x`]) {
+    expect(takesAmount(code), code).toBe(false);
+  }
 });
 
-it("adds the amount in francs and replaces an amount that is already there", () => {
-  expect(paymentLinkWithAmount("https://pay.raisenow.io/pprjw", 2450)).toBe("https://pay.raisenow.io/pprjw?amount.values=24.50&amount.custom=false");
-  expect(paymentLinkWithAmount("https://pay.raisenow.io/pprjw?amount.values=50,100&amount.default=50&reference.campaign_id=Fest", 1805))
-    .toBe("https://pay.raisenow.io/pprjw?amount.values=18.05&reference.campaign_id=Fest&amount.custom=false");
-  expect(paymentLinkWithAmount("https://festbar.payrexx.com/de-CH/vpos?amount=1", 500)).toBe("https://festbar.payrexx.com/de-CH/vpos?amount=5.00&currency=CHF");
+it("writes the amount in francs and changes nothing else", () => {
+  expect(codeWithAmount(LINK, 2450)).toBe(`${LINK}&amount=24.50`);
+  expect(codeWithAmount(`${LINK}&amount=1&trxInfo=A%2FB`, 1805)).toBe(`${LINK}&trxInfo=A%2FB&amount=18.05`);
 });

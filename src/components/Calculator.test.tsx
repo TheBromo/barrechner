@@ -138,12 +138,12 @@ describe("calculator", () => {
     expect(vi.mocked(recordSale).mock.calls.map((call) => call[3])).toEqual(["twint"]);
   });
 
-  it("puts the total of each order into the code if the bar has a payment link", () => {
-    render(<Calculator menu={{ ...starterConfig(), twintLink: "https://pay.raisenow.io/abcde" }} slug="bar" />);
+  it("puts the total of each order into the code if the bar turned that on", () => {
+    render(<Calculator menu={{ ...starterConfig(), twintCode: "https://go.twint.ch/1/e/tw?tw=acq.abc_DE-1.", twintAmount: true }} slug="bar" />);
     const code = () => screen.getByRole("img", { name: "TWINT-Code" }).querySelector("path")!.getAttribute("d")!;
     click("Lager 3 dl mehr"); click(/1 Getränk/); click("TWINT-Code zeigen");
-    expect(screen.getByText("Mit der Handykamera scannen")).toBeTruthy();
-    expect(renderSVG("https://pay.raisenow.io/abcde?amount.values=5.00&amount.custom=false", { border: 2, ecc: "M" }).includes(code())).toBe(true);
+    expect(screen.getByText("Mit der TWINT-App scannen")).toBeTruthy();
+    expect(renderSVG("https://go.twint.ch/1/e/tw?tw=acq.abc_DE-1.&amount=5.00", { border: 2, ecc: "M" }).includes(code())).toBe(true);
     const first = code();
     click("Zurück"); click("Noch etwas dazu"); click("Lager 3 dl mehr"); click(/2 Getränke/); click("TWINT-Code zeigen");
     expect(code()).not.toBe(first);

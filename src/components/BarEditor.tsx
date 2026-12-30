@@ -90,10 +90,10 @@ export default function BarEditor({ barId, slug, initial, published }: Props) {
     setOpen(another ? { kind: "drink", category: next, drink: null, round: Date.now() } : null);
   }
 
-  function saveTwint(twint: Pick<BarConfig, "twintCode" | "twintLink">) {
-    track(twint.twintCode || twint.twintLink ? "twint_code_saved" : "twint_code_removed");
+  function saveTwint(twint: Pick<BarConfig, "twintCode" | "twintAmount">) {
+    track(twint.twintCode ? "twint_code_saved" : "twint_code_removed");
     setNotice("");
-    update({ ...config, twintCode: undefined, twintLink: undefined, ...twint });
+    update({ ...config, twintCode: undefined, twintAmount: undefined, ...twint });
     close();
   }
 
@@ -125,7 +125,7 @@ export default function BarEditor({ barId, slug, initial, published }: Props) {
         <div className="mt-6 grid gap-1">
           <button type="button" className="add-row" onClick={() => setOpen({ kind: "category", category: null })}><Icon name="plus" />Kategorie</button>
           {ready && <button type="button" className="link-button mt-2" disabled={busy} onClick={() => void importMenu()}><Icon name="camera" />Neue Karte einlesen</button>}
-          {ready && <button type="button" className="link-button" onClick={() => setOpen({ kind: "twint" })}><Icon name="qr" />{config.twintCode || config.twintLink ? "TWINT ändern" : "TWINT hinzufügen"}</button>}
+          {ready && <button type="button" className="link-button" onClick={() => setOpen({ kind: "twint" })}><Icon name="qr" />{config.twintCode ? "TWINT-Code ändern" : "TWINT-Code hinzufügen"}</button>}
         </div>
       }>
         {(category) => (

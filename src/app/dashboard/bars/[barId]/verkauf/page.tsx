@@ -14,7 +14,7 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
   const [{ barId }, { tag }] = await Promise.all([params, searchParams]);
   const { config, status } = await getOwnedBar(barId);
   const report = await salesReport(barId, typeof tag === "string" ? tag : undefined);
-  const showTwint = Boolean(config.twintCode || config.twintLink) || report.twint > 0;
+  const showTwint = Boolean(config.twintCode) || report.twint > 0;
   const busiest = Math.max(...report.hours.map((hour) => hour.amount), 1);
   return (
     <div className="screen">

@@ -229,8 +229,8 @@ type BillProps = {
   order: OrderLine[];
   /** Total in Rappen. */
   total: number;
-  /** The TWINT code or payment link. Without them, the bill does not offer TWINT. */
-  twint: Pick<BarConfig, "twintCode" | "twintLink">;
+  /** The TWINT code of the bar. Without it, the bill does not offer TWINT. */
+  twint: Pick<BarConfig, "twintCode" | "twintAmount">;
   /** Called when the TWINT code is shown to the guest. */
   onTwintShown: () => void;
   /** Removes one piece of the drink with this key. */
@@ -250,7 +250,6 @@ function Bill({ order, total, twint, onTwintShown, onRemove, onClose, onDone }: 
   const [given, setGiven] = useState("");
   const [twintOpen, setTwintOpen] = useState(false);
   const amount = parsePrice(given);
-  const hasTwint = Boolean(twint.twintCode || twint.twintLink);
   const changeDue = Number.isNaN(amount) ? null : amount - total;
   const [status, message] = changeDue === null ? ["", "Der Gast gibt"]
     : changeDue < 0 ? ["missing", "Es fehlen noch"]
@@ -279,13 +278,13 @@ function Bill({ order, total, twint, onTwintShown, onRemove, onClose, onDone }: 
           <input inputMode="decimal" autoComplete="off" aria-label="Erhaltener Betrag" placeholder="Anderer Betrag" value={given} onChange={(event) => setGiven(event.target.value)} className="field-input note-input" />
           {given && <button type="button" onClick={() => setGiven("")} aria-label="Betrag löschen" className="step-button h-auto"><Icon name="close" /></button>}
         </div>
-        {hasTwint && <button type="button" className="accent-button outlined" onClick={() => { onTwintShown(); setTwintOpen(true); }}><Icon name="qr" />TWINT-Code zeigen</button>}
+        {twint.twintCode && <button type="button" className="accent-button outlined" onClick={() => { onTwintShown(); setTwintOpen(true); }}><Icon name="qr" />TWINT-Code zeigen</button>}
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className="accent-button outlined" onClick={() => onDone("card")}><Icon name="card" />Mit Karte bezahlt</button>
           <button type="button" className="accent-button" onClick={() => onDone("cash")}><Icon name="check" />Bar bezahlt</button>
         </div>
       </div>
-      {hasTwint && twintOpen && <TwintPayment twint={twint} total={total} onPaid={() => onDone("twint")} onClose={() => setTwintOpen(false)} />}
+      {twint.twintCode && twintOpen && <TwintPayment code={twint.twintCode} withAmount={twint.twintAmount ?? false} total={total} onPaid={() => onDone("twint")} onClose={() => setTwintOpen(false)} />}
     </Sheet>
   );
 }

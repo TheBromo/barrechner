@@ -3,8 +3,7 @@
 import { useMemo } from "react";
 import { renderSVG } from "uqr";
 import { formatPrice } from "@/lib/format";
-import { paymentLinkWithAmount } from "@/lib/twint";
-import type { BarConfig } from "@/lib/types";
+import { codeWithAmount } from "@/lib/twint";
 import { BottomEdge } from "./PageColor";
 import { Icon, Sheet } from "./ui";
 import { useWakeLock } from "./useWakeLock";
@@ -16,16 +15,17 @@ export function TwintQr({ code }: { code: string }) {
 }
 
 type TwintPaymentProps = {
-  /** Where the guest pays: a code without an amount, or a link that gets the total. */
-  twint: Pick<BarConfig, "twintCode" | "twintLink">;
+  code: string;
+  /** Puts the total into the code, so that the guest does not have to type it. */
+  withAmount: boolean;
   /** Total in Rappen. */
   total: number;
   onPaid: () => void;
   onClose: () => void;
 };
 
-/** Shows a QR code to the guest. Without a payment link, the guest types the amount. The team then confirms the payment. */
-export function TwintPayment({ twint: { twintCode, twintLink }, total, onPaid, onClose }: TwintPaymentProps) {
+/** Shows a QR code to the guest. If the code has no amount, the guest types it. The team then confirms the payment. */
+export function TwintPayment({ code, withAmount, total, onPaid, onClose }: TwintPaymentProps) {
   useWakeLock();
   return (
     <Sheet label="Mit TWINT bezahlen" onClose={onClose} variant="twint">
@@ -33,8 +33,8 @@ export function TwintPayment({ twint: { twintCode, twintLink }, total, onPaid, o
       <button type="button" className="bill-back" onClick={onClose}><Icon name="back" />Zurück</button>
       <div className="twint-guest">
         <p className="twint-total">CHF {formatPrice(total)}</p>
-        <p>{twintLink ? "Mit der Handykamera scannen" : "Code scannen und Betrag eingeben"}</p>
-        <TwintQr code={twintLink ? paymentLinkWithAmount(twintLink, total) : twintCode ?? ""} />
+        <p>{withAmount ? "Mit der TWINT-App scannen" : "Code scannen und Betrag eingeben"}</p>
+        <TwintQr code={withAmount ? codeWithAmount(code, total) : code} />
       </div>
       <div className="twint-actions">
         <p>Zeigt das Handy des Gasts die Zahlung und den richtigen Betrag?</p>

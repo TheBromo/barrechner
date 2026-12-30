@@ -9,6 +9,9 @@ const mocks = vi.hoisted(() => ({ save: vi.fn(), publish: vi.fn(), discard: vi.f
 vi.mock("@/app/dashboard/actions", () => ({ saveDraftAction: mocks.save, publishBarAction: mocks.publish, discardDraftAction: mocks.discard, renameBarAction: vi.fn(), uploadAssetAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => mocks.router }));
 
+const readQrCode = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/twint", async (original) => ({ ...await original<typeof import("@/lib/twint")>(), readQrCode }));
+
 import BarEditor from "./BarEditor";
 
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
@@ -64,6 +67,25 @@ describe("bar editor", () => {
     click("Nochmals speichern");
     await screen.findByRole("button", { name: "Änderungen veröffentlichen" });
     expect(saved().categories[0].drinks[0].name).toBe("Helles");
+  });
+
+  it("adds a TWINT code from a picture and removes it again", async () => {
+    const config = starterConfig("Bar");
+    open(config, config);
+    click("TWINT-Code hinzufügen");
+    const choose = () => fireEvent.change(screen.getByLabelText("Bild mit dem TWINT-Code"), { target: { files: [new File(["x"], "code.png", { type: "image/png" })] } });
+    readQrCode.mockResolvedValueOnce(null).mockResolvedValueOnce("https://example.com/twint");
+    choose();
+    expect((await screen.findByRole("alert")).textContent).toContain("Kein Code gefunden");
+    expect(screen.getByRole("button", { name: "Code hochladen" })).toHaveProperty("disabled", true);
+    choose();
+    await screen.findByRole("img", { name: "TWINT-Code" });
+    click("Speichern");
+    await waitFor(() => expect(saved().twintCode).toBe("https://example.com/twint"));
+    await screen.findByRole("button", { name: "Änderungen veröffentlichen" });
+    click("TWINT-Code ändern"); click("TWINT-Code entfernen");
+    await waitFor(() => expect(saved()).not.toHaveProperty("twintCode"));
+    expect(await screen.findByRole("link", { name: "Teilen" })).toBeTruthy();
   });
 
   it("discards changes back to the live version", async () => {

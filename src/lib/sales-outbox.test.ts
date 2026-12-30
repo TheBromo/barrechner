@@ -16,14 +16,14 @@ beforeEach(() => {
 });
 
 it("sends a sale without its price and then forgets it", async () => {
-  const sale = recordSale("bar", 3, [line], true);
+  const sale = recordSale("bar", 3, [line], "card");
   await vi.waitFor(() => expect(waiting()).toEqual([]));
-  expect(bodies()).toEqual([{ sentAt: expect.any(Number), sales: [{ ...sale, revision: 3, byCard: true, voided: false, lines: [{ key: "lager:3dl", qty: 2 }] }] }]);
+  expect(bodies()).toEqual([{ sentAt: expect.any(Number), sales: [{ ...sale, revision: 3, byCard: true, byTwint: false, voided: false, lines: [{ key: "lager:3dl", qty: 2 }] }] }]);
 });
 
 it("keeps sales while there is no connection or the server fails, and sends them all later", async () => {
   request.mockRejectedValue(new TypeError("offline"));
-  for (let index = 0; index < 25; index += 1) recordSale("bar", 1, [line], false);
+  for (let index = 0; index < 25; index += 1) recordSale("bar", 1, [line], "cash");
   await sendSales("bar");
   request.mockResolvedValue(new Response(null, { status: 503 }));
   await vi.waitFor(async () => { await sendSales("bar"); expect(request.mock.results.length).toBeGreaterThan(1); });
@@ -36,7 +36,7 @@ it("keeps sales while there is no connection or the server fails, and sends them
 it("sends a sale again if it was brought back while it was being sent", async () => {
   let answer = (response: Response) => { void response; };
   request.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
-  const sale = recordSale("bar", 1, [line], false);
+  const sale = recordSale("bar", 1, [line], "cash");
   voidSale("bar", sale);
   answer(new Response(null, { status: 204 }));
   await vi.waitFor(() => expect(waiting()).toEqual([]));

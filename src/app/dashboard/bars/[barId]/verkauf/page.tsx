@@ -14,6 +14,7 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
   const [{ barId }, { tag }] = await Promise.all([params, searchParams]);
   const { config, status } = await getOwnedBar(barId);
   const report = await salesReport(barId, typeof tag === "string" ? tag : undefined);
+  const showTwint = Boolean(config.twintCode) || report.twint > 0;
   const busiest = Math.max(...report.hours.map((hour) => hour.amount), 1);
   return (
     <div className="screen">
@@ -26,7 +27,7 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
           <p className="muted mt-1">{config.displayName}</p>
         </div>
         {report.days.length === 0 ? (
-          <p>Noch keine Verkäufe. Sobald dein Team im Rechner eine Bestellung mit «Bar bezahlt» oder «Mit Karte bezahlt» abschliesst, erscheint sie hier.</p>
+          <p>Noch keine Verkäufe. Sobald dein Team im Rechner eine Bestellung abschliesst, erscheint sie hier.</p>
         ) : <>
           {report.days.length > 1 && (
             <nav aria-label="Zeitraum" className="day-bar">
@@ -37,12 +38,13 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
           <section className="grid gap-3 rounded-[18px] border border-[#dcdad2] bg-white p-4">
             <div>
               <h2 className="muted">{report.day ? formatDay(report.day) : "Alle Tage"}</h2>
-              <p className="text-4xl font-black tracking-tight">CHF {formatPrice(report.cash + report.card)}</p>
+              <p className="text-4xl font-black tracking-tight">CHF {formatPrice(report.cash + report.card + report.twint)}</p>
               <p className="muted">{count(report.orders, "Bestellung", "Bestellungen")}, {count(report.quantity, "Getränk", "Getränke")}</p>
             </div>
-            <dl className="grid grid-cols-2 gap-3 border-t border-[#ece9e0] pt-3">
+            <dl className={`grid gap-3 ${showTwint ? "grid-cols-3" : "grid-cols-2"} border-t border-[#ece9e0] pt-3`}>
               <div><dt className="muted">Bar</dt><dd className="text-xl font-bold">{formatPrice(report.cash)}</dd></div>
               <div><dt className="muted">Karte</dt><dd className="text-xl font-bold">{formatPrice(report.card)}</dd></div>
+              {showTwint && <div><dt className="muted">TWINT</dt><dd className="text-xl font-bold">{formatPrice(report.twint)}</dd></div>}
             </dl>
           </section>
           <section className="grid gap-2">
@@ -53,7 +55,7 @@ export default async function SalesPage({ params, searchParams }: { params: Prom
                   <strong className="min-w-12 text-lg tabular-nums">{item.quantity} ×</strong>
                   <span className="min-w-0 flex-1">
                     <strong className="block break-words">{item.drink}{item.size !== DEFAULT_SIZE && ` ${item.size}`}</strong>
-                    <span className="muted">{item.quantity - item.cardQuantity} bar, {item.cardQuantity} mit Karte</span>
+                    <span className="muted">{item.quantity - item.cardQuantity - item.twintQuantity} bar, {item.cardQuantity} mit Karte{showTwint && `, ${item.twintQuantity} mit TWINT`}</span>
                   </span>
                   <span className="tabular-nums">{formatPrice(item.amount)}</span>
                 </li>

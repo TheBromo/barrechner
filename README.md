@@ -86,6 +86,10 @@ Unter `/dashboard/bars/{id}/verkauf` sehen Besitzer Umsatz, Getränke, Zahlungsa
 
 `src/lib/sales-outbox.ts` legt jede abgeschlossene Bestellung im Browser ab und sendet sie an `/api/sales`, sobald eine Verbindung besteht. Der Rechner braucht kein Konto, deshalb nimmt der Server nur Getränke-IDs und Anzahl entgegen und liest Namen und Preise aus der veröffentlichten Version. Wer den Link kennt, könnte trotzdem erfundene Bestellungen senden. Eine Bestellung zählt pro ID einmal und nach «Zurückholen» nicht mehr.
 
+## TWINT-Code
+
+Besitzer können im Editor ein Bild ihres eigenen TWINT-Codes wählen. `src/lib/twint.ts` liest den Code im Browser, das Bild wird nicht hochgeladen. Gespeichert wird nur der Text des Codes als `twintCode` in der Konfiguration der Bar, und der Rechner zeichnet ihn neu. Deshalb funktioniert die Anzeige auch ohne Internet. Der Gast gibt den Betrag selbst ein. Barrechner ist nicht mit TWINT verbunden und weiss nicht, ob eine Zahlung angekommen ist: Das Team bestätigt sie von Hand.
+
 ## Daten und Sicherheit
 
 Was mit Daten passiert, steht für Besucher unter `/datenschutz`, die Nutzungsregeln unter `/agb`. Beide Texte beschreiben das tatsächliche Verhalten: Neue Dienste, Cookies oder Aufbewahrungsfristen müssen dort nachgeführt werden.

@@ -27,7 +27,7 @@ type FormPageProps = {
 };
 
 /** A form that fills the screen, with a header and buttons at the bottom. */
-function FormPage({ label, onClose, onSubmit, onDelete, deleteLabel, actions, children }: FormPageProps) {
+export function FormPage({ label, onClose, onSubmit, onDelete, deleteLabel, actions, children }: FormPageProps) {
   return (
     <Sheet label={label} onClose={onClose} variant="page">
       <form className="screen" onSubmit={(event: FormEvent) => { event.preventDefault(); onSubmit(); }}>

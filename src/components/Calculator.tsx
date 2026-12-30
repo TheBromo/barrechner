@@ -8,14 +8,18 @@ import { DEFAULT_SIZE } from "@/lib/menu";
 import { themeVariables } from "@/lib/theme";
 import { platformOrigin } from "@/lib/urls";
 import { decodeStoredOrder, encodeStoredOrder, type OrderLine } from "@/lib/order-storage";
-import { recordSale, startSendingSales, voidSale, type OutgoingSale } from "@/lib/sales-outbox";
+import { recordSale, startSendingSales, voidSale, type OutgoingSale, type Payment } from "@/lib/sales-outbox";
 import FeedbackSheet from "./FeedbackSheet";
 import MenuBoard, { BarLogo } from "./MenuBoard";
 import PageColor, { BottomEdge } from "./PageColor";
+import { TwintPayment } from "./TwintCode";
 import { Icon, Sheet } from "./ui";
 
 /** How long a finished order can be brought back, in milliseconds. */
 const UNDO_TIMEOUT_MS = 7000;
+
+/** What the bar at the bottom says after an order. */
+const PAID_LABELS: Record<Payment, string> = { cash: "Bar bezahlt", card: "Mit Karte bezahlt", twint: "Mit TWINT bezahlt" };
 
 /** Calls `notify` when the device goes online or offline. Returns a function that stops this. */
 function subscribeToConnection(notify: () => void) {
@@ -49,7 +53,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
   const [order, setOrder] = useState<OrderLine[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [staleOrder, setStaleOrder] = useState<OrderLine[]>([]);
-  const [cleared, setCleared] = useState<{ order: OrderLine[]; byCard: boolean; sale: OutgoingSale | null } | null>(null);
+  const [cleared, setCleared] = useState<{ order: OrderLine[]; payment: Payment; sale: OutgoingSale | null } | null>(null);
   const [billOpen, setBillOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -121,16 +125,16 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
     setBillOpen(true);
   }
 
-  function restoreOrder({ order: lines, byCard, sale }: NonNullable<typeof cleared>) {
-    if (!preview) trackOrder("order_restored", lines, byCard);
+  function restoreOrder({ order: lines, payment, sale }: NonNullable<typeof cleared>) {
+    if (!preview) trackOrder("order_restored", lines, payment);
     if (sale) voidSale(slug, sale);
     setOrder(lines);
     setCleared(null);
   }
 
-  function completeOrder(byCard: boolean) {
-    if (!preview) trackOrder("order_completed", order, byCard);
-    setCleared({ order, byCard, sale: preview ? null : recordSale(slug, menu.revision, order, byCard) });
+  function completeOrder(payment: Payment) {
+    if (!preview) trackOrder("order_completed", order, payment);
+    setCleared({ order, payment, sale: preview ? null : recordSale(slug, menu.revision, order, payment) });
     setOrder([]);
     setBillOpen(false);
   }
@@ -184,7 +188,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
 
       {cleared && (
         <div role="status" className="undo-bar">
-          <span>{cleared.byCard ? "Mit Karte bezahlt" : "Bar bezahlt"}. Nächster Gast.</span>
+          <span>{PAID_LABELS[cleared.payment]}. Nächster Gast.</span>
           <button type="button" className="link-button" onClick={() => restoreOrder(cleared)}>Zurückholen</button>
         </div>
       )}
@@ -194,7 +198,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
           : <p>Tippe auf ein Getränk</p>}
       </footer>
 
-      {billOpen && <Bill order={order} total={total} onRemove={removeOne} onClose={() => setBillOpen(false)} onDone={completeOrder} />}
+      {billOpen && <Bill order={order} total={total} twintCode={menu.twintCode} onTwintShown={() => { if (!preview) track("twint_code_shown"); }} onRemove={removeOne} onClose={() => setBillOpen(false)} onDone={completeOrder} />}
       {infoOpen && (
         <Sheet label="Info" onClose={() => setInfoOpen(false)}>
           <h2 className="sheet-title">Info</h2>
@@ -225,11 +229,15 @@ type BillProps = {
   order: OrderLine[];
   /** Total in Rappen. */
   total: number;
+  /** Text of the TWINT code. Without it, the bill does not offer TWINT. */
+  twintCode?: string;
+  /** Called when the TWINT code is shown to the guest. */
+  onTwintShown: () => void;
   /** Removes one piece of the drink with this key. */
   onRemove: (key: string) => void;
   onClose: () => void;
-  /** Called when the guest has paid. `byCard` is `false` for cash. */
-  onDone: (byCard: boolean) => void;
+  /** Called when the guest has paid. */
+  onDone: (payment: Payment) => void;
 };
 
 /**
@@ -238,8 +246,9 @@ type BillProps = {
  * Tap the notes and coins the guest hands over, or type the amount. The bill then shows how much is
  * missing or how much change to give back.
  */
-function Bill({ order, total, onRemove, onClose, onDone }: BillProps) {
+function Bill({ order, total, twintCode, onTwintShown, onRemove, onClose, onDone }: BillProps) {
   const [given, setGiven] = useState("");
+  const [twintOpen, setTwintOpen] = useState(false);
   const amount = parsePrice(given);
   const changeDue = Number.isNaN(amount) ? null : amount - total;
   const [status, message] = changeDue === null ? ["", "Der Gast gibt"]
@@ -269,11 +278,13 @@ function Bill({ order, total, onRemove, onClose, onDone }: BillProps) {
           <input inputMode="decimal" autoComplete="off" aria-label="Erhaltener Betrag" placeholder="Anderer Betrag" value={given} onChange={(event) => setGiven(event.target.value)} className="field-input note-input" />
           {given && <button type="button" onClick={() => setGiven("")} aria-label="Betrag löschen" className="step-button h-auto"><Icon name="close" /></button>}
         </div>
+        {twintCode && <button type="button" className="accent-button outlined" onClick={() => { onTwintShown(); setTwintOpen(true); }}><Icon name="qr" />TWINT-Code zeigen</button>}
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" className="accent-button outlined" onClick={() => onDone(true)}><Icon name="card" />Mit Karte bezahlt</button>
-          <button type="button" className="accent-button" onClick={() => onDone(false)}><Icon name="check" />Bar bezahlt</button>
+          <button type="button" className="accent-button outlined" onClick={() => onDone("card")}><Icon name="card" />Mit Karte bezahlt</button>
+          <button type="button" className="accent-button" onClick={() => onDone("cash")}><Icon name="check" />Bar bezahlt</button>
         </div>
       </div>
+      {twintCode && twintOpen && <TwintPayment code={twintCode} total={total} onPaid={() => onDone("twint")} onClose={() => setTwintOpen(false)} />}
     </Sheet>
   );
 }

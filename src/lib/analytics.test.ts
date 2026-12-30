@@ -28,8 +28,8 @@ it("records sales by drink and takes a restored order back", async () => {
   const { startAnalytics, trackOrder } = await import("./analytics");
   const lines = [{ key: "lager:3dl", drinkName: "Lager", variantLabel: "3 dl", price: 550, qty: 2 }, { key: "wein:1dl", drinkName: "Wein", variantLabel: "1 dl", price: 600, qty: 1 }];
   startAnalytics();
-  trackOrder("order_completed", lines, true);
-  trackOrder("order_restored", lines, true);
+  trackOrder("order_completed", lines, "card");
+  trackOrder("order_restored", lines, "card");
   await vi.waitFor(() => expect(posthog.capture).toHaveBeenCalledTimes(6));
   expect(posthog.capture).toHaveBeenCalledWith("order_completed", { payment: "card", drinks: 3, total_chf: 17 });
   expect(posthog.capture).toHaveBeenCalledWith("drink_sold", { drink: "Lager", size: "3 dl", price_chf: 5.5, quantity: 2, amount_chf: 11, payment: "card" });

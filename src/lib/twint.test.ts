@@ -13,9 +13,9 @@ it("recognises the payment links of three providers", () => {
   ]) expect(linkProvider(code), code).toBeNull();
 });
 
-it("tells plain TWINT codes from payment links and other codes", () => {
+it("tells a TWINT-ID from payment links and other codes", () => {
   const plain = `02:${"0a".repeat(16)}#${"1f".repeat(20)}#`;
-  expect([plain, RAISENOW, "02:abc#def", "https://example.com"].map(codeType)).toEqual(["code", "raisenow", "other", "other"]);
+  expect([plain, RAISENOW, "02:abc#def", "https://example.com"].map(codeType)).toEqual(["id", "raisenow", "other", "other"]);
 });
 
 it("completes a typed link and rejects others", () => {

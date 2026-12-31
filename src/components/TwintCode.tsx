@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { renderSVG } from "uqr";
 import { formatPrice } from "@/lib/format";
-import { codeWithAmount, linkProvider } from "@/lib/twint";
+import { LINK_PLATFORMS, codeWithAmount, linkProvider } from "@/lib/twint";
 import type { BarConfig } from "@/lib/types";
 import { BottomEdge } from "./PageColor";
 import { Icon, Sheet } from "./ui";
@@ -15,8 +15,11 @@ export function TwintQr({ code }: { code: string }) {
   return <div role="img" aria-label="TWINT-Code" className="twint-qr" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
-/** What the guest scans the code with. The links of other providers open a website, which then opens the TWINT app. */
-export const scannerFor = (code: string) => (["raisenow", "payrexx"].includes(linkProvider(code) ?? "") ? "Handykamera" : "TWINT-App");
+/** What the guest scans the code with. */
+export function scannerFor(code: string) {
+  const provider = linkProvider(code);
+  return provider ? LINK_PLATFORMS[provider].scanner : "TWINT-App";
+}
 
 type TwintPaymentProps = {
   twint: Pick<BarConfig, "twintCode" | "twintMode">;

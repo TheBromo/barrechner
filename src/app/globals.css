@@ -193,12 +193,12 @@
 
   /* Three ways to pay with TWINT. */
   .option-list label { cursor: pointer; }
-  .option-mark { display: flex; align-items: center; gap: .25rem; margin-top: .125rem; font-weight: 700; }
-  .option-mark svg { width: 1.125rem; height: 1.125rem; flex: none; }
-  .option-mark[data-works="true"] { color: #1f704c; }
-  .option-mark[data-works="false"] { color: #a12828; }
-  .recognised-code { display: flex; gap: .75rem; border: 2px solid #1f704c; border-radius: 18px; background: #fff; padding: .75rem 1rem; }
-  .recognised-code svg { flex: none; }
+  .option-list label[data-disabled] { cursor: default; background: #f0eee7; }
+  .option-list label[data-disabled] strong { color: #52615c; }
+  .option-reason { display: block; margin-top: .25rem; font-size: .9375rem; line-height: 1.4; font-weight: 700; }
+  .platform-card { display: flex; align-items: center; gap: .75rem; border: 2px solid #1f704c; border-radius: 18px; background: #fff; padding: .75rem; }
+  .platform-sign { display: grid; overflow: hidden; width: 3rem; height: 3rem; flex: none; place-items: center; border-radius: 12px; background: #101a17; color: #fff; font-size: 1.5rem; font-weight: 800; }
+  .platform-card .compact { width: auto; }
   .option-list input { width: 1.5rem; height: 1.5rem; flex: none; accent-color: #1f704c; }
 
   /* Editing happens inside the same calculator. */

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { track } from "@/lib/analytics";
 import { formatPrice } from "@/lib/format";
-import { MAX_TWINT_CODE_LENGTH, codeType, codeWithAmount, linkProvider, type CodeType, parsePaymentLink, readQrCodes } from "@/lib/twint";
+import { LINK_PLATFORMS, MAX_TWINT_CODE_LENGTH, codeType, codeWithAmount, linkProvider, parsePaymentLink, readQrCodes, type CodeType } from "@/lib/twint";
 import type { BarConfig } from "@/lib/types";
 import { FormPage } from "./EditorSheets";
 import { TwintQr, scannerFor } from "./TwintCode";
@@ -18,21 +18,23 @@ type Mode = "code" | "amount" | "order";
 
 /** `image` is a drawing in `public/twint` that shows the steps of the payment, described by `steps`. */
 const MODES: { mode: Mode; title: string; text: string; image: string; steps: string }[] = [
-  { mode: "code", title: "Nur Code zeigen", text: "Der Gast tippt den Betrag selbst ein.", image: "/twint/code.svg", steps: "Das Team zeigt immer den gleichen Code. Der Gast scannt ihn und tippt den Betrag selbst ein. Das Team prüft die Zahlung auf dem Handy des Gasts. Geht mit einem TWINT-Code und mit einem Zahlungslink." },
-  { mode: "amount", title: "Code mit Betrag", text: "Der Betrag ist schon eingetragen.", image: "/twint/betrag.svg", steps: "Das Team zeigt einen Code mit dem Betrag. Der Gast scannt ihn und muss nur noch bestätigen. Das Team prüft die Zahlung auf dem Handy des Gasts. Geht nur mit einem Zahlungslink, nicht mit einem TWINT-Code." },
-  { mode: "order", title: "Bestellung mit Trinkgeld", text: "Der Gast sieht seine Bestellung, kann Trinkgeld geben und bezahlt dann.", image: "/twint/bestellung.svg", steps: "Das Team zeigt einen Code mit der Bestellung. Der Gast scannt ihn, sieht seine Bestellung, gibt Trinkgeld und bezahlt. Das Team prüft die Zahlung auf dem Handy des Gasts. Geht nur mit einem Zahlungslink, nicht mit einem TWINT-Code." },
+  { mode: "code", title: "Nur Code zeigen", text: "Der Gast tippt den Betrag selbst ein.", image: "/twint/code.svg", steps: "Das Team zeigt immer den gleichen Code. Der Gast scannt ihn und tippt den Betrag selbst ein. Das Team prüft die Zahlung auf dem Handy des Gasts. Geht mit TWINT-ID, TWINT-Link, RaiseNow und Payrexx." },
+  { mode: "amount", title: "Code mit Betrag", text: "Der Betrag ist schon eingetragen.", image: "/twint/betrag.svg", steps: "Das Team zeigt einen Code mit dem Betrag. Der Gast scannt ihn und muss nur noch bestätigen. Das Team prüft die Zahlung auf dem Handy des Gasts. Geht mit TWINT-Link, RaiseNow und Payrexx, nicht mit einer TWINT-ID." },
+  { mode: "order", title: "Bestellung mit Trinkgeld", text: "Der Gast sieht seine Bestellung, kann Trinkgeld geben und bezahlt dann.", image: "/twint/bestellung.svg", steps: "Das Team zeigt einen Code mit der Bestellung. Der Gast scannt ihn, sieht seine Bestellung, gibt Trinkgeld und bezahlt. Das Team prüft die Zahlung auf dem Handy des Gasts. Geht mit TWINT-Link, RaiseNow und Payrexx, nicht mit einer TWINT-ID." },
 ];
 
-const LINK_TEXT = "Damit gehen alle drei Möglichkeiten.";
-
-/** What the owner reads about a recognised code. */
-const CODE_TYPES: Record<CodeType, { name: string; text: string }> = {
-  twint: { name: "Zahlungslink von TWINT", text: LINK_TEXT },
-  raisenow: { name: "Zahlungslink von RaiseNow", text: LINK_TEXT },
-  payrexx: { name: "Zahlungslink von Payrexx", text: LINK_TEXT },
-  code: { name: "TWINT-Code", text: "Damit geht «Nur Code zeigen». Der Rechner kann hier keinen Betrag eintragen." },
-  other: { name: "Anderer Code", text: "Wir kennen diese Art nicht. Prüfe, ob es der TWINT-Code deiner Bar ist. Damit geht nur «Nur Code zeigen»." },
+const PLATFORM_NAMES: Record<CodeType, string> = {
+  id: "TWINT-ID", twint: LINK_PLATFORMS.twint.name, raisenow: LINK_PLATFORMS.raisenow.name, payrexx: LINK_PLATFORMS.payrexx.name, other: "Anderer Code",
 };
+
+// eslint-disable-next-line @next/next/no-img-element -- a small SVG gains nothing from the image optimizer.
+const TWINT_LOGO = <img src="/platforms/twint.svg" alt="" className="h-full w-full" />;
+
+/** Logo of each platform. */
+const PLATFORM_SIGNS: Record<CodeType, ReactNode> = { id: TWINT_LOGO, twint: TWINT_LOGO, raisenow: "R", payrexx: "P", other: <Icon name="info" /> };
+
+/** Names of the platforms that can take an amount, such as "A, B oder C". */
+const LINK_NAMES = new Intl.ListFormat("de-CH", { type: "disjunction" }).format(Object.values(LINK_PLATFORMS).map((platform) => platform.name));
 
 type TwintSheetProps = {
   stored: Twint;
@@ -41,106 +43,109 @@ type TwintSheetProps = {
   onClose: () => void;
 };
 
-/** Form for payments with TWINT. The owner chooses what the guest gets and provides a code or a payment link. */
+/**
+ * Form for payments with TWINT.
+ *
+ * The owner first sets up the code. The choice of what the guest gets depends on it.
+ */
 export default function TwintSheet({ stored, onSave, onClose }: TwintSheetProps) {
   const input = useRef<HTMLInputElement>(null);
-  const [mode, setMode] = useState<Mode>(stored.twintMode ?? "code");
   const [code, setCode] = useState(stored.twintCode ?? "");
+  const [mode, setMode] = useState<Mode>(stored.twintMode ?? "code");
   const [linkText, setLinkText] = useState("");
   const [reading, setReading] = useState(false);
   const [error, setError] = useState("");
-  const result = useRef<HTMLDivElement>(null);
-  const [picturesRead, setPicturesRead] = useState(0);
 
-  // On a small phone, the result can be outside the visible part of the form.
-  useEffect(() => {
-    if (picturesRead) result.current?.scrollIntoView?.({ block: "center" });
-  }, [picturesRead]);
-
-  const flow = MODES.find((option) => option.mode === mode)!;
-  const needsLink = mode !== "code";
-  const linkInvalid = linkText.trim() !== "" && !parsePaymentLink(linkText);
   const type = codeType(code);
-  const isLink = type !== "code" && type !== "other";
-  const recognised = Boolean(code) && !linkInvalid;
-  const usable = recognised && (!needsLink || isLink);
+  const takesAmount = linkProvider(code) !== null;
+  const flow = MODES.find((option) => option.mode === mode)!;
+  const typed = linkText.trim() !== "";
 
-  function changeLink(text: string) {
-    setLinkText(text);
-    setError("");
-    const link = parsePaymentLink(text);
-    if (link) setCode(link);
+  function applyCode(text: string) {
+    setCode(text);
+    setLinkText("");
+    // The other ways cannot work with this code.
+    if (!linkProvider(text)) setMode("code");
+  }
+
+  function fail(problem: string) {
+    setError(problem);
+    track("problem_shown", { message: problem });
   }
 
   async function read(file: File) {
     setReading(true);
     setError("");
-    let problem = "";
     try {
       const [text, ...others] = await readQrCodes(file);
-      if (!text) problem = "Kein Code gefunden. Fotografiere den Code gerade, scharf und aus der Nähe.";
-      else if (others.length) problem = "Auf dem Bild sind verschiedene Codes. Fotografiere nur den TWINT-Code.";
-      else if (text.length > MAX_TWINT_CODE_LENGTH) problem = "Das ist kein TWINT-Code.";
-      else {
-        setCode(text);
-        setLinkText("");
-        // The other ways cannot work with this code.
-        if (!linkProvider(text)) setMode("code");
-      }
+      if (!text) fail("Kein Code gefunden. Fotografiere den Code gerade, scharf und aus der Nähe.");
+      else if (others.length) fail("Auf dem Bild sind verschiedene Codes. Fotografiere nur den TWINT-Code.");
+      else if (text.length > MAX_TWINT_CODE_LENGTH) fail("Das ist kein TWINT-Code.");
+      else applyCode(text);
     } catch {
-      problem = "Das Bild konnte nicht geöffnet werden. Nimm ein Foto oder einen Screenshot.";
+      fail("Das Bild konnte nicht geöffnet werden. Nimm ein Foto oder einen Screenshot.");
     }
     setReading(false);
-    setError(problem);
-    setPicturesRead((count) => count + 1);
-    if (problem) track("problem_shown", { message: problem });
+  }
+
+  function submit() {
+    if (code) return onSave({ twintCode: code, ...(mode === "code" ? {} : { twintMode: mode }) });
+    if (!typed) return;
+    const link = parsePaymentLink(linkText);
+    if (link) applyCode(link);
+    else fail("Diesen Link kennen wir nicht. Es gehen Links von TWINT (go.twint.ch), RaiseNow (pay.raisenow.io) und dem Terminal von Payrexx (endet auf /vpos).");
   }
 
   return (
-    <FormPage label="TWINT" onClose={onClose} onSubmit={() => { if (usable) onSave({ twintCode: code, ...(mode === "code" ? {} : { twintMode: mode }) }); }}
+    <FormPage label="TWINT" onClose={onClose} onSubmit={submit}
       onDelete={stored.twintCode ? () => onSave({}) : undefined} deleteLabel="TWINT entfernen"
-      actions={<button className="primary-button" disabled={!usable || reading}>{linkInvalid ? "Link prüfen" : usable ? "Speichern" : needsLink ? "Zahlungslink angeben" : "Code hochladen"}</button>}>
-      <div className="grid gap-3">
-        <button type="button" className="secondary-button" disabled={reading} onClick={() => input.current?.click()}><Icon name="camera" />{reading ? "Wird gelesen…" : code ? "Anderen Code fotografieren" : "Code fotografieren oder Bild wählen"}</button>
-        <label className="field-label">Oder Zahlungslink einfügen<input value={linkText} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={MAX_TWINT_CODE_LENGTH} placeholder="https://…" onChange={(event) => changeLink(event.target.value)} aria-invalid={linkInvalid || undefined} className="field-input" /></label>
-        {linkInvalid && <p role="status">Diesen Link kennen wir nicht. Es gehen Links von TWINT (go.twint.ch), RaiseNow (pay.raisenow.io) und dem Terminal von Payrexx (endet auf /vpos).</p>}
-        <div ref={result} className="empty:hidden">
-          {error && <p role="alert" className="danger-text">{error}</p>}
-          {!error && recognised && !reading && (
-            <div role="status" className="recognised-code">
-              <Icon name={type === "other" ? "info" : "check"} />
-              <div><strong className="block">Erkannt: {CODE_TYPES[type].name}</strong><p>{CODE_TYPES[type].text}</p></div>
-            </div>
-          )}
-        </div>
-      </div>
-      <fieldset className="card-list option-list">
-        <legend className="sr-only">Wie bezahlt der Gast?</legend>
-        {MODES.map((option) => {
-          const works = option.mode === "code" || (recognised && isLink);
-          return (
-            <label key={option.mode}>
-              <input type="radio" name="twint-mode" checked={mode === option.mode} onChange={() => { setMode(option.mode); setError(""); }} />
-              <span>
-                <strong className="block">{option.title}</strong><span className="muted block">{option.text}</span>
-                <span className="option-mark" data-works={recognised ? works : undefined}>{recognised && <Icon name={works ? "check" : "close"} />}{!works ? "Braucht einen Zahlungslink" : recognised ? "Geht mit deinem Code" : "Geht mit TWINT-Code oder Zahlungslink"}</span>
-              </span>
-            </label>
-          );
-        })}
-      </fieldset>
-      {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG gains nothing from the image optimizer. */}
-      <img src={flow.image} alt={flow.steps} width={350} height={302} className="mx-auto h-auto w-full max-w-90" />
-      {usable && (
+      actions={<button className="primary-button" disabled={reading || (!code && !typed)}>{code ? "Speichern" : typed ? "Link verwenden" : "Zuerst Code einrichten"}</button>}>
+      <section className="grid gap-3" aria-labelledby="twint-code-title">
+        <h3 id="twint-code-title" className="text-lg font-bold">1. Code einrichten</h3>
+        {code ? (
+          <div role="status" className="platform-card">
+            <span className="platform-sign" aria-hidden="true">{PLATFORM_SIGNS[type]}</span>
+            <span className="min-w-0 flex-1"><span className="muted block">Erkannt</span><strong className="block text-lg leading-tight">{PLATFORM_NAMES[type]}</strong></span>
+            <button type="button" className="secondary-button compact" onClick={() => { setCode(""); setError(""); }}>Ändern</button>
+          </div>
+        ) : <>
+          <button type="button" className="secondary-button" disabled={reading} onClick={() => input.current?.click()}><Icon name="camera" />{reading ? "Wird gelesen…" : "Code fotografieren oder Bild wählen"}</button>
+          <label className="field-label">Oder Zahlungslink einfügen<input value={linkText} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={MAX_TWINT_CODE_LENGTH} placeholder="https://…" onChange={(event) => { setLinkText(event.target.value); setError(""); }} className="field-input" /></label>
+        </>}
+        {code && type === "other" && <p>Wir kennen diesen Code nicht. Prüfe, ob es der TWINT-Code deiner Bar ist.</p>}
+        {error && <p role="alert" className="danger-text">{error}</p>}
+      </section>
+      <section className="grid gap-3" aria-labelledby="twint-flow-title">
+        <h3 id="twint-flow-title" className="text-lg font-bold">2. Ablauf wählen</h3>
+        {!code && <p className="muted">Welche Abläufe gehen, hängt von deinem Code ab.</p>}
+        <fieldset className="card-list option-list">
+          <legend className="sr-only">Wie bezahlt der Gast?</legend>
+          {MODES.map((option) => {
+            const blocked = Boolean(code) && option.mode !== "code" && !takesAmount;
+            return (
+              <label key={option.mode} data-disabled={!code || blocked || undefined}>
+                <input type="radio" name="twint-mode" disabled={!code || blocked} checked={Boolean(code) && mode === option.mode} onChange={() => setMode(option.mode)} />
+                <span>
+                  <strong className="block">{option.title}</strong><span className="muted block">{option.text}</span>
+                  {blocked && <span className="option-reason">{type === "id" ? "Eine TWINT-ID kann keinen Betrag aufnehmen." : "Bei diesem Code können wir keinen Betrag eintragen."} Das geht mit {LINK_NAMES}.</span>}
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
+      </section>
+      {code && <>
+        {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG gains nothing from the image optimizer. */}
+        <img src={flow.image} alt={flow.steps} width={350} height={334} className="mx-auto h-auto w-full max-w-90" />
         <div className="grid place-items-center gap-2 rounded-[18px] border border-[#dcdad2] bg-white p-4 text-center">
-          <div className="w-58 max-w-full"><TwintQr code={needsLink ? codeWithAmount(code, SAMPLE_TOTAL) : code} /></div>
-          <p>Scanne den Code zur Kontrolle mit der {scannerFor(code)}. {needsLink
-            ? `Es muss CHF ${formatPrice(SAMPLE_TOTAL)} erscheinen. Wenn nicht, wähle «Nur Code zeigen».`
-            : "Es darf noch kein Betrag eingetragen sein. Sonst zahlt jeder Gast gleich viel."}</p>
+          <div className="w-58 max-w-full"><TwintQr code={mode === "code" ? code : codeWithAmount(code, SAMPLE_TOTAL)} /></div>
+          <p>Scanne den Code zur Kontrolle mit der {scannerFor(code)}. {mode === "code"
+            ? "Es darf noch kein Betrag eingetragen sein. Sonst zahlt jeder Gast gleich viel."
+            : `Es muss CHF ${formatPrice(SAMPLE_TOTAL)} erscheinen. Wenn nicht, wähle «Nur Code zeigen».`}</p>
         </div>
-      )}
-      {isLink && <p className="muted">Kläre mit dem Anbieter, ob du den Link an der Bar verwenden darfst.</p>}
-      <p className="muted">Alle mit dem Link zu deinem Rechner können den Code sehen.</p>
+        {takesAmount && <p className="muted">Kläre mit dem Anbieter, ob du den Link an der Bar verwenden darfst.</p>}
+        <p className="muted">Alle mit dem Link zu deinem Rechner können den Code sehen.</p>
+      </>}
       <input ref={input} type="file" hidden accept="image/*" aria-label="Bild mit dem TWINT-Code" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void read(file); }} />
     </FormPage>
   );

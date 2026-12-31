@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { track } from "@/lib/analytics";
-import { MAX_TWINT_CODE_LENGTH, readQrCode } from "@/lib/twint";
+import { MAX_TWINT_CODE_LENGTH, readQrCodes } from "@/lib/twint";
 import { FormPage } from "./EditorSheets";
 import { TwintQr } from "./TwintCode";
 import { Icon } from "./ui";
@@ -27,8 +27,9 @@ export default function TwintSheet({ code: stored, onSave, onClose }: TwintSheet
     setError("");
     let problem = "";
     try {
-      const text = await readQrCode(file);
+      const [text, ...others] = await readQrCodes(file);
       if (!text) problem = "Kein Code gefunden. Fotografiere den Code gerade, scharf und aus der Nähe.";
+      else if (others.length) problem = "Auf dem Bild sind verschiedene Codes. Fotografiere nur den TWINT-Code.";
       else if (text.length > MAX_TWINT_CODE_LENGTH) problem = "Das ist kein TWINT-Code.";
       else setCode(text);
     } catch {
@@ -47,7 +48,7 @@ export default function TwintSheet({ code: stored, onSave, onClose }: TwintSheet
       {code && (
         <div className="grid place-items-center gap-2 rounded-[18px] border border-[#dcdad2] bg-white p-4 text-center">
           <div className="w-58 max-w-full"><TwintQr code={code} /></div>
-          <p>Scanne den Code zur Kontrolle mit deiner TWINT-App.</p>
+          <p>Scanne den Code zur Kontrolle mit deiner TWINT-App. Es darf noch kein Betrag eingetragen sein. Sonst zahlt jeder Gast gleich viel.</p>
         </div>
       )}
       <button type="button" className="secondary-button" disabled={reading} onClick={() => input.current?.click()}><Icon name="image" />{reading ? "Wird gelesen…" : code ? "Anderen Code hochladen" : "Foto oder Screenshot wählen"}</button>

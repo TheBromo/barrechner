@@ -86,7 +86,7 @@ describe("bar editor", () => {
     choose();
     expect(await screen.findByText("TWINT-ID")).toBeTruthy();
     expect(flow(/Nur Code zeigen/)).toMatchObject({ disabled: false, checked: true });
-    for (const name of [/Code mit Betrag.*TWINT-ID kann keinen Betrag/, /Bestellung mit Trinkgeld.*TWINT-ID kann keinen Betrag/]) expect(flow(name).disabled).toBe(true);
+    for (const name of [/Code mit Betrag.*TWINT-ID keinen Betrag/, /Bestellung mit Trinkgeld.*TWINT-ID keinen Betrag/]) expect(flow(name).disabled).toBe(true);
     click("Speichern");
     await waitFor(() => expect(saved().twintCode).toBe(id));
     await screen.findByRole("button", { name: "Änderungen veröffentlichen" });

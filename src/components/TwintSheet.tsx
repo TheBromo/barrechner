@@ -97,53 +97,56 @@ export default function TwintSheet({ stored, onSave, onClose }: TwintSheetProps)
     <FormPage label="TWINT" onClose={onClose} onSubmit={submit}
       onDelete={stored.twintCode ? () => onSave({}) : undefined} deleteLabel="TWINT entfernen"
       actions={<button className="primary-button" disabled={reading || (!code && !typed)}>{code ? "Speichern" : typed ? "Link verwenden" : "Zuerst Code einrichten"}</button>}>
-      <section className="grid gap-3" aria-labelledby="twint-code-title">
-        <h3 id="twint-code-title" className="text-lg font-bold">1. Code einrichten</h3>
-        {code ? (
-          <div role="status" className="platform-card">
-            {/* eslint-disable-next-line @next/next/no-img-element -- small logos gain nothing from the image optimizer. */}
-            <span className="platform-sign">{PLATFORM_LOGOS[type] ? <img src={PLATFORM_LOGOS[type]} alt="" className="h-full w-full" /> : <Icon name="info" />}</span>
-            <span className="min-w-0 flex-1"><span className="muted block">Erkannt</span><strong className="block text-lg leading-tight">{PLATFORM_NAMES[type]}</strong></span>
-            <button type="button" className="secondary-button compact" onClick={() => { setCode(""); setError(""); }}>Ändern</button>
+      <div className="twint-setup">
+        <section aria-labelledby="twint-code-title">
+          <h3 id="twint-code-title" className="text-xl font-bold">1. Code einrichten</h3>
+          {code ? (
+            <div role="status" className="platform-card">
+              {/* eslint-disable-next-line @next/next/no-img-element -- small logos gain nothing from the image optimizer. */}
+              <span className="platform-sign">{PLATFORM_LOGOS[type] ? <img src={PLATFORM_LOGOS[type]} alt="" className="h-full w-full" /> : <Icon name="info" />}</span>
+              <span className="min-w-0 flex-1"><span className="muted block">Erkannt</span><strong className="block text-lg leading-tight">{PLATFORM_NAMES[type]}</strong></span>
+              <button type="button" className="secondary-button compact" onClick={() => { setCode(""); setError(""); }}>Ändern</button>
+            </div>
+          ) : <>
+            <button type="button" className="secondary-button" disabled={reading} onClick={() => input.current?.click()}><Icon name="camera" />{reading ? "Wird gelesen…" : "Code fotografieren oder Bild wählen"}</button>
+            <label className="field-label">Oder Zahlungslink einfügen<input value={linkText} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={MAX_TWINT_CODE_LENGTH} placeholder="https://…" onChange={(event) => { setLinkText(event.target.value); setError(""); }} className="field-input" /></label>
+          </>}
+          {code && type === "other" && <p>Wir kennen diesen Code nicht. Prüfe, ob es der TWINT-Code deiner Bar ist.</p>}
+          {error && <p role="alert" className="danger-text">{error}</p>}
+        </section>
+        <section aria-labelledby="twint-flow-title">
+          <h3 id="twint-flow-title" className="text-xl font-bold">2. Ablauf wählen</h3>
+          {!code && <p className="muted">Welche Abläufe gehen, hängt von deinem Code ab.</p>}
+          <fieldset className="card-list option-list">
+            <legend className="sr-only">Wie bezahlt der Gast?</legend>
+            {MODES.map((option) => {
+              const blocked = Boolean(code) && option.mode !== "code" && !takesAmount;
+              return (
+                <label key={option.mode} data-disabled={!code || blocked || undefined}>
+                  <input type="radio" name="twint-mode" disabled={!code || blocked} checked={Boolean(code) && mode === option.mode} onChange={() => setMode(option.mode)} />
+                  <span>
+                    <strong className="block">{option.title}</strong>
+                    <span className="muted block">{!blocked ? option.text : type === "id" ? "Geht nicht, weil eine TWINT-ID keinen Betrag aufnimmt." : "Geht nicht, weil wir diesen Code nicht kennen."}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
+          {code && !takesAmount && <p className="muted">Für die anderen Abläufe brauchst du {LINK_NAMES}.</p>}
+          {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG gains nothing from the image optimizer. */}
+          {code && <img src={flow.image} alt={flow.steps} width={350} height={334} className="mx-auto mt-4 h-auto w-full max-w-90" />}
+        </section>
+        {code && <section aria-labelledby="twint-check-title">
+          <h3 id="twint-check-title" className="text-xl font-bold">3. Code prüfen</h3>
+          <div className="grid place-items-center gap-4 rounded-[18px] border border-[#dcdad2] bg-white p-6 text-center">
+            <div className="w-58 max-w-full"><TwintQr code={mode === "code" ? code : codeWithAmount(code, SAMPLE_TOTAL)} /></div>
+            <p>Scanne ihn mit der {scannerFor(code)}. {mode === "code"
+              ? "Es darf noch kein Betrag eingetragen sein. Sonst zahlt jeder Gast gleich viel."
+              : `Es muss CHF ${formatPrice(SAMPLE_TOTAL)} erscheinen. Wenn nicht, wähle «Nur Code zeigen».`}</p>
           </div>
-        ) : <>
-          <button type="button" className="secondary-button" disabled={reading} onClick={() => input.current?.click()}><Icon name="camera" />{reading ? "Wird gelesen…" : "Code fotografieren oder Bild wählen"}</button>
-          <label className="field-label">Oder Zahlungslink einfügen<input value={linkText} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={MAX_TWINT_CODE_LENGTH} placeholder="https://…" onChange={(event) => { setLinkText(event.target.value); setError(""); }} className="field-input" /></label>
-        </>}
-        {code && type === "other" && <p>Wir kennen diesen Code nicht. Prüfe, ob es der TWINT-Code deiner Bar ist.</p>}
-        {error && <p role="alert" className="danger-text">{error}</p>}
-      </section>
-      <section className="grid gap-3" aria-labelledby="twint-flow-title">
-        <h3 id="twint-flow-title" className="text-lg font-bold">2. Ablauf wählen</h3>
-        {!code && <p className="muted">Welche Abläufe gehen, hängt von deinem Code ab.</p>}
-        <fieldset className="card-list option-list">
-          <legend className="sr-only">Wie bezahlt der Gast?</legend>
-          {MODES.map((option) => {
-            const blocked = Boolean(code) && option.mode !== "code" && !takesAmount;
-            return (
-              <label key={option.mode} data-disabled={!code || blocked || undefined}>
-                <input type="radio" name="twint-mode" disabled={!code || blocked} checked={Boolean(code) && mode === option.mode} onChange={() => setMode(option.mode)} />
-                <span>
-                  <strong className="block">{option.title}</strong><span className="muted block">{option.text}</span>
-                  {blocked && <span className="option-reason">{type === "id" ? "Eine TWINT-ID kann keinen Betrag aufnehmen." : "Bei diesem Code können wir keinen Betrag eintragen."} Das geht mit {LINK_NAMES}.</span>}
-                </span>
-              </label>
-            );
-          })}
-        </fieldset>
-      </section>
-      {code && <>
-        {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG gains nothing from the image optimizer. */}
-        <img src={flow.image} alt={flow.steps} width={350} height={334} className="mx-auto h-auto w-full max-w-90" />
-        <div className="grid place-items-center gap-2 rounded-[18px] border border-[#dcdad2] bg-white p-4 text-center">
-          <div className="w-58 max-w-full"><TwintQr code={mode === "code" ? code : codeWithAmount(code, SAMPLE_TOTAL)} /></div>
-          <p>Scanne den Code zur Kontrolle mit der {scannerFor(code)}. {mode === "code"
-            ? "Es darf noch kein Betrag eingetragen sein. Sonst zahlt jeder Gast gleich viel."
-            : `Es muss CHF ${formatPrice(SAMPLE_TOTAL)} erscheinen. Wenn nicht, wähle «Nur Code zeigen».`}</p>
-        </div>
-        {takesAmount && <p className="muted">Kläre mit dem Anbieter, ob du den Link an der Bar verwenden darfst.</p>}
-        <p className="muted">Alle mit dem Link zu deinem Rechner können den Code sehen.</p>
-      </>}
+          <p className="muted">Alle mit dem Link zu deinem Rechner können den Code sehen.{takesAmount && " Kläre mit dem Anbieter, ob du den Zahlungslink an der Bar verwenden darfst."}</p>
+        </section>}
+      </div>
       <input ref={input} type="file" hidden accept="image/*" aria-label="Bild mit dem TWINT-Code" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void read(file); }} />
     </FormPage>
   );

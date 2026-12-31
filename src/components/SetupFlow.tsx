@@ -14,7 +14,7 @@ import type { BarTheme, Category } from "@/lib/types";
 import { configuredRootDomain } from "@/lib/urls";
 import ColorPicker from "./ColorPicker";
 import LegalLinks from "./LegalLinks";
-import { FileButton, IMPORT_NOTE, ImportFailed, ImportProgress, ImportReview, StepHeader } from "./ImportParts";
+import { FileButton, ImportFailed, ImportNote, ImportProgress, ImportReview, StepHeader } from "./ImportParts";
 import { useAttempt } from "./useAttempt";
 import { useMenuImport, type ImportState } from "./useMenuImport";
 import { useSlugCheck } from "./useSlugCheck";
@@ -195,7 +195,9 @@ export default function SetupFlow({ signedIn, landing = false }: Props) {
     <div className="screen">
       <header className="top-bar">
         {landing
-          ? <><strong className="text-lg tracking-tight">barrechner.ch</strong><Link href={authenticated ? "/dashboard" : "/anmelden"} className="link-button no-underline">{authenticated ? "Meine Bars" : "Anmelden"}</Link></>
+          ? <><strong className="text-lg tracking-tight">barrechner.ch</strong>{authenticated
+            ? <Link href="/dashboard" className="nav-button"><Icon name="bars" size={20} />Meine Bars</Link>
+            : <Link href="/anmelden" className="link-button no-underline">Anmelden</Link>}</>
           : <Link href="/dashboard/bars" aria-label="Zurück" className="icon-button"><Icon name="back" /></Link>}
       </header>
       <main className="screen-body">
@@ -207,7 +209,7 @@ export default function SetupFlow({ signedIn, landing = false }: Props) {
       <div className="screen-actions">
         {message}
         <FileButton label={busy ? "Bitte warten…" : "Foto oder PDF wählen"} disabled={busy} onFile={choose} />
-        <p className="muted text-center">{IMPORT_NOTE}</p>
+        <ImportNote />
         <button type="button" className="link-button no-underline" disabled={busy} onClick={() => choose(null)}>Ohne Karte starten</button>
         {landing && <LegalLinks />}
       </div>

@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { BILL_OPTIONS, type BillOption } from "@/lib/bill";
+import { formatPrice } from "@/lib/format";
+import { themeVariables } from "@/lib/theme";
 import type { BarConfig } from "@/lib/types";
+import BillFooter from "./BillFooter";
 import { FormPage } from "./EditorSheets";
 
 const TEXTS: Record<BillOption, { title: string; text: string }> = {
@@ -11,6 +14,11 @@ const TEXTS: Record<BillOption, { title: string; text: string }> = {
   card: { title: "Karte", text: "Knopf «Mit Karte bezahlt»" },
   twint: { title: "TWINT", text: "Knopf «TWINT-Code zeigen»" },
 };
+
+/** Total in the preview, in Rappen. */
+const SAMPLE_TOTAL = 1850;
+
+const ignore = () => {};
 
 type BillOptionsSheetProps = {
   config: BarConfig;
@@ -39,6 +47,16 @@ export default function BillOptionsSheet({ config, onSave, onClose }: BillOption
         ))}
       </div>
       {!config.twintCode && <p className="muted">TWINT erscheint hier, sobald du einen TWINT-Code hinzugefügt hast.</p>}
+      {payable && (
+        <section className="grid gap-2">
+          <h3 className="font-bold">Vorschau</h3>
+          {/* These are the real buttons of the bill, but they do nothing here. */}
+          <div inert className="bill-preview calculator-theme" style={themeVariables(config.theme.background, config.theme.accent) as CSSProperties}>
+            <div className="bill-total"><strong>{formatPrice(SAMPLE_TOTAL)}</strong></div>
+            <BillFooter menu={{ twintCode: config.twintCode, hiddenInBill: hidden }} total={SAMPLE_TOTAL} onDone={ignore} onShowTwint={ignore} />
+          </div>
+        </section>
+      )}
     </FormPage>
   );
 }

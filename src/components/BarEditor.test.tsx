@@ -74,7 +74,12 @@ describe("bar editor", () => {
     open(config, config);
     click("Rechnung anpassen");
     const toggle = (name: RegExp) => fireEvent.click(screen.getByRole("switch", { name }));
-    toggle(/^Karte/); toggle(/^TWINT/); toggle(/^Bar/);
+    const preview = () => ["Mit Karte bezahlt", "Bar bezahlt", "TWINT-Code zeigen", "Der Gast gibt"].map((text) => screen.queryByText(text) !== null);
+    expect(preview()).toEqual([true, true, true, true]);
+    toggle(/^Karte/); toggle(/^Rückgeld/);
+    expect(preview()).toEqual([false, true, true, false]);
+    toggle(/^Rückgeld/); toggle(/^TWINT/); toggle(/^Bar/);
+    expect(preview()).toEqual([false, false, false, false]);
     expect(screen.queryByRole("switch", { name: /^Rückgeld/ })).toBeNull();
     expect(screen.getByRole("button", { name: "Mindestens eine Zahlungsart wählen" })).toHaveProperty("disabled", true);
     toggle(/^Bar/);

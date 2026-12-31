@@ -15,6 +15,15 @@ describe("bar configuration", () => {
     config.categories[0].drinks[0].variants[0].price = -1;
     expect(() => sanitizeBarConfig(config)).toThrow("ungültiger Preis");
   });
+  it("keeps the hidden parts of the bill in a fixed order and drops unknown ones", () => {
+    expect(sanitizeBarConfig({ ...starterConfig(), hiddenInBill: ["card", "x", "cash", "card"] }).hiddenInBill).toEqual(["cash", "card"]);
+    for (const hiddenInBill of [[], ["x"], "cash", null]) expect(sanitizeBarConfig({ ...starterConfig(), hiddenInBill })).not.toHaveProperty("hiddenInBill");
+  });
+  it("keeps the TWINT code exactly as it was read, and leaves it out if there is none", () => {
+    expect(sanitizeBarConfig({ ...starterConfig(), twintCode: " https://example.com/A b " }).twintCode).toBe(" https://example.com/A b ");
+    expect(sanitizeBarConfig({ ...starterConfig(), twintCode: "" })).not.toHaveProperty("twintCode");
+    for (const twintCode of [5, " ", "x".repeat(1001)]) expect(() => sanitizeBarConfig({ ...starterConfig(), twintCode })).toThrow("TWINT-Code");
+  });
   it("rejects identifiers that would collide in an order", () => {
     const config = starterConfig();
     config.categories[1].drinks[0].id = config.categories[0].drinks[0].id;

@@ -1,3 +1,6 @@
+import { BILL_OPTIONS, type BillOption } from "./bill";
+import { MAX_TWINT_CODE_LENGTH } from "./twint";
+
 export type Variant = {
   id: string;
   label: string;
@@ -34,6 +37,10 @@ export type BarConfig = {
   logoUrl: string;
   logoEmoji: string;
   theme: BarTheme;
+  /** Text of the QR code that guests scan to pay with TWINT. Missing if the bar has none. */
+  twintCode?: string;
+  /** Parts of the bill that the team does not see. Missing if it shows everything. */
+  hiddenInBill?: BillOption[];
   categories: Category[];
 };
 
@@ -99,6 +106,13 @@ function safeColor(value: unknown, field: string): string {
   const color = stringField(value, field, 7).toLowerCase();
   if (!HEX_COLOR.test(color)) throw new Error(`${field} ist keine gültige Farbe.`);
   return color;
+}
+
+function safeTwintCode(value: unknown): string {
+  if (value === "" || value == null) return "";
+  // Not trimmed or shortened, because every character is part of the code.
+  if (typeof value !== "string" || !value.trim() || value.length > MAX_TWINT_CODE_LENGTH) throw new Error("Der TWINT-Code ist ungültig.");
+  return value;
 }
 
 /** Validate all untrusted owner input before it reaches a draft or revision. */
@@ -172,6 +186,10 @@ export function sanitizeBarConfig(input: unknown): BarConfig {
   const logoEmoji = safeEmoji(raw.logoEmoji, "Logo-Emoji");
   if (logoUrl && logoEmoji) throw new Error("Logo: Bitte wähle entweder ein Emoji oder ein Bild.");
 
+  const twintCode = safeTwintCode(raw.twintCode);
+  const hidden: unknown[] = Array.isArray(raw.hiddenInBill) ? raw.hiddenInBill : [];
+  const hiddenInBill = BILL_OPTIONS.filter((option) => hidden.includes(option));
+
   return {
     schemaVersion: 1,
     revision: Number.isInteger(raw.revision) && Number(raw.revision) >= 0 ? Number(raw.revision) : 0,
@@ -183,6 +201,8 @@ export function sanitizeBarConfig(input: unknown): BarConfig {
       background: safeColor((raw.theme as Record<string, unknown> | undefined)?.background, "Grundfarbe"),
       accent: safeColor((raw.theme as Record<string, unknown> | undefined)?.accent, "Akzentfarbe"),
     },
+    ...(twintCode ? { twintCode } : {}),
+    ...(hiddenInBill.length ? { hiddenInBill } : {}),
     categories,
   };
 }

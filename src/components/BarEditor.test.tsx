@@ -9,6 +9,9 @@ const mocks = vi.hoisted(() => ({ save: vi.fn(), publish: vi.fn(), discard: vi.f
 vi.mock("@/app/dashboard/actions", () => ({ saveDraftAction: mocks.save, publishBarAction: mocks.publish, discardDraftAction: mocks.discard, renameBarAction: vi.fn(), uploadAssetAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => mocks.router }));
 
+const readQrCodes = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/twint", async (original) => ({ ...await original<typeof import("@/lib/twint")>(), readQrCodes }));
+
 import BarEditor from "./BarEditor";
 
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
@@ -64,6 +67,49 @@ describe("bar editor", () => {
     click("Nochmals speichern");
     await screen.findByRole("button", { name: "Änderungen veröffentlichen" });
     expect(saved().categories[0].drinks[0].name).toBe("Helles");
+  });
+
+  it("lets the owner choose what the team sees in the bill", async () => {
+    const config = { ...starterConfig("Bar"), twintCode: "https://example.com/twint" };
+    open(config, config);
+    click("Einstellungen"); click("Rechnung anpassen");
+    const toggle = (name: RegExp) => fireEvent.click(screen.getByRole("switch", { name }));
+    const preview = () => ["Mit Karte bezahlt", "Bar bezahlt", "TWINT-Code zeigen", "Der Gast gibt"].map((text) => screen.queryByText(text) !== null);
+    expect(preview()).toEqual([true, true, true, true]);
+    toggle(/^Karte/); toggle(/^Rückgeld/);
+    expect(preview()).toEqual([false, true, true, false]);
+    toggle(/^Rückgeld/); toggle(/^TWINT/); toggle(/^Bar/);
+    expect(preview()).toEqual([false, false, false, false]);
+    expect(screen.queryByRole("switch", { name: /^Rückgeld/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Mindestens eine Zahlungsart wählen" })).toHaveProperty("disabled", true);
+    toggle(/^Bar/);
+    click("Speichern");
+    await waitFor(() => expect(saved().hiddenInBill).toEqual(["card", "twint"]));
+    click("Einstellungen"); click("Rechnung anpassen"); toggle(/^Karte/); toggle(/^TWINT/);
+    click("Speichern");
+    await waitFor(() => expect(saved()).not.toHaveProperty("hiddenInBill"));
+    expect(await screen.findByRole("link", { name: "Teilen" })).toBeTruthy();
+  });
+
+  it("adds a TWINT code from a picture and removes it again", async () => {
+    const config = starterConfig("Bar");
+    open(config, config);
+    click("Einstellungen"); click("TWINT-Code hinzufügen");
+    const choose = () => fireEvent.change(screen.getByLabelText("Bild mit dem TWINT-Code"), { target: { files: [new File(["x"], "code.png", { type: "image/png" })] } });
+    readQrCodes.mockResolvedValueOnce([]).mockResolvedValueOnce(["a", "b"]).mockResolvedValueOnce(["https://example.com/twint"]);
+    choose();
+    expect((await screen.findByRole("alert")).textContent).toContain("Kein Code gefunden");
+    expect(screen.getByRole("button", { name: "Code hochladen" })).toHaveProperty("disabled", true);
+    choose();
+    await screen.findByText(/verschiedene Codes/);
+    choose();
+    await screen.findByRole("img", { name: "TWINT-Code" });
+    click("Speichern");
+    await waitFor(() => expect(saved().twintCode).toBe("https://example.com/twint"));
+    await screen.findByRole("button", { name: "Änderungen veröffentlichen" });
+    click("Einstellungen"); click("TWINT-Code ändern"); click("TWINT-Code entfernen");
+    await waitFor(() => expect(saved()).not.toHaveProperty("twintCode"));
+    expect(await screen.findByRole("link", { name: "Teilen" })).toBeTruthy();
   });
 
   it("discards changes back to the live version", async () => {

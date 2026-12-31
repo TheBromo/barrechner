@@ -100,8 +100,8 @@
   .sheet::backdrop { background: rgb(16 26 23 / .6); }
   .sheet-body { display: grid; gap: 1rem; padding: 1.5rem 1.25rem max(1.25rem, env(safe-area-inset-bottom)); }
   .sheet-title { font-size: 1.5rem; line-height: 1.15; font-weight: 900; letter-spacing: -.03em; }
-  .sheet-page, .sheet-bill { height: 100dvh; max-height: none; border-radius: 0; }
-  .sheet-page > .sheet-body, .sheet-bill > .sheet-body { display: flex; flex-direction: column; gap: 0; min-height: 100%; padding: 0; }
+  .sheet-page, .sheet-bill, .sheet-twint { height: 100dvh; max-height: none; border-radius: 0; }
+  .sheet-page > .sheet-body, .sheet-bill > .sheet-body, .sheet-twint > .sheet-body { display: flex; flex-direction: column; gap: 0; min-height: 100%; padding: 0; }
   .sheet-page > .sheet-body > .screen { min-height: 100dvh; }
   .sheet-bill { overflow: hidden; background: var(--bar-bg); color: var(--bar-text); }
   .sheet-bill > .sheet-body { height: 100%; }
@@ -161,6 +161,10 @@
   .note-button:active { background: var(--bar-text); color: var(--bar-bg); }
   .note-input { height: 48px; min-width: 0; flex: 1; text-align: center; font-weight: 700; }
   .accent-button.outlined { border-color: var(--bar-border); background: transparent; color: var(--bar-text); }
+  /* The end of the bill in the editor, smaller so that it fits below the switches. */
+  .bill-preview { overflow: hidden; zoom: .75; border-radius: 24px; padding-top: 1rem; }
+  .bill-preview .bill-total { padding-bottom: .75rem; }
+  .bill-preview .bill-total strong { font-size: 3rem; }
   .bill-footer .accent-button { padding-inline: .5rem; font-size: 1rem; }
   @media (max-height: 700px) {
     .sheet-bill .bill-back { min-height: 48px; }
@@ -173,6 +177,16 @@
     .sheet-bill .accent-button { min-height: 50px; }
   }
 
+  /* The TWINT code for the guest. White in every bar, because it is scanned and lights up the screen. */
+  .sheet-twint { background: #fff; }
+  .sheet-twint > .sheet-body { height: 100%; }
+  .twint-guest { display: flex; min-height: 0; flex: 1; flex-direction: column; align-items: center; padding: 0 1rem; text-align: center; font-size: 1.125rem; }
+  .twint-total { font-size: 3rem; line-height: 1.1; font-weight: 900; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+  .twint-qr { width: 100%; }
+  .twint-qr svg { display: block; width: 100%; height: 100%; }
+  .twint-guest .twint-qr { min-height: 0; flex: 1; }
+  .twint-actions { display: grid; flex: none; gap: .75rem; padding: .5rem 1rem max(1rem, env(safe-area-inset-bottom)); text-align: center; }
+
   /* Editing happens inside the same calculator. */
   .mode-switch { display: flex; flex: none; gap: .25rem; padding: 0 1rem .625rem; }
   .mode-switch button { display: flex; min-height: 46px; flex: 1; align-items: center; justify-content: center; gap: .5rem; border: 1px solid var(--bar-surface-strong); border-radius: 14px; font-weight: 700; }
@@ -181,6 +195,7 @@
   .edit-row.hidden-drink > span { opacity: .6; }
   .add-row { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: center; gap: .5rem; margin-top: .75rem; border: 2px dashed var(--bar-border); border-radius: 14px; font-weight: 700; }
   .edit-actions { display: grid; gap: .5rem; }
+  .settings-button { width: 60px; flex: none; padding: 0; }
 
   .tenant-status { display: grid; min-height: 100dvh; place-items: center; align-content: center; gap: 1rem; background: #101a17; padding: 2rem; color: #f7f4ea; text-align: center; }
   .tenant-status h1 { font-size: 1.875rem; line-height: 1.1; font-weight: 900; letter-spacing: -.03em; }

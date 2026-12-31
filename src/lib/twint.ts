@@ -44,7 +44,7 @@ export type LinkProvider = "twint" | "raisenow" | "payrexx";
 type LinkPlatform = {
   /** Name that the provider uses in German. */
   name: string;
-  /** Page on which a bar can get such a link. In English if we know no German one. */
+  /** German page that explains how a bar gets such a link. */
   page: string;
   /** Tells whether a link belongs to the platform. */
   matches: (link: URL) => boolean;
@@ -73,7 +73,7 @@ export const LINK_PLATFORMS: Record<LinkProvider, LinkPlatform> = {
   },
   payrexx: {
     name: "Payrexx",
-    page: "https://payrexx.com/en/terminal",
+    page: "https://docs.payrexx.com/merchant/payrexx-administration/tools/terminal",
     matches: ({ hostname, pathname }) => /^[a-z0-9-]+\.payrexx\.com$/.test(hostname) && /\/vpos\/?$/.test(pathname),
     amount: (amount) => ({ amount, currency: "CHF" }),
     scanner: "Handykamera",

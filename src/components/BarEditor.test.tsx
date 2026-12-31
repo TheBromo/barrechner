@@ -84,9 +84,10 @@ describe("bar editor", () => {
     choose();
     await screen.findByText(/verschiedene Codes/);
     choose();
-    expect(await screen.findByText("TWINT-ID")).toBeTruthy();
+    expect(await screen.findByText((_, element) => element?.tagName === "STRONG" && element.textContent?.trim() === "TWINT QR-Code-Sticker")).toBeTruthy();
     expect(flow(/Nur Code zeigen/)).toMatchObject({ disabled: false, checked: true });
-    for (const name of [/Code mit Betrag.*TWINT-ID keinen Betrag/, /Bestellung mit Trinkgeld.*TWINT-ID keinen Betrag/]) expect(flow(name).disabled).toBe(true);
+    for (const name of [/Code mit Betrag.*keinen Betrag eintragen/, /Bestellung mit Trinkgeld.*keinen Betrag eintragen/]) expect(flow(name).disabled).toBe(true);
+    expect(screen.getByRole("link", { name: "TWINT Zahlungslink" }).getAttribute("href")).toMatch(/^https:\/\/www\.twint\.ch\/.*\/zahlungslink\/$/);
     click("Speichern");
     await waitFor(() => expect(saved().twintCode).toBe(id));
     await screen.findByRole("button", { name: "Änderungen veröffentlichen" });

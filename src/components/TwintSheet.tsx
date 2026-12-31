@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import { formatPrice } from "@/lib/format";
 import { LINK_PLATFORMS, MAX_TWINT_CODE_LENGTH, codeType, codeWithAmount, linkProvider, parsePaymentLink, readQrCodes, type CodeType } from "@/lib/twint";
@@ -18,20 +18,25 @@ type Mode = "code" | "amount" | "order";
 
 /** `image` is a drawing in `public/twint` that shows the steps of the payment, described by `steps`. */
 const MODES: { mode: Mode; title: string; text: string; image: string; steps: string }[] = [
-  { mode: "code", title: "Nur Code zeigen", text: "Der Gast tippt den Betrag selbst ein.", image: "/twint/code.svg", steps: "Das Team zeigt immer den gleichen Code. Der Gast scannt ihn und tippt den Betrag selbst ein. Das Team prüft die Zahlung auf dem Handy des Gasts. Geht mit TWINT-ID, TWINT-Link, RaiseNow und Payrexx." },
-  { mode: "amount", title: "Code mit Betrag", text: "Der Betrag ist schon eingetragen.", image: "/twint/betrag.svg", steps: "Das Team zeigt einen Code mit dem Betrag. Der Gast scannt ihn und muss nur noch bestätigen. Das Team prüft die Zahlung auf dem Handy des Gasts. Geht mit TWINT-Link, RaiseNow und Payrexx, nicht mit einer TWINT-ID." },
-  { mode: "order", title: "Bestellung mit Trinkgeld", text: "Der Gast sieht seine Bestellung, kann Trinkgeld geben und bezahlt dann.", image: "/twint/bestellung.svg", steps: "Das Team zeigt einen Code mit der Bestellung. Der Gast scannt ihn, sieht seine Bestellung, gibt Trinkgeld und bezahlt. Das Team prüft die Zahlung auf dem Handy des Gasts. Geht mit TWINT-Link, RaiseNow und Payrexx, nicht mit einer TWINT-ID." },
+  { mode: "code", title: "Nur Code zeigen", text: "Der Gast tippt den Betrag selbst ein.", image: "/twint/code.svg", steps: "Das Team zeigt immer den gleichen Code. Der Gast scannt ihn und tippt den Betrag selbst ein. Das Team prüft die Zahlung auf dem Handy des Gasts. Geht mit TWINT QR-Code-Sticker, TWINT Zahlungslink, RaiseNow und Payrexx." },
+  { mode: "amount", title: "Code mit Betrag", text: "Der Betrag ist schon eingetragen.", image: "/twint/betrag.svg", steps: "Das Team zeigt einen Code mit dem Betrag. Der Gast scannt ihn und muss nur noch bestätigen. Das Team prüft die Zahlung auf dem Handy des Gasts. Geht mit TWINT Zahlungslink, RaiseNow und Payrexx, nicht mit einem TWINT QR-Code-Sticker." },
+  { mode: "order", title: "Bestellung mit Trinkgeld", text: "Der Gast sieht seine Bestellung, kann Trinkgeld geben und bezahlt dann.", image: "/twint/bestellung.svg", steps: "Das Team zeigt einen Code mit der Bestellung. Der Gast scannt ihn, sieht seine Bestellung, gibt Trinkgeld und bezahlt. Das Team prüft die Zahlung auf dem Handy des Gasts. Geht mit TWINT Zahlungslink, RaiseNow und Payrexx, nicht mit einem TWINT QR-Code-Sticker." },
 ];
 
 const PLATFORM_NAMES: Record<CodeType, string> = {
-  id: "TWINT-ID", twint: LINK_PLATFORMS.twint.name, raisenow: LINK_PLATFORMS.raisenow.name, payrexx: LINK_PLATFORMS.payrexx.name, other: "Anderer Code",
+  sticker: "TWINT QR-Code-Sticker", twint: LINK_PLATFORMS.twint.name, raisenow: LINK_PLATFORMS.raisenow.name, payrexx: LINK_PLATFORMS.payrexx.name, other: "Anderer Code",
 };
 
 /** Logos in `public/platforms`. The README names their sources. */
-const PLATFORM_LOGOS: Partial<Record<CodeType, string>> = { id: "/platforms/twint.svg", twint: "/platforms/twint.svg", raisenow: "/platforms/raisenow.png", payrexx: "/platforms/payrexx.svg" };
+const PLATFORM_LOGOS: Partial<Record<CodeType, string>> = { sticker: "/platforms/twint.svg", twint: "/platforms/twint.svg", raisenow: "/platforms/raisenow.png", payrexx: "/platforms/payrexx.svg" };
 
-/** Names of the platforms that can take an amount, such as "A, B oder C". */
-const LINK_NAMES = new Intl.ListFormat("de-CH", { type: "disjunction" }).format(Object.values(LINK_PLATFORMS).map((platform) => platform.name));
+/** Links to the platforms that can take an amount, written as "A, B oder C". */
+function PlatformLinks() {
+  const platforms = Object.values(LINK_PLATFORMS);
+  return new Intl.ListFormat("de-CH", { type: "disjunction" }).formatToParts(platforms.map((platform) => platform.name)).map(({ type, value }, index) => (
+    type === "literal" ? value : <a key={index} href={platforms.find((platform) => platform.name === value)!.page} target="_blank" rel="noreferrer">{value}</a>
+  ));
+}
 
 type TwintSheetProps = {
   stored: Twint;
@@ -99,13 +104,15 @@ export default function TwintSheet({ stored, onSave, onClose }: TwintSheetProps)
       actions={<button className="primary-button" disabled={reading || (!code && !typed)}>{code ? "Speichern" : typed ? "Link verwenden" : "Zuerst Code einrichten"}</button>}>
       <div className="twint-setup">
         <section aria-labelledby="twint-code-title">
-          <h3 id="twint-code-title" className="text-xl font-bold">1. Code einrichten</h3>
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <h3 id="twint-code-title" className="text-xl font-bold">1. Code einrichten</h3>
+            {code && <button type="button" className="link-button" onClick={() => { setCode(""); setError(""); }}>Ändern</button>}
+          </div>
           {code ? (
             <div role="status" className="platform-card">
               {/* eslint-disable-next-line @next/next/no-img-element -- small logos gain nothing from the image optimizer. */}
               <span className="platform-sign">{PLATFORM_LOGOS[type] ? <img src={PLATFORM_LOGOS[type]} alt="" className="h-full w-full" /> : <Icon name="info" />}</span>
-              <span className="min-w-0 flex-1"><span className="muted block">Erkannt</span><strong className="block text-lg leading-tight">{PLATFORM_NAMES[type]}</strong></span>
-              <button type="button" className="secondary-button compact" onClick={() => { setCode(""); setError(""); }}>Ändern</button>
+              <span className="platform-name"><span className="muted block">Erkannt</span><strong>{PLATFORM_NAMES[type].split(" ").map((word) => <Fragment key={word}><span className="whitespace-nowrap">{word}</span> </Fragment>)}</strong></span>
             </div>
           ) : <>
             <button type="button" className="secondary-button" disabled={reading} onClick={() => input.current?.click()}><Icon name="camera" />{reading ? "Wird gelesen…" : "Code fotografieren oder Bild wählen"}</button>
@@ -126,15 +133,15 @@ export default function TwintSheet({ stored, onSave, onClose }: TwintSheetProps)
                   <input type="radio" name="twint-mode" disabled={!code || blocked} checked={Boolean(code) && mode === option.mode} onChange={() => setMode(option.mode)} />
                   <span>
                     <strong className="block">{option.title}</strong>
-                    <span className="muted block">{!blocked ? option.text : type === "id" ? "Geht nicht, weil eine TWINT-ID keinen Betrag aufnimmt." : "Geht nicht, weil wir diesen Code nicht kennen."}</span>
+                    <span className="muted block">{!blocked ? option.text : type === "sticker" ? "Beim QR-Code-Sticker können wir keinen Betrag eintragen." : "Bei diesem Code können wir keinen Betrag eintragen."}</span>
                   </span>
                 </label>
               );
             })}
           </fieldset>
-          {code && !takesAmount && <p className="muted">Für die anderen Abläufe brauchst du {LINK_NAMES}.</p>}
+          {code && !takesAmount && <p className="muted platform-links">Für die anderen Abläufe brauchst du einen Zahlungslink: <PlatformLinks />.</p>}
           {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG gains nothing from the image optimizer. */}
-          {code && <img src={flow.image} alt={flow.steps} width={350} height={334} className="mx-auto mt-4 h-auto w-full max-w-90" />}
+          {code && <img src={flow.image} alt={flow.steps} width={350} height={352} className="mx-auto mt-4 h-auto w-full max-w-90" />}
         </section>
         {code && <section aria-labelledby="twint-check-title">
           <h3 id="twint-check-title" className="text-xl font-bold">3. Code prüfen</h3>

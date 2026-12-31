@@ -42,7 +42,10 @@ export async function readQrCodes(file: Blob): Promise<string[]> {
 export type LinkProvider = "twint" | "raisenow" | "payrexx";
 
 type LinkPlatform = {
+  /** Name that the provider uses in German. */
   name: string;
+  /** Page on which a bar can get such a link. In English if we know no German one. */
+  page: string;
   /** Tells whether a link belongs to the platform. */
   matches: (link: URL) => boolean;
   /** Name and value of the parameters that set the amount, as the provider documents them. */
@@ -54,13 +57,15 @@ type LinkPlatform = {
 /** All platforms with payment links. To support another one, add it here and to `LinkProvider`. */
 export const LINK_PLATFORMS: Record<LinkProvider, LinkPlatform> = {
   twint: {
-    name: "TWINT-Link",
+    name: "TWINT Zahlungslink",
+    page: "https://www.twint.ch/geschaeftskunden/produkte/twint-im-onlineshop/zahlungslink/",
     matches: ({ hostname, pathname, searchParams }) => hostname === "go.twint.ch" && pathname === "/1/e/tw" && /^acq\../.test(searchParams.get("tw") ?? ""),
     amount: (amount) => ({ amount }),
     scanner: "TWINT-App",
   },
   raisenow: {
     name: "RaiseNow",
+    page: "https://www.raisenow.com/de-ch/produkte/twint/vereine",
     matches: ({ hostname, pathname }) => hostname === "pay.raisenow.io" && /^\/[a-z0-9]+\/?$/i.test(pathname),
     // `custom` keeps the guest from choosing another amount.
     amount: (amount) => ({ "amount.values": amount, "amount.custom": "false" }),
@@ -68,6 +73,7 @@ export const LINK_PLATFORMS: Record<LinkProvider, LinkPlatform> = {
   },
   payrexx: {
     name: "Payrexx",
+    page: "https://payrexx.com/en/terminal",
     matches: ({ hostname, pathname }) => /^[a-z0-9-]+\.payrexx\.com$/.test(hostname) && /\/vpos\/?$/.test(pathname),
     amount: (amount) => ({ amount, currency: "CHF" }),
     scanner: "Handykamera",
@@ -82,18 +88,18 @@ export function linkProvider(code: string): LinkProvider | null {
   return (Object.keys(LINK_PLATFORMS) as LinkProvider[]).find((provider) => LINK_PLATFORMS[provider].matches(link)) ?? null;
 }
 
-/** Kind of a code: a payment link, a `TWINT-ID` or something else. Only a payment link can take an amount. */
-export type CodeType = LinkProvider | "id" | "other";
+/** Kind of a code: a payment link, the code of a TWINT QR-Code-Sticker (`sticker`) or something else. Only a payment link can take an amount. */
+export type CodeType = LinkProvider | "sticker" | "other";
 
 /**
  * Finds out what kind of code this is.
  *
- * TWINT does not document the text in its stickers and print sheets, which we call TWINT-ID. The
+ * TWINT does not document the text in its stickers and print sheets. The
  * pattern comes from a print sheet of a bar: a UUID and a second number. The text does not show
  * whether the bar gave the code a fixed amount.
  */
 export function codeType(code: string): CodeType {
-  return linkProvider(code) ?? (/^\d{2}:[0-9a-f]{32}#[0-9a-f]{40}#/i.test(code) ? "id" : "other");
+  return linkProvider(code) ?? (/^\d{2}:[0-9a-f]{32}#[0-9a-f]{40}#/i.test(code) ? "sticker" : "other");
 }
 
 /**

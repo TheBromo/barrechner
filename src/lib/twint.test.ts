@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { codeWithAmount, linkProvider, parsePaymentLink } from "./twint";
+import { codeType, codeWithAmount, linkProvider, parsePaymentLink } from "./twint";
 
 const TWINT = "https://go.twint.ch/1/e/tw?tw=acq.abc_DE-1.";
 const RAISENOW = "https://pay.raisenow.io/pprjw";
@@ -11,6 +11,11 @@ it("recognises the payment links of three providers", () => {
     "", "02:abc#def", "https://example.com/?tw=acq.abc", "https://go.twint.ch.example.com/1/e/tw?tw=acq.abc", "https://go.twint.ch/1/e/tw", `${TWINT}#x`,
     "http://pay.raisenow.io/pprjw", "https://pay.raisenow.io/", "https://pay.raisenow.io@example.com/pprjw", "https://festbar.payrexx.com/de-CH/", "https://example.com/vpos",
   ]) expect(linkProvider(code), code).toBeNull();
+});
+
+it("tells plain TWINT codes from payment links and other codes", () => {
+  const plain = `02:${"0a".repeat(16)}#${"1f".repeat(20)}#`;
+  expect([plain, RAISENOW, "02:abc#def", "https://example.com"].map(codeType)).toEqual(["code", "raisenow", "other", "other"]);
 });
 
 it("completes a typed link and rejects others", () => {

@@ -52,6 +52,19 @@ export function linkProvider(code: string): LinkProvider | null {
   return null;
 }
 
+/** Kind of a code. Only a payment link can take an amount. */
+export type CodeType = LinkProvider | "code" | "other";
+
+/**
+ * Finds out what kind of code this is.
+ *
+ * TWINT does not document its plain codes. The pattern comes from a print sheet of a bar. The text
+ * does not show whether the bar gave the code a fixed amount.
+ */
+export function codeType(code: string): CodeType {
+  return linkProvider(code) ?? (/^\d{2}:[0-9a-f]{32}#[0-9a-f]{40}#/i.test(code) ? "code" : "other");
+}
+
 /**
  * Checks a payment link that the owner typed or pasted.
  *

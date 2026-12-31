@@ -9,8 +9,8 @@ const mocks = vi.hoisted(() => ({ save: vi.fn(), publish: vi.fn(), discard: vi.f
 vi.mock("@/app/dashboard/actions", () => ({ saveDraftAction: mocks.save, publishBarAction: mocks.publish, discardDraftAction: mocks.discard, renameBarAction: vi.fn(), uploadAssetAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => mocks.router }));
 
-const readQrCode = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/twint", async (original) => ({ ...await original<typeof import("@/lib/twint")>(), readQrCode }));
+const readQrCodes = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/twint", async (original) => ({ ...await original<typeof import("@/lib/twint")>(), readQrCodes }));
 
 import BarEditor from "./BarEditor";
 
@@ -74,19 +74,21 @@ describe("bar editor", () => {
     open(config, config);
     click("TWINT hinzufügen");
     const choose = () => fireEvent.change(screen.getByLabelText("Bild mit dem TWINT-Code"), { target: { files: [new File(["x"], "code.png", { type: "image/png" })] } });
-    readQrCode.mockResolvedValueOnce(null).mockResolvedValueOnce("https://example.com/twint");
+    readQrCodes.mockResolvedValueOnce([]).mockResolvedValueOnce(["a", "b"]).mockResolvedValueOnce(["02:example#code#"]);
     choose();
     expect((await screen.findByRole("alert")).textContent).toContain("Kein Code gefunden");
     expect(screen.getByRole("button", { name: "Code hochladen" })).toHaveProperty("disabled", true);
     choose();
+    await screen.findByText(/verschiedene Codes/);
+    choose();
     await screen.findByRole("img", { name: "TWINT-Code" });
     click("Speichern");
-    await waitFor(() => expect(saved().twintCode).toBe("https://example.com/twint"));
+    await waitFor(() => expect(saved().twintCode).toBe("02:example#code#"));
     await screen.findByRole("button", { name: "Änderungen veröffentlichen" });
     expect(saved()).not.toHaveProperty("twintMode");
     click("TWINT ändern");
     fireEvent.click(screen.getByRole("radio", { name: /Code mit Betrag/ }));
-    expect(screen.getByText(/enthält keinen Zahlungslink/)).toBeTruthy();
+    expect(screen.getByText(/kein Zahlungslink/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Zahlungslink angeben" })).toHaveProperty("disabled", true);
     type("Zahlungslink", "https://example.com/pay");
     expect(screen.getByRole("button", { name: "Link prüfen" })).toHaveProperty("disabled", true);

@@ -141,7 +141,7 @@ export default function TwintSheet({ stored, onSave, onClose }: TwintSheetProps)
           </fieldset>
           {code && !takesAmount && <p className="muted platform-links">Für die anderen Abläufe brauchst du einen Zahlungslink: <PlatformLinks />.</p>}
           {/* eslint-disable-next-line @next/next/no-img-element -- a small SVG gains nothing from the image optimizer. */}
-          {code && <img src={flow.image} alt={flow.steps} width={350} height={352} className="mx-auto mt-4 h-auto w-full max-w-90" />}
+          {code && <img src={flow.image} alt={flow.steps} width={350} height={368} className="mx-auto mt-4 h-auto w-full max-w-90" />}
         </section>
         {code && <section aria-labelledby="twint-check-title">
           <h3 id="twint-check-title" className="text-xl font-bold">3. Code prüfen</h3>

@@ -9,6 +9,7 @@ import { formatPrice } from "@/lib/format";
 import { DEFAULT_SIZE, hasSameContent, moveItem } from "@/lib/menu";
 import { themeVariables } from "@/lib/theme";
 import type { BarConfig, Category, Drink } from "@/lib/types";
+import BillOptionsSheet from "./BillOptionsSheet";
 import Calculator from "./Calculator";
 import { AppearanceSheet, CategorySheet, ConfirmSheet, DrinkSheet } from "./EditorSheets";
 import MenuBoard, { BarLogo } from "./MenuBoard";
@@ -23,6 +24,7 @@ type OpenSheet =
   | { kind: "appearance" }
   | { kind: "discard" }
   | { kind: "twint" }
+  | { kind: "bill" }
   | { kind: "category"; category: Category | null }
   // A new `round` gives the owner an empty form when they add several drinks in a row.
   | { kind: "drink"; category: Category; drink: Drink | null; round: number };
@@ -93,7 +95,8 @@ export default function BarEditor({ barId, slug, initial, published }: Props) {
   function saveTwintCode(code: string) {
     track(code ? "twint_code_saved" : "twint_code_removed");
     setNotice("");
-    update({ ...config, twintCode: code || undefined });
+    // A new code is meant to be used, so it shows even if TWINT was hidden before.
+    update({ ...config, twintCode: code || undefined, hiddenInBill: config.twintCode ? config.hiddenInBill : config.hiddenInBill?.filter((option) => option !== "twint") });
     close();
   }
 
@@ -126,6 +129,7 @@ export default function BarEditor({ barId, slug, initial, published }: Props) {
           <button type="button" className="add-row" onClick={() => setOpen({ kind: "category", category: null })}><Icon name="plus" />Kategorie</button>
           {ready && <button type="button" className="link-button mt-2" disabled={busy} onClick={() => void importMenu()}><Icon name="camera" />Neue Karte einlesen</button>}
           {ready && <button type="button" className="link-button" onClick={() => setOpen({ kind: "twint" })}><Icon name="qr" />{config.twintCode ? "TWINT-Code ändern" : "TWINT-Code hinzufügen"}</button>}
+          {ready && <button type="button" className="link-button" onClick={() => setOpen({ kind: "bill" })}><Icon name="card" />Rechnung anpassen</button>}
         </div>
       }>
         {(category) => (
@@ -179,6 +183,7 @@ export default function BarEditor({ barId, slug, initial, published }: Props) {
           onDelete={() => { setCategories(config.categories.map((item) => (item.id === open.category.id ? { ...item, drinks: item.drinks.filter((drink) => drink.id !== open.drink!.id) } : item))); close(); }} />
       )}
       {open?.kind === "twint" && <TwintSheet code={config.twintCode ?? ""} onSave={saveTwintCode} onClose={close} />}
+      {open?.kind === "bill" && <BillOptionsSheet config={config} onSave={(hidden) => { setNotice(""); update({ ...config, hiddenInBill: hidden.length ? hidden : undefined }); close(); }} onClose={close} />}
       {open?.kind === "discard" && <ConfirmSheet title="Änderungen verwerfen?" confirmLabel="Verwerfen" busy={busy} onConfirm={() => void discard()} onClose={close}>Der Rechner bleibt, wie er jetzt live ist.</ConfirmSheet>}
     </div>
   );

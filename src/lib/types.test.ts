@@ -15,6 +15,10 @@ describe("bar configuration", () => {
     config.categories[0].drinks[0].variants[0].price = -1;
     expect(() => sanitizeBarConfig(config)).toThrow("ungültiger Preis");
   });
+  it("keeps the hidden parts of the bill in a fixed order and drops unknown ones", () => {
+    expect(sanitizeBarConfig({ ...starterConfig(), hiddenInBill: ["card", "x", "cash", "card"] }).hiddenInBill).toEqual(["cash", "card"]);
+    for (const hiddenInBill of [[], ["x"], "cash", null]) expect(sanitizeBarConfig({ ...starterConfig(), hiddenInBill })).not.toHaveProperty("hiddenInBill");
+  });
   it("keeps the TWINT code exactly as it was read, and leaves it out if there is none", () => {
     expect(sanitizeBarConfig({ ...starterConfig(), twintCode: " https://example.com/A b " }).twintCode).toBe(" https://example.com/A b ");
     expect(sanitizeBarConfig({ ...starterConfig(), twintCode: "" })).not.toHaveProperty("twintCode");

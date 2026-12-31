@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Calculator from "./Calculator";
 import { encodeStoredOrder } from "@/lib/order-storage";
 import { starterConfig } from "@/lib/seed";
+import type { Menu } from "@/lib/types";
 import { track, trackOrder } from "@/lib/analytics";
 import { recordSale, voidSale } from "@/lib/sales-outbox";
 
@@ -116,6 +117,19 @@ describe("calculator", () => {
       .toEqual([["order_completed", 2, "card"], ["order_restored", 2, "card"], ["order_completed", 1, "cash"]]);
     expect(vi.mocked(recordSale).mock.calls.map(([slug, , lines, payment]) => [slug, lines.length, payment])).toEqual([["bar", 2, "card"], ["bar", 1, "cash"]]);
     expect(vi.mocked(voidSale).mock.calls).toEqual([["bar", { id: "sale" }]]);
+  });
+
+  it("shows only what the owner chose for the bill", () => {
+    const bill = (hiddenInBill: Menu["hiddenInBill"]) => {
+      cleanup(); localStorage.clear();
+      render(<Calculator menu={{ ...starterConfig(), twintCode: "https://example.com/twint", hiddenInBill }} slug="bar" />);
+      click("Lager 3 dl mehr"); click(/1 Getränk/);
+      return ["Mit Karte bezahlt", "Bar bezahlt", "TWINT-Code zeigen", "20.00 Franken dazu"].map((name) => screen.queryByRole("button", { name }) !== null);
+    };
+    expect(bill(undefined)).toEqual([true, true, true, true]);
+    expect(bill(["change"])).toEqual([true, true, true, false]);
+    expect(bill(["cash", "card"])).toEqual([false, false, true, false]);
+    expect(screen.queryByLabelText("Erhaltener Betrag")).toBeNull();
   });
 
   it("shows the TWINT code only if the bar has one, and records the payment", () => {

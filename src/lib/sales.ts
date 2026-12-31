@@ -19,7 +19,8 @@ function isSale(value: unknown): value is OutgoingSale {
   return typeof sale === "object" && sale !== null
     && typeof sale.id === "string" && UUID.test(sale.id)
     && Number.isInteger(sale.revision) && sale.revision > 0 && sale.revision < 2 ** 31
-    && typeof sale.byCard === "boolean" && typeof sale.voided === "boolean" && Number.isFinite(sale.soldAt)
+    && typeof sale.byCard === "boolean" && (sale.byTwint === undefined || typeof sale.byTwint === "boolean") && !(sale.byCard && sale.byTwint)
+    && typeof sale.voided === "boolean" && Number.isFinite(sale.soldAt)
     && Array.isArray(sale.lines) && sale.lines.length > 0 && sale.lines.length <= MAX_LINES
     && sale.lines.every((line) => typeof line?.key === "string" && Number.isInteger(line.qty) && line.qty > 0 && line.qty <= MAX_QUANTITY);
 }
@@ -68,9 +69,9 @@ export async function storeSales(slug: string, request: unknown): Promise<void> 
     const age = Math.max(0, sentAt - sale.soldAt);
     if (lines.includes(null) || age > MAX_AGE_MS) continue;
     await query(
-      `insert into sales(id, bar_id, by_card, lines, voided, sold_at) values($1, $2, $3, $4, $5, $6)
+      `insert into sales(id, bar_id, by_card, by_twint, lines, voided, sold_at) values($1, $2, $3, $4, $5, $6, $7)
        on conflict (id) do update set voided = sales.voided or excluded.voided where sales.bar_id = excluded.bar_id`,
-      [sale.id, barId, sale.byCard, JSON.stringify(lines), sale.voided, new Date(now - age)],
+      [sale.id, barId, sale.byCard, sale.byTwint ?? false, JSON.stringify(lines), sale.voided, new Date(now - age)],
     );
   }
 }
@@ -85,8 +86,9 @@ export type SalesReport = {
   quantity: number;
   cash: number;
   card: number;
+  twint: number;
   /** Most sold first. */
-  drinks: { drink: string; size: string; quantity: number; cardQuantity: number; amount: number }[];
+  drinks: { drink: string; size: string; quantity: number; cardQuantity: number; twintQuantity: number; amount: number }[];
   /** From the first to the last hour with sales. Empty if the report is about all days. */
   hours: { hour: number; orders: number; amount: number }[];
 };
@@ -106,11 +108,13 @@ export async function salesReport(barId: string, requested?: string): Promise<Sa
   const day = requested === "alle" ? null : days.find((item) => item === requested) ?? days[0] ?? null;
   const filter = `bar_id = $1 and not voided and ($2::date is null or ${DAY} = $2::date)`;
   const [drinks, orders] = await Promise.all([
-    query<SalesReport["drinks"][number] & { cardAmount: number }>(
+    query<SalesReport["drinks"][number] & { cardAmount: number; twintAmount: number }>(
       `select line->>'drink' as drink, line->>'size' as size, sum((line->>'qty')::int)::int as quantity,
          coalesce(sum((line->>'qty')::int) filter (where by_card), 0)::int as "cardQuantity",
+         coalesce(sum((line->>'qty')::int) filter (where by_twint), 0)::int as "twintQuantity",
          sum((line->>'qty')::int * (line->>'price')::bigint)::float8 as amount,
-         coalesce(sum((line->>'qty')::int * (line->>'price')::bigint) filter (where by_card), 0)::float8 as "cardAmount"
+         coalesce(sum((line->>'qty')::int * (line->>'price')::bigint) filter (where by_card), 0)::float8 as "cardAmount",
+         coalesce(sum((line->>'qty')::int * (line->>'price')::bigint) filter (where by_twint), 0)::float8 as "twintAmount"
        from sales cross join jsonb_array_elements(lines) as line
        where ${filter} group by 1, 2 order by quantity desc, amount desc, drink, size`,
       [barId, day],
@@ -124,6 +128,7 @@ export async function salesReport(barId: string, requested?: string): Promise<Sa
   ]);
   const amount = drinks.reduce((sum, item) => sum + item.amount, 0);
   const card = drinks.reduce((sum, item) => sum + item.cardAmount, 0);
+  const twint = drinks.reduce((sum, item) => sum + item.twintAmount, 0);
   const hours: SalesReport["hours"] = [];
   if (day && orders.length) {
     for (let position = orders[0].position; position <= orders[orders.length - 1].position; position += 1) {
@@ -132,9 +137,9 @@ export async function salesReport(barId: string, requested?: string): Promise<Sa
     }
   }
   return {
-    days, day, hours, card, cash: amount - card,
+    days, day, hours, card, twint, cash: amount - card - twint,
     orders: orders.reduce((sum, row) => sum + row.orders, 0),
     quantity: drinks.reduce((sum, item) => sum + item.quantity, 0),
-    drinks: drinks.map(({ drink, size, quantity, cardQuantity, amount: total }) => ({ drink, size, quantity, cardQuantity, amount: total })),
+    drinks: drinks.map(({ drink, size, quantity, cardQuantity, twintQuantity, amount: total }) => ({ drink, size, quantity, cardQuantity, twintQuantity, amount: total })),
   };
 }

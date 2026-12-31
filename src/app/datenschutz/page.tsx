@@ -35,18 +35,18 @@ export default function PrivacyPage() {
       <section>
         <h2>3. Wenn du den Rechner einer Bar benutzt</h2>
         <p>Die laufende Bestellung wird nur im Browser deines Geräts gespeichert, damit sie nach einem Neuladen noch da ist. Der Rechner selbst wird dort ebenfalls abgelegt, damit er ohne Internet funktioniert. Du kannst beides löschen, indem du die Websitedaten im Browser löschst.</p>
-        <p>Schliesst du eine Bestellung ab, speichern wir in unserer Datenbank die Getränke, ihre Grösse, Anzahl und Preise, den Zeitpunkt und ob bar oder mit Karte bezahlt wurde. Holst du sie zurück, vermerken wir das. Der Barbetreiber sieht daraus in seinem Konto, was wann verkauft wurde. Ohne Internet wartet die Bestellung im Browser deines Geräts, bis es wieder online ist. Wer bestellt oder bedient hat und auf welchem Gerät, speichern wir dabei nicht. Dieselben Angaben gehen auch in unsere Statistik (siehe Abschnitt 6).</p>
+        <p>Schliesst du eine Bestellung ab, speichern wir in unserer Datenbank die Getränke, ihre Grösse, Anzahl und Preise, den Zeitpunkt und ob bar, mit Karte oder mit TWINT bezahlt wurde. Holst du sie zurück, vermerken wir das. Der Barbetreiber sieht daraus in seinem Konto, was wann verkauft wurde. Ohne Internet wartet die Bestellung im Browser deines Geräts, bis es wieder online ist. Wer bestellt oder bedient hat und auf welchem Gerät, speichern wir dabei nicht. Dieselben Angaben gehen auch in unsere Statistik (siehe Abschnitt 6).</p>
       </section>
       <section>
         <h2>4. Wenn du ein Konto hast</h2>
         <p>Wir bearbeiten diese Daten, um dein Konto und deine Bars bereitzustellen:</p>
         <ul>
           <li><strong>Konto:</strong> E-Mail-Adresse, Zeitpunkt der Registrierung und Passwort. Das Passwort speichern wir nur als Hash, wir können es nicht lesen.</li>
-          <li><strong>Bar:</strong> Name, Webadresse, Getränke, Preise, Farben und Bilder, auch frühere veröffentlichte Versionen.</li>
+          <li><strong>Bar:</strong> Name, Webadresse, Getränke, Preise, Farben, Bilder und der Inhalt deines TWINT-Codes, auch frühere veröffentlichte Versionen.</li>
           <li><strong>Verkäufe:</strong> die abgeschlossenen Bestellungen aus dem Rechner deiner Bar (siehe Abschnitt 3). Nur du siehst sie in deinem Konto.</li>
           <li><strong>Passwort vergessen:</strong> Wir senden dir einen Link per E-Mail. Er ist eine Stunde gültig.</li>
         </ul>
-        <p>Eine veröffentlichte Bar ist öffentlich. Alle mit dem Link sehen Name, Getränke, Preise und Bilder. Auch hochgeladene Bilder sind über ihre Adresse öffentlich abrufbar.</p>
+        <p>Eine veröffentlichte Bar ist öffentlich. Alle mit dem Link sehen Name, Getränke, Preise, Bilder und den TWINT-Code, falls du einen hinterlegst. Das Foto des Codes wird nur auf deinem Gerät gelesen und nicht hochgeladen. Ob ein Gast bezahlt hat, erfahren wir von TWINT nicht. Auch hochgeladene Bilder sind über ihre Adresse öffentlich abrufbar.</p>
       </section>
       <section>
         <h2>5. Wenn du eine Getränkekarte hochlädst</h2>

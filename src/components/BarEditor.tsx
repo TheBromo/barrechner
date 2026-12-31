@@ -9,18 +9,23 @@ import { formatPrice } from "@/lib/format";
 import { DEFAULT_SIZE, hasSameContent, moveItem } from "@/lib/menu";
 import { themeVariables } from "@/lib/theme";
 import type { BarConfig, Category, Drink } from "@/lib/types";
+import BillOptionsSheet from "./BillOptionsSheet";
 import Calculator from "./Calculator";
 import { AppearanceSheet, CategorySheet, ConfirmSheet, DrinkSheet } from "./EditorSheets";
 import MenuBoard, { BarLogo } from "./MenuBoard";
 import PageColor from "./PageColor";
+import TwintSheet from "./TwintSheet";
 import { useAttempt } from "./useAttempt";
 import { useDraft } from "./useDraft";
-import { Icon } from "./ui";
+import { Icon, Sheet } from "./ui";
 
 /** The sheet that is open above the menu. `null` stands for a new category or drink. */
 type OpenSheet =
   | { kind: "appearance" }
   | { kind: "discard" }
+  | { kind: "settings" }
+  | { kind: "twint" }
+  | { kind: "bill" }
   | { kind: "category"; category: Category | null }
   // A new `round` gives the owner an empty form when they add several drinks in a row.
   | { kind: "drink"; category: Category; drink: Drink | null; round: number };
@@ -88,6 +93,14 @@ export default function BarEditor({ barId, slug, initial, published }: Props) {
     setOpen(another ? { kind: "drink", category: next, drink: null, round: Date.now() } : null);
   }
 
+  function saveTwintCode(code: string) {
+    track(code ? "twint_code_saved" : "twint_code_removed");
+    setNotice("");
+    // A new code is meant to be used, so it shows even if TWINT was hidden before.
+    update({ ...config, twintCode: code || undefined, hiddenInBill: config.twintCode ? config.hiddenInBill : config.hiddenInBill?.filter((option) => option !== "twint") });
+    close();
+  }
+
   const modes = (
     <div className="mode-switch" role="group" aria-label="Modus">
       <button type="button" aria-pressed={!testing} onClick={() => setTesting(false)}><Icon name="pencil" size={20} />Bearbeiten</button>
@@ -144,13 +157,14 @@ export default function BarEditor({ barId, slug, initial, published }: Props) {
       <footer className="calculator-footer edit-actions">
         {(error || saveError) && <p role="alert" className="form-message error block min-h-0 text-base">{error || saveError}</p>}
         {notice && <p role="status" className="block min-h-0 py-1 text-center text-base">{notice}</p>}
-        {saveError ? <button type="button" className="accent-button" disabled={saving} onClick={() => void flush()}>Nochmals speichern</button>
-          : !ready ? <button type="button" className="accent-button" disabled={busy} onClick={() => void importMenu()}><Icon name="camera" />Karte fotografieren</button>
-            : !published ? <button type="button" className="accent-button" disabled={busy} onClick={() => void publish()}>{busy ? "Bitte warten…" : "Bar veröffentlichen"}</button>
-              : changed ? <>
-                <button type="button" className="accent-button" disabled={busy} onClick={() => void publish()}>{busy ? "Bitte warten…" : "Änderungen veröffentlichen"}</button>
-                <button type="button" className="link-button" disabled={busy} onClick={() => setOpen({ kind: "discard" })}>Verwerfen</button>
-              </> : <Link href={`/dashboard/bars/${barId}/teilen`} className="accent-button"><Icon name="share" />Teilen</Link>}
+        <div className="flex gap-2">
+          {saveError ? <button type="button" className="accent-button" disabled={saving} onClick={() => void flush()}>Nochmals speichern</button>
+            : !ready ? <button type="button" className="accent-button" disabled={busy} onClick={() => void importMenu()}><Icon name="camera" />Karte fotografieren</button>
+              : !published || changed ? <button type="button" className="accent-button" disabled={busy} onClick={() => void publish()}>{busy ? "Bitte warten…" : published ? "Änderungen veröffentlichen" : "Bar veröffentlichen"}</button>
+                : <Link href={`/dashboard/bars/${barId}/teilen`} className="accent-button"><Icon name="share" />Teilen</Link>}
+          {ready && <button type="button" className="accent-button outlined settings-button" aria-label="Einstellungen" onClick={() => setOpen({ kind: "settings" })}><Icon name="settings" /></button>}
+        </div>
+        {ready && changed && !saveError && <button type="button" className="link-button" disabled={busy} onClick={() => setOpen({ kind: "discard" })}>Verwerfen</button>}
       </footer>
 
       {open?.kind === "appearance" && <AppearanceSheet config={config} barId={barId} slug={slug} published={published !== null} onClose={close} onRenamed={() => router.refresh()} onSave={(next) => { update(next); close(); }} />}
@@ -168,6 +182,18 @@ export default function BarEditor({ barId, slug, initial, published }: Props) {
           onSave={(drink, position, another) => saveDrink(open.category, drink, position, another)}
           onDelete={() => { setCategories(config.categories.map((item) => (item.id === open.category.id ? { ...item, drinks: item.drinks.filter((drink) => drink.id !== open.drink!.id) } : item))); close(); }} />
       )}
+      {open?.kind === "settings" && (
+        <Sheet label="Einstellungen" onClose={close}>
+          <h2 className="sheet-title">Einstellungen</h2>
+          <div className="card-list">
+            <button type="button" onClick={() => setOpen({ kind: "twint" })}><Icon name="qr" /><strong className="flex-1">{config.twintCode ? "TWINT-Code ändern" : "TWINT-Code hinzufügen"}</strong><Icon name="forward" /></button>
+            <button type="button" onClick={() => setOpen({ kind: "bill" })}><Icon name="card" /><strong className="flex-1">Rechnung anpassen</strong><Icon name="forward" /></button>
+          </div>
+          <button type="button" className="secondary-button" onClick={close}>Schliessen</button>
+        </Sheet>
+      )}
+      {open?.kind === "twint" && <TwintSheet code={config.twintCode ?? ""} onSave={saveTwintCode} onClose={() => setOpen({ kind: "settings" })} />}
+      {open?.kind === "bill" && <BillOptionsSheet config={config} onSave={(hidden) => { setNotice(""); update({ ...config, hiddenInBill: hidden.length ? hidden : undefined }); close(); }} onClose={() => setOpen({ kind: "settings" })} />}
       {open?.kind === "discard" && <ConfirmSheet title="Änderungen verwerfen?" confirmLabel="Verwerfen" busy={busy} onConfirm={() => void discard()} onClose={close}>Der Rechner bleibt, wie er jetzt live ist.</ConfirmSheet>}
     </div>
   );

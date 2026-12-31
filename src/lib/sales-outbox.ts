@@ -1,11 +1,16 @@
 import type { OrderLine } from "./order-storage";
 
+/** How the guest paid. */
+export type Payment = "cash" | "card" | "twint";
+
 /** A completed order on its way to the server. The server looks up names and prices in the published menu. */
 export type OutgoingSale = {
   id: string;
   /** Version of the menu that the prices came from. */
   revision: number;
   byCard: boolean;
+  /** Missing in sales that a device stored before TWINT was counted. */
+  byTwint?: boolean;
   /** Time of the sale on the clock of the device, in milliseconds. */
   soldAt: number;
   /** The team brought the order back, so it must not count. */
@@ -60,9 +65,9 @@ function put(slug: string, sale: OutgoingSale) {
  *
  * @returns The sale. Pass it to {@link voidSale} if the team brings the order back.
  */
-export function recordSale(slug: string, revision: number, order: OrderLine[], byCard: boolean): OutgoingSale {
+export function recordSale(slug: string, revision: number, order: OrderLine[], payment: Payment): OutgoingSale {
   const lines = order.map(({ key, qty }) => ({ key, qty }));
-  const sale = { id: crypto.randomUUID(), revision, byCard, soldAt: Date.now(), voided: false, lines };
+  const sale = { id: crypto.randomUUID(), revision, byCard: payment === "card", byTwint: payment === "twint", soldAt: Date.now(), voided: false, lines };
   put(slug, sale);
   return sale;
 }

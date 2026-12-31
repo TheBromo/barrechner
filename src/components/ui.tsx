@@ -20,6 +20,9 @@ const ICON_PATHS = {
   pencil: "M4 20l1-4L16 5l3 3L8 19z",
   play: "M7 5l11 7-11 7z",
   plus: "M12 5v14M5 12h14",
+  qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM20 14v2M14 20h2M19 19h1v1h-1z",
+  // "adjustments-horizontal" from Tabler Icons (MIT licence, https://tabler.io/icons).
+  settings: "M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 6l8 0M16 6l4 0M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 12l2 0M10 12l10 0M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 18l11 0M19 18l1 0",
   share: "M12 15V4M8 8l4-4 4 4M5 12v8h14v-8",
   trash: "M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5",
   up: "M12 19V5M6 11l6-6 6 6",
@@ -45,8 +48,8 @@ type SheetProps = {
   label: string;
   /** Called when the user closes the dialog. Stop rendering the sheet in response. */
   onClose: () => void;
-  /** `panel` slides in from the bottom, `page` fills the screen, and `bill` fills it in the colours of the bar. */
-  variant?: "panel" | "page" | "bill";
+  /** `panel` slides in from the bottom, `page` fills the screen, `bill` fills it in the colours of the bar, and `twint` fills it in white. */
+  variant?: "panel" | "page" | "bill" | "twint";
   children: ReactNode;
 };
 

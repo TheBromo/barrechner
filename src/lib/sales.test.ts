@@ -40,16 +40,21 @@ it("sums up drinks, payments and hours, and counts the night to the day before",
     sale({ byCard: true, lines: [{ key: "lager:3dl", qty: 1 }, { key: "weisswein:75cl", qty: 1 }] }),
   ]);
   expect(await salesReport(barId)).toEqual({
-    days: ["2026-07-04"], day: "2026-07-04", orders: 2, quantity: 4, cash: 1000, card: 4100,
+    days: ["2026-07-04"], day: "2026-07-04", orders: 2, quantity: 4, cash: 1000, card: 4100, twint: 0,
     drinks: [
-      { drink: "Lager", size: "3 dl", quantity: 3, cardQuantity: 1, amount: 1500 },
-      { drink: "Weisswein", size: "75 cl", quantity: 1, cardQuantity: 1, amount: 3600 },
+      { drink: "Lager", size: "3 dl", quantity: 3, cardQuantity: 1, twintQuantity: 0, amount: 1500 },
+      { drink: "Weisswein", size: "75 cl", quantity: 1, cardQuantity: 1, twintQuantity: 0, amount: 3600 },
     ],
     hours: [
       { hour: 22, orders: 1, amount: 1000 }, { hour: 23, orders: 0, amount: 0 }, { hour: 0, orders: 0, amount: 0 },
       { hour: 1, orders: 0, amount: 0 }, { hour: 2, orders: 1, amount: 4100 },
     ],
   });
+});
+
+it("counts TWINT separately from cash and card", async () => {
+  await send([sale({ byTwint: true }), sale({ byTwint: false }), sale({ byCard: true, byTwint: true })]);
+  expect(await salesReport(barId)).toMatchObject({ orders: 2, cash: 1000, card: 0, twint: 1000, drinks: [{ quantity: 4, cardQuantity: 0, twintQuantity: 2 }] });
 });
 
 it("filters by day and shows the latest day by default", async () => {

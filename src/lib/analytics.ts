@@ -1,8 +1,8 @@
 import type { PostHog } from "posthog-js/dist/module.slim.no-external";
 import type { OrderLine } from "./order-storage";
+import type { Payment } from "./sales-outbox";
 import { POSTHOG_HOST, POSTHOG_KEY, areaOf, browserTelemetryEnabled, cleanProperties, setupStep } from "./telemetry";
 
-type Payment = "cash" | "card";
 type OrderSummary = { payment: Payment; drinks: number; total_chf: number };
 
 /**
@@ -13,6 +13,7 @@ type OrderSummary = { payment: Payment; drinks: number; total_chf: number };
 type Events = {
   // Calculator
   bill_opened: undefined;
+  twint_code_shown: undefined;
   order_completed: OrderSummary;
   /** The team brought a completed order back. It counts as not sold until it is completed again. */
   order_restored: OrderSummary;
@@ -33,6 +34,8 @@ type Events = {
   bar_named: undefined;
   bar_published: { first: boolean };
   draft_discarded: undefined;
+  twint_code_saved: undefined;
+  twint_code_removed: undefined;
   calculator_tested: undefined;
   link_shared: undefined;
   qr_saved: undefined;
@@ -93,8 +96,7 @@ export function track<Name extends keyof Events>(event: Name, ...[properties]: E
 }
 
 /** Records the sale of an order, or takes it back if the order is `restored`. Prices are in Rappen. */
-export function trackOrder(event: "order_completed" | "order_restored", lines: OrderLine[], byCard: boolean) {
-  const payment = byCard ? "card" : "cash";
+export function trackOrder(event: "order_completed" | "order_restored", lines: OrderLine[], payment: Payment) {
   const sign = event === "order_restored" ? -1 : 1;
   track(event, {
     payment,

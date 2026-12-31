@@ -195,6 +195,7 @@
   .edit-row.hidden-drink > span { opacity: .6; }
   .add-row { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: center; gap: .5rem; margin-top: .75rem; border: 2px dashed var(--bar-border); border-radius: 14px; font-weight: 700; }
   .edit-actions { display: grid; gap: .5rem; }
+  .settings-button { width: 60px; flex: none; padding: 0; }
 
   .tenant-status { display: grid; min-height: 100dvh; place-items: center; align-content: center; gap: 1rem; background: #101a17; padding: 2rem; color: #f7f4ea; text-align: center; }
   .tenant-status h1 { font-size: 1.875rem; line-height: 1.1; font-weight: 900; letter-spacing: -.03em; }

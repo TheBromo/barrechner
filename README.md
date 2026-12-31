@@ -88,11 +88,11 @@ Unter `/dashboard/bars/{id}/verkauf` sehen Besitzer Umsatz, Getränke, Zahlungsa
 
 ## TWINT-Code
 
-Besitzer können im Editor ein Bild ihres eigenen TWINT-Codes wählen. `src/lib/twint.ts` liest den Code im Browser, das Bild wird nicht hochgeladen. Gespeichert wird nur der Text des Codes als `twintCode` in der Konfiguration der Bar, und der Rechner zeichnet ihn neu. Deshalb funktioniert die Anzeige auch ohne Internet. Der Gast gibt den Betrag selbst ein. Barrechner ist nicht mit TWINT verbunden und weiss nicht, ob eine Zahlung angekommen ist: Das Team bestätigt sie von Hand.
+Besitzer können im Editor unter «Einstellungen» ein Bild ihres eigenen TWINT-Codes wählen. `src/lib/twint.ts` liest den Code im Browser, das Bild wird nicht hochgeladen. Gespeichert wird nur der Text des Codes als `twintCode` in der Konfiguration der Bar, und der Rechner zeichnet ihn neu. Deshalb funktioniert die Anzeige auch ohne Internet. Der Gast gibt den Betrag selbst ein. Barrechner ist nicht mit TWINT verbunden und weiss nicht, ob eine Zahlung angekommen ist: Das Team bestätigt sie von Hand.
 
 ## Rechnung anpassen
 
-Besitzer wählen im Editor, was das Team in der Rechnung sieht: Bar, Rückgeld (Noten, Münzen und Betragsfeld), Karte und TWINT. Gespeichert wird nur, was ausgeblendet ist (`hiddenInBill`), deshalb zeigen bestehende Bars weiterhin alles. `src/lib/bill.ts` stellt sicher, dass immer eine Zahlungsart übrig bleibt.
+Besitzer wählen im Editor unter «Einstellungen», was das Team in der Rechnung sieht: Bar, Rückgeld (Noten, Münzen und Betragsfeld), Karte und TWINT. Gespeichert wird nur, was ausgeblendet ist (`hiddenInBill`), deshalb zeigen bestehende Bars weiterhin alles. `src/lib/bill.ts` stellt sicher, dass immer eine Zahlungsart übrig bleibt.
 
 ## Daten und Sicherheit
 

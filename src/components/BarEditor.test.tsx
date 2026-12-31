@@ -72,7 +72,7 @@ describe("bar editor", () => {
   it("lets the owner choose what the team sees in the bill", async () => {
     const config = { ...starterConfig("Bar"), twintCode: "https://example.com/twint" };
     open(config, config);
-    click("Rechnung anpassen");
+    click("Einstellungen"); click("Rechnung anpassen");
     const toggle = (name: RegExp) => fireEvent.click(screen.getByRole("switch", { name }));
     const preview = () => ["Mit Karte bezahlt", "Bar bezahlt", "TWINT-Code zeigen", "Der Gast gibt"].map((text) => screen.queryByText(text) !== null);
     expect(preview()).toEqual([true, true, true, true]);
@@ -85,7 +85,7 @@ describe("bar editor", () => {
     toggle(/^Bar/);
     click("Speichern");
     await waitFor(() => expect(saved().hiddenInBill).toEqual(["card", "twint"]));
-    click("Rechnung anpassen"); toggle(/^Karte/); toggle(/^TWINT/);
+    click("Einstellungen"); click("Rechnung anpassen"); toggle(/^Karte/); toggle(/^TWINT/);
     click("Speichern");
     await waitFor(() => expect(saved()).not.toHaveProperty("hiddenInBill"));
     expect(await screen.findByRole("link", { name: "Teilen" })).toBeTruthy();
@@ -94,7 +94,7 @@ describe("bar editor", () => {
   it("adds a TWINT code from a picture and removes it again", async () => {
     const config = starterConfig("Bar");
     open(config, config);
-    click("TWINT-Code hinzufügen");
+    click("Einstellungen"); click("TWINT-Code hinzufügen");
     const choose = () => fireEvent.change(screen.getByLabelText("Bild mit dem TWINT-Code"), { target: { files: [new File(["x"], "code.png", { type: "image/png" })] } });
     readQrCodes.mockResolvedValueOnce([]).mockResolvedValueOnce(["a", "b"]).mockResolvedValueOnce(["https://example.com/twint"]);
     choose();
@@ -107,7 +107,7 @@ describe("bar editor", () => {
     click("Speichern");
     await waitFor(() => expect(saved().twintCode).toBe("https://example.com/twint"));
     await screen.findByRole("button", { name: "Änderungen veröffentlichen" });
-    click("TWINT-Code ändern"); click("TWINT-Code entfernen");
+    click("Einstellungen"); click("TWINT-Code ändern"); click("TWINT-Code entfernen");
     await waitFor(() => expect(saved()).not.toHaveProperty("twintCode"));
     expect(await screen.findByRole("link", { name: "Teilen" })).toBeTruthy();
   });

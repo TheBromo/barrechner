@@ -161,6 +161,10 @@
   .note-button:active { background: var(--bar-text); color: var(--bar-bg); }
   .note-input { height: 48px; min-width: 0; flex: 1; text-align: center; font-weight: 700; }
   .accent-button.outlined { border-color: var(--bar-border); background: transparent; color: var(--bar-text); }
+  /* The end of the bill in the editor, smaller so that it fits below the switches. */
+  .bill-preview { overflow: hidden; zoom: .75; border-radius: 24px; padding-top: 1rem; }
+  .bill-preview .bill-total { padding-bottom: .75rem; }
+  .bill-preview .bill-total strong { font-size: 3rem; }
   .bill-footer .accent-button { padding-inline: .5rem; font-size: 1rem; }
   @media (max-height: 700px) {
     .sheet-bill .bill-back { min-height: 48px; }

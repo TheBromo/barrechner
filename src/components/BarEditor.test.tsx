@@ -69,6 +69,23 @@ describe("bar editor", () => {
     expect(saved().categories[0].drinks[0].name).toBe("Helles");
   });
 
+  it("lets the owner choose what the team sees in the bill", async () => {
+    const config = { ...starterConfig("Bar"), twintCode: "https://example.com/twint" };
+    open(config, config);
+    click("Rechnung anpassen");
+    const toggle = (name: RegExp) => fireEvent.click(screen.getByRole("switch", { name }));
+    toggle(/^Karte/); toggle(/^TWINT/); toggle(/^Bar/);
+    expect(screen.queryByRole("switch", { name: /^Rückgeld/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Mindestens eine Zahlungsart wählen" })).toHaveProperty("disabled", true);
+    toggle(/^Bar/);
+    click("Speichern");
+    await waitFor(() => expect(saved().hiddenInBill).toEqual(["card", "twint"]));
+    click("Rechnung anpassen"); toggle(/^Karte/); toggle(/^TWINT/);
+    click("Speichern");
+    await waitFor(() => expect(saved()).not.toHaveProperty("hiddenInBill"));
+    expect(await screen.findByRole("link", { name: "Teilen" })).toBeTruthy();
+  });
+
   it("adds a TWINT code from a picture and removes it again", async () => {
     const config = starterConfig("Bar");
     open(config, config);

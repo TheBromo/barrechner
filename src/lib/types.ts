@@ -1,3 +1,4 @@
+import { BILL_OPTIONS, type BillOption } from "./bill";
 import { MAX_TWINT_CODE_LENGTH, linkProvider } from "./twint";
 
 export type Variant = {
@@ -43,6 +44,8 @@ export type BarConfig = {
    * with the order on which they can add a tip (`order`). Missing if `twintCode` is shown as it is.
    */
   twintMode?: "amount" | "order";
+  /** Parts of the bill that the team does not see. Missing if it shows everything. */
+  hiddenInBill?: BillOption[];
   categories: Category[];
 };
 
@@ -189,6 +192,8 @@ export function sanitizeBarConfig(input: unknown): BarConfig {
   if (logoUrl && logoEmoji) throw new Error("Logo: Bitte wähle entweder ein Emoji oder ein Bild.");
 
   const twintCode = safeTwintCode(raw.twintCode);
+  const hidden: unknown[] = Array.isArray(raw.hiddenInBill) ? raw.hiddenInBill : [];
+  const hiddenInBill = BILL_OPTIONS.filter((option) => hidden.includes(option));
 
   return {
     schemaVersion: 1,
@@ -203,6 +208,7 @@ export function sanitizeBarConfig(input: unknown): BarConfig {
     },
     ...(twintCode ? { twintCode } : {}),
     ...((raw.twintMode === "amount" || raw.twintMode === "order") && linkProvider(twintCode) ? { twintMode: raw.twintMode } : {}),
+    ...(hiddenInBill.length ? { hiddenInBill } : {}),
     categories,
   };
 }

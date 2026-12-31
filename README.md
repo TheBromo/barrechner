@@ -100,6 +100,10 @@ Die Abläufe 2 und 3 brauchen einen Zahlungslink von TWINT (`https://go.twint.ch
 
 Barrechner ist nicht mit TWINT verbunden und weiss nicht, ob eine Zahlung angekommen ist: Das Team bestätigt sie von Hand.
 
+## Rechnung anpassen
+
+Besitzer wählen im Editor, was das Team in der Rechnung sieht: Bar, Rückgeld (Noten, Münzen und Betragsfeld), Karte und TWINT. Gespeichert wird nur, was ausgeblendet ist (`hiddenInBill`), deshalb zeigen bestehende Bars weiterhin alles. `src/lib/bill.ts` stellt sicher, dass immer eine Zahlungsart übrig bleibt.
+
 ## Daten und Sicherheit
 
 Was mit Daten passiert, steht für Besucher unter `/datenschutz`, die Nutzungsregeln unter `/agb`. Beide Texte beschreiben das tatsächliche Verhalten: Neue Dienste, Cookies oder Aufbewahrungsfristen müssen dort nachgeführt werden.

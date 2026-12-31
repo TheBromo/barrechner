@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { track, trackOrder } from "@/lib/analytics";
 import type { Drink, Menu, Variant } from "@/lib/types";
+import { visibleBillOptions } from "@/lib/bill";
 import { formatPrice, parsePrice } from "@/lib/format";
 import { guestOrderPath } from "@/lib/guest-order";
 import { DEFAULT_SIZE } from "@/lib/menu";
@@ -231,7 +232,7 @@ type BillProps = {
   order: OrderLine[];
   /** Total in Rappen. */
   total: number;
-  /** Without a TWINT code in the menu, the bill does not offer TWINT. */
+  /** Decides what the bill offers. */
   menu: Menu;
   preview: boolean;
   /** Called when the TWINT code is shown to the guest. */
@@ -247,12 +248,13 @@ type BillProps = {
  * The bill for the current order.
  *
  * Tap the notes and coins the guest hands over, or type the amount. The bill then shows how much is
- * missing or how much change to give back.
+ * missing or how much change to give back. The owner can hide this and each way to pay.
  */
 function Bill({ order, total, menu, preview, onTwintShown, onRemove, onClose, onDone }: BillProps) {
   const [given, setGiven] = useState("");
   const [twintOpen, setTwintOpen] = useState(false);
   const [guestViewOpen, setGuestViewOpen] = useState(false);
+  const shows = visibleBillOptions(menu);
   const amount = parsePrice(given);
   const changeDue = Number.isNaN(amount) ? null : amount - total;
   const [status, message] = changeDue === null ? ["", "Der Gast gibt"]
@@ -276,19 +278,23 @@ function Bill({ order, total, menu, preview, onTwintShown, onRemove, onClose, on
         ))}
       </ul>
       <div className="bill-footer">
-        <p role="status" className={`bill-message ${status}`}><span>{message}</span>{changeDue ? <strong>{formatPrice(Math.abs(changeDue))}</strong> : changeDue === 0 && <Icon name="check" size={28} />}</p>
-        <div className="money-grid">
-          {CASH_VALUES.map((value) => <button key={value} type="button" aria-label={`${formatPrice(value)} Franken dazu`} onClick={() => setGiven(formatPrice((Number.isNaN(amount) ? 0 : amount) + value))} className="note-button">{value < 100 ? formatPrice(value) : value / 100}</button>)}
-        </div>
-        <div className="flex gap-2">
-          <input inputMode="decimal" autoComplete="off" aria-label="Erhaltener Betrag" placeholder="Anderer Betrag" value={given} onChange={(event) => setGiven(event.target.value)} className="field-input note-input" />
-          {given && <button type="button" onClick={() => setGiven("")} aria-label="Betrag löschen" className="step-button h-auto"><Icon name="close" /></button>}
-        </div>
-        {menu.twintCode && <button type="button" className="accent-button outlined" onClick={() => { onTwintShown(); setTwintOpen(true); }}><Icon name="qr" />TWINT-Code zeigen</button>}
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" className="accent-button outlined" onClick={() => onDone("card")}><Icon name="card" />Mit Karte bezahlt</button>
-          <button type="button" className="accent-button" onClick={() => onDone("cash")}><Icon name="check" />Bar bezahlt</button>
-        </div>
+        {shows.change && <>
+          <p role="status" className={`bill-message ${status}`}><span>{message}</span>{changeDue ? <strong>{formatPrice(Math.abs(changeDue))}</strong> : changeDue === 0 && <Icon name="check" size={28} />}</p>
+          <div className="money-grid">
+            {CASH_VALUES.map((value) => <button key={value} type="button" aria-label={`${formatPrice(value)} Franken dazu`} onClick={() => setGiven(formatPrice((Number.isNaN(amount) ? 0 : amount) + value))} className="note-button">{value < 100 ? formatPrice(value) : value / 100}</button>)}
+          </div>
+          <div className="flex gap-2">
+            <input inputMode="decimal" autoComplete="off" aria-label="Erhaltener Betrag" placeholder="Anderer Betrag" value={given} onChange={(event) => setGiven(event.target.value)} className="field-input note-input" />
+            {given && <button type="button" onClick={() => setGiven("")} aria-label="Betrag löschen" className="step-button h-auto"><Icon name="close" /></button>}
+          </div>
+        </>}
+        {shows.twint && <button type="button" className={`accent-button ${shows.cash || shows.card ? "outlined" : ""}`} onClick={() => { onTwintShown(); setTwintOpen(true); }}><Icon name="qr" />TWINT-Code zeigen</button>}
+        {(shows.card || shows.cash) && (
+          <div className="flex gap-2 *:flex-1">
+            {shows.card && <button type="button" className={`accent-button ${shows.cash ? "outlined" : ""}`} onClick={() => onDone("card")}><Icon name="card" />Mit Karte bezahlt</button>}
+            {shows.cash && <button type="button" className="accent-button" onClick={() => onDone("cash")}><Icon name="check" />Bar bezahlt</button>}
+          </div>
+        )}
       </div>
       {menu.twintCode && twintOpen && <TwintPayment twint={menu} orderUrl={orderPath && `${location.origin}${orderPath}`} total={total} onShowOrder={() => setGuestViewOpen(true)} onPaid={() => onDone("twint")} onClose={() => setTwintOpen(false)} />}
       {menu.twintCode && guestViewOpen && (

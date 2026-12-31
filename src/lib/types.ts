@@ -1,5 +1,5 @@
 import { BILL_OPTIONS, type BillOption } from "./bill";
-import { MAX_TWINT_CODE_LENGTH } from "./twint";
+import { MAX_TWINT_CODE_LENGTH, linkProvider } from "./twint";
 
 export type Variant = {
   id: string;
@@ -37,8 +37,13 @@ export type BarConfig = {
   logoUrl: string;
   logoEmoji: string;
   theme: BarTheme;
-  /** Text of the QR code that guests scan to pay with TWINT. Missing if the bar has none. */
+  /** Text of the QR code that guests scan to pay with TWINT. It can be a payment link. Missing if the bar has none. */
   twintCode?: string;
+  /**
+   * What the guest gets if `twintCode` is a payment link: a code with the total (`amount`), or a page
+   * with the order on which they can add a tip (`order`). Missing if `twintCode` is shown as it is.
+   */
+  twintMode?: "amount" | "order";
   /** Parts of the bill that the team does not see. Missing if it shows everything. */
   hiddenInBill?: BillOption[];
   categories: Category[];
@@ -202,6 +207,7 @@ export function sanitizeBarConfig(input: unknown): BarConfig {
       accent: safeColor((raw.theme as Record<string, unknown> | undefined)?.accent, "Akzentfarbe"),
     },
     ...(twintCode ? { twintCode } : {}),
+    ...((raw.twintMode === "amount" || raw.twintMode === "order") && linkProvider(twintCode) ? { twintMode: raw.twintMode } : {}),
     ...(hiddenInBill.length ? { hiddenInBill } : {}),
     categories,
   };

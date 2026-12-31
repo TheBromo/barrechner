@@ -112,6 +112,15 @@ export async function findPublicBar(slug: string): Promise<PublicBarResult> {
   return target ? { kind: "redirect", slug: target.slug } : { kind: "missing" };
 }
 
+/** An earlier published version of an active bar, or `null` if it does not exist. */
+export async function findRevision(slug: string, version: number): Promise<BarConfig | null> {
+  const [row] = await query<{ config: BarConfig }>(
+    "select config from bar_revisions join bars on bars.id = bar_id where slug = $1 and version = $2 and status = 'active'",
+    [slug, version],
+  );
+  return row?.config ?? null;
+}
+
 export async function isSlugAvailable(slug: string): Promise<boolean> {
   const rows = await query(
     "select 1 from bars where slug = $1 union all select 1 from slug_redirects where old_slug = $1 and expires_at > now()",

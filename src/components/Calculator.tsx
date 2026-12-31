@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore, type CSSProperties, type Rea
 import { track, trackOrder } from "@/lib/analytics";
 import type { Drink, Menu, Variant } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
+import { guestOrderPath } from "@/lib/guest-order";
 import { DEFAULT_SIZE } from "@/lib/menu";
 import { themeVariables } from "@/lib/theme";
 import { platformOrigin } from "@/lib/urls";
@@ -11,6 +12,7 @@ import { decodeStoredOrder, encodeStoredOrder, type OrderLine } from "@/lib/orde
 import { recordSale, startSendingSales, voidSale, type OutgoingSale, type Payment } from "@/lib/sales-outbox";
 import BillFooter from "./BillFooter";
 import FeedbackSheet from "./FeedbackSheet";
+import GuestOrder from "./GuestOrder";
 import MenuBoard, { BarLogo } from "./MenuBoard";
 import PageColor, { BottomEdge } from "./PageColor";
 import { TwintPayment } from "./TwintCode";
@@ -199,7 +201,7 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
           : <p>Tippe auf ein Getränk</p>}
       </footer>
 
-      {billOpen && <Bill order={order} total={total} menu={menu} onTwintShown={() => { if (!preview) track("twint_code_shown"); }} onRemove={removeOne} onClose={() => setBillOpen(false)} onDone={completeOrder} />}
+      {billOpen && <Bill order={order} total={total} menu={menu} preview={preview} onTwintShown={() => { if (!preview) track("twint_code_shown"); }} onRemove={removeOne} onClose={() => setBillOpen(false)} onDone={completeOrder} />}
       {infoOpen && (
         <Sheet label="Info" onClose={() => setInfoOpen(false)}>
           <h2 className="sheet-title">Info</h2>
@@ -229,6 +231,7 @@ type BillProps = {
   total: number;
   /** Decides what the bill offers. */
   menu: Menu;
+  preview: boolean;
   /** Called when the TWINT code is shown to the guest. */
   onTwintShown: () => void;
   /** Removes one piece of the drink with this key. */
@@ -239,8 +242,11 @@ type BillProps = {
 };
 
 /** The bill for the current order. */
-function Bill({ order, total, menu, onTwintShown, onRemove, onClose, onDone }: BillProps) {
+function Bill({ order, total, menu, preview, onTwintShown, onRemove, onClose, onDone }: BillProps) {
   const [twintOpen, setTwintOpen] = useState(false);
+  const [guestViewOpen, setGuestViewOpen] = useState(false);
+  // The page of the guest shows the published menu, so it cannot show the order of a draft.
+  const orderPath = twintOpen && !preview && menu.twintMode === "order" ? guestOrderPath(menu, order) : null;
   return (
     <Sheet label="Rechnung" onClose={onClose} variant="bill">
       <BottomEdge color="var(--bar-surface)" />
@@ -257,7 +263,13 @@ function Bill({ order, total, menu, onTwintShown, onRemove, onClose, onDone }: B
         ))}
       </ul>
       <BillFooter menu={menu} total={total} onDone={onDone} onShowTwint={() => { onTwintShown(); setTwintOpen(true); }} />
-      {menu.twintCode && twintOpen && <TwintPayment code={menu.twintCode} total={total} onPaid={() => onDone("twint")} onClose={() => setTwintOpen(false)} />}
+      {menu.twintCode && twintOpen && <TwintPayment twint={menu} orderUrl={orderPath && `${location.origin}${orderPath}`} total={total} onShowOrder={() => setGuestViewOpen(true)} onPaid={() => onDone("twint")} onClose={() => setTwintOpen(false)} />}
+      {menu.twintCode && guestViewOpen && (
+        <Sheet label="Ansicht des Gasts" onClose={() => setGuestViewOpen(false)} variant="page">
+          <button type="button" className="bill-back" onClick={() => setGuestViewOpen(false)}><Icon name="back" />Zurück zum Test</button>
+          <GuestOrder bar={menu} link={menu.twintCode} preview lines={order.map((line) => ({ name: line.drinkName, size: line.variantLabel, price: line.price, qty: line.qty }))} />
+        </Sheet>
+      )}
     </Sheet>
   );
 }

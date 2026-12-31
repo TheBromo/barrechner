@@ -93,11 +93,11 @@ export default function BarEditor({ barId, slug, initial, published }: Props) {
     setOpen(another ? { kind: "drink", category: next, drink: null, round: Date.now() } : null);
   }
 
-  function saveTwintCode(code: string) {
-    track(code ? "twint_code_saved" : "twint_code_removed");
+  function saveTwint(twint: Pick<BarConfig, "twintCode" | "twintMode">) {
+    track(twint.twintCode ? "twint_code_saved" : "twint_code_removed");
     setNotice("");
     // A new code is meant to be used, so it shows even if TWINT was hidden before.
-    update({ ...config, twintCode: code || undefined, hiddenInBill: config.twintCode ? config.hiddenInBill : config.hiddenInBill?.filter((option) => option !== "twint") });
+    update({ ...config, twintCode: undefined, twintMode: undefined, ...twint, hiddenInBill: config.twintCode ? config.hiddenInBill : config.hiddenInBill?.filter((option) => option !== "twint") });
     close();
   }
 
@@ -186,13 +186,13 @@ export default function BarEditor({ barId, slug, initial, published }: Props) {
         <Sheet label="Einstellungen" onClose={close}>
           <h2 className="sheet-title">Einstellungen</h2>
           <div className="card-list">
-            <button type="button" onClick={() => setOpen({ kind: "twint" })}><Icon name="qr" /><strong className="flex-1">{config.twintCode ? "TWINT-Code ändern" : "TWINT-Code hinzufügen"}</strong><Icon name="forward" /></button>
+            <button type="button" onClick={() => setOpen({ kind: "twint" })}><Icon name="qr" /><strong className="flex-1">{config.twintCode ? "TWINT ändern" : "TWINT hinzufügen"}</strong><Icon name="forward" /></button>
             <button type="button" onClick={() => setOpen({ kind: "bill" })}><Icon name="card" /><strong className="flex-1">Rechnung anpassen</strong><Icon name="forward" /></button>
           </div>
           <button type="button" className="secondary-button" onClick={close}>Schliessen</button>
         </Sheet>
       )}
-      {open?.kind === "twint" && <TwintSheet code={config.twintCode ?? ""} onSave={saveTwintCode} onClose={() => setOpen({ kind: "settings" })} />}
+      {open?.kind === "twint" && <TwintSheet stored={config} onSave={saveTwint} onClose={() => setOpen({ kind: "settings" })} />}
       {open?.kind === "bill" && <BillOptionsSheet config={config} onSave={(hidden) => { setNotice(""); update({ ...config, hiddenInBill: hidden.length ? hidden : undefined }); close(); }} onClose={() => setOpen({ kind: "settings" })} />}
       {open?.kind === "discard" && <ConfirmSheet title="Änderungen verwerfen?" confirmLabel="Verwerfen" busy={busy} onConfirm={() => void discard()} onClose={close}>Der Rechner bleibt, wie er jetzt live ist.</ConfirmSheet>}
     </div>

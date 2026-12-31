@@ -88,7 +88,17 @@ Unter `/dashboard/bars/{id}/verkauf` sehen Besitzer Umsatz, Getränke, Zahlungsa
 
 ## TWINT-Code
 
-Besitzer können im Editor unter «Einstellungen» ein Bild ihres eigenen TWINT-Codes wählen. `src/lib/twint.ts` liest den Code im Browser, das Bild wird nicht hochgeladen. Gespeichert wird nur der Text des Codes als `twintCode` in der Konfiguration der Bar, und der Rechner zeichnet ihn neu. Deshalb funktioniert die Anzeige auch ohne Internet. Der Gast gibt den Betrag selbst ein. Barrechner ist nicht mit TWINT verbunden und weiss nicht, ob eine Zahlung angekommen ist: Das Team bestätigt sie von Hand.
+Besitzer können im Editor unter «Einstellungen» ein Bild ihres eigenen TWINT-Codes wählen. `src/lib/twint.ts` liest den Code im Browser, das Bild wird nicht hochgeladen. Gespeichert wird nur der Text des Codes als `twintCode` in der Konfiguration der Bar, und der Rechner zeichnet ihn neu. Deshalb funktioniert die Anzeige auch ohne Internet.
+
+Besitzer richten zuerst den Code ein. Der Editor erkennt die Plattform (`codeType`): [TWINT QR-Code-Sticker](https://www.twint.ch/geschaeftskunden/produkte/twint-vor-ort/qr-code-sticker/) (auch als Druckbogen), [TWINT Zahlungslink](https://www.twint.ch/geschaeftskunden/produkte/twint-im-onlineshop/zahlungslink/), RaiseNow, Payrexx oder einen anderen Code. Weitere Plattformen mit Zahlungslinks kommen in `LINK_PLATFORMS`. Die Logos in `public/platforms` stammen von den Anbietern: Payrexx aus der [Logo-Sammlung](https://payrexx.com/en-ch/downloads) (unverändert), RaiseNow aus dem [Press Kit](https://www.raisenow.com/en-ch/about/press) (Rand gekürzt) und das TWINT-Symbol aus dem npm-Paket `@raisenow/tamaro-core` (ausgeschnitten). TWINT erlaubt das Symbol ohne Schriftzug nur, wenn «TWINT» daneben geschrieben steht. Es braucht seinen schwarzen Hintergrund und rundum freien Platz, mindestens so viel wie die senkrechte Seite des Sechsecks (in Ausnahmen die Hälfte). Im Lauftext und in Knöpfen steht nur «TWINT» als Text. Danach wählen Besitzer einen von drei Abläufen. Abläufe, die mit dem Code nicht gehen, sind gesperrt und nennen den Grund:
+
+1. **Nur Code zeigen:** Der Code bleibt unverändert, und der Gast gibt den Betrag selbst ein.
+2. **Code mit Betrag** (`twintMode: "amount"`): Der Rechner hängt das Total an einen Zahlungslink und zeichnet für jede Bestellung einen eigenen Code.
+3. **Bestellung mit Trinkgeld** (`twintMode: "order"`): Der Code führt auf `{barname}.barrechner.ch/bestellung`. Dort sieht der Gast seine Bestellung, wählt ein Trinkgeld und öffnet den Zahlungslink mit dem neuen Total. Die Adresse enthält nur die Version der Karte, Positionen und Anzahl (`src/lib/guest-order.ts`). Namen und Preise liest der Server aus dieser Version. Die Bestellung wird dafür nicht gespeichert, und das Trinkgeld erscheint nicht in den Verkäufen.
+
+Die Abläufe 2 und 3 brauchen einen Zahlungslink von TWINT (`https://go.twint.ch/1/e/tw?tw=acq.…`), RaiseNow (`https://pay.raisenow.io/…`) oder dem Terminal von Payrexx (`https://….payrexx.com/…/vpos`).
+
+Barrechner ist nicht mit TWINT verbunden und weiss nicht, ob eine Zahlung angekommen ist: Das Team bestätigt sie von Hand.
 
 ## Rechnung anpassen
 

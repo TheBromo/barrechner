@@ -187,6 +187,32 @@
   .twint-guest .twint-qr { min-height: 0; flex: 1; }
   .twint-actions { display: grid; flex: none; gap: .75rem; padding: .5rem 1rem max(1rem, env(safe-area-inset-bottom)); text-align: center; }
 
+  /* The page on which guests see their order. */
+  .guest-order { display: flex; min-height: 100dvh; flex: 1; flex-direction: column; }
+  .guest-order > * { width: 100%; max-width: 30rem; margin-inline: auto; }
+  .guest-order-body { display: grid; flex: 1; align-content: start; gap: 1rem; padding: .75rem 1rem 1.5rem; }
+  .guest-order-lines li { display: flex; min-height: 48px; align-items: center; gap: .5rem; border-bottom: 1px solid var(--bar-surface-strong); font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
+  .guest-order .note-button[aria-pressed="true"] { border-color: var(--bar-text); background: var(--bar-text); color: var(--bar-bg); }
+  .guest-order-footer { position: sticky; bottom: 0; display: grid; gap: .625rem; background: var(--bar-surface); padding: .875rem 1rem max(1rem, env(safe-area-inset-bottom)); font-variant-numeric: tabular-nums; }
+
+  /* Three ways to pay with TWINT. */
+  .twint-setup, .twint-setup > section { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .twint-setup { gap: 3rem; padding-block: .5rem 1.5rem; }
+  .twint-setup > section { gap: 1rem; }
+  .option-list label { cursor: pointer; gap: 1rem; padding: 1rem; }
+  .option-list .muted { margin-top: .25rem; }
+  .option-list label[data-disabled] { cursor: default; background: #f0eee7; }
+  .option-list label[data-disabled] strong { color: #52615c; }
+  /* The line height keeps the links far enough apart for a finger. */
+  .platform-links { line-height: 2.25; }
+  .platform-links a { color: #101a17; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  /* TWINT asks for free space around its symbol: at least the vertical side of the hexagon, which is 18.5px here. */
+  .platform-card { display: flex; align-items: center; gap: 1.25rem; border: 2px solid #1f704c; border-radius: 18px; background: #fff; padding: 1.25rem; }
+  .platform-sign { display: grid; width: 3rem; height: 3rem; flex: none; place-items: center; }
+  .platform-name { min-width: 0; }
+  .platform-name strong { display: block; font-size: 1.125rem; line-height: 1.25; }
+  .option-list input { width: 1.5rem; height: 1.5rem; flex: none; accent-color: #1f704c; }
+
   /* Editing happens inside the same calculator. */
   .mode-switch { display: flex; flex: none; gap: .25rem; padding: 0 1rem .625rem; }
   .mode-switch button { display: flex; min-height: 46px; flex: 1; align-items: center; justify-content: center; gap: .5rem; border: 1px solid var(--bar-surface-strong); border-radius: 14px; font-weight: 700; }

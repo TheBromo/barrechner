@@ -5,7 +5,7 @@ import { useState } from "react";
 import { saveDraftAction } from "@/app/dashboard/actions";
 import { track } from "@/lib/analytics";
 import type { BarConfig, Category } from "@/lib/types";
-import { FileButton, IMPORT_NOTE, ImportFailed, ImportProgress, ImportReview, StepHeader } from "./ImportParts";
+import { FileButton, ImportFailed, ImportNote, ImportProgress, ImportReview, StepHeader } from "./ImportParts";
 import { useAttempt } from "./useAttempt";
 import { useMenuImport } from "./useMenuImport";
 import { useUnloadWarning } from "./useUnloadWarning";
@@ -56,7 +56,7 @@ export default function MenuReimport({ barId, config }: { barId: string; config:
         : state.status === "failed" ? <ImportFailed error={state.error} onRetry={() => void start(barId, file!)} onFile={choose}><button type="button" className="link-button" onClick={() => router.push(editor)}>Von Hand eintragen</button></ImportFailed>
           : <>
             <main className="screen-body"><h1 className="screen-title">Fotografiere deine Getränkekarte</h1>{filled && <p>Danach entscheidest du, ob sie die bisherige Karte ersetzt oder ergänzt.</p>}</main>
-            <div className="screen-actions"><FileButton label="Foto oder PDF wählen" onFile={choose} /><p className="muted text-center">{IMPORT_NOTE}</p></div>
+            <div className="screen-actions"><FileButton label="Foto oder PDF wählen" onFile={choose} /><ImportNote /></div>
           </>}
     </div>
   );

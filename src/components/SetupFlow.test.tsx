@@ -58,6 +58,16 @@ describe("setup flow", () => {
   });
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+  it("links to the bars of signed-in owners and to Mistral AI", () => {
+    const { rerender } = render(<SetupFlow key="out" signedIn={false} landing />);
+    expect(screen.queryByRole("link", { name: "Meine Bars" })).toBeNull();
+    rerender(<SetupFlow key="in" signedIn landing />);
+    expect(screen.getByRole("link", { name: "Meine Bars" }).getAttribute("href")).toBe("/dashboard");
+    // A chosen file would be lost if the link replaced this page.
+    const mistral = screen.getByRole("link", { name: "Mistral AI" });
+    expect([mistral.getAttribute("href"), mistral.getAttribute("target")]).toEqual(["https://mistral.ai", "_blank"]);
+  });
+
   it("goes from the photo over the account to a live bar", async () => {
     const { container } = render(<SetupFlow signedIn={false} landing />);
     pick(container, photo);

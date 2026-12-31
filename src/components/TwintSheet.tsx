@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import { formatPrice } from "@/lib/format";
 import { LINK_PLATFORMS, MAX_TWINT_CODE_LENGTH, codeType, codeWithAmount, linkProvider, parsePaymentLink, readQrCodes, type CodeType } from "@/lib/twint";
@@ -27,11 +27,8 @@ const PLATFORM_NAMES: Record<CodeType, string> = {
   id: "TWINT-ID", twint: LINK_PLATFORMS.twint.name, raisenow: LINK_PLATFORMS.raisenow.name, payrexx: LINK_PLATFORMS.payrexx.name, other: "Anderer Code",
 };
 
-// eslint-disable-next-line @next/next/no-img-element -- a small SVG gains nothing from the image optimizer.
-const TWINT_LOGO = <img src="/platforms/twint.svg" alt="" className="h-full w-full" />;
-
-/** Logo of each platform. */
-const PLATFORM_SIGNS: Record<CodeType, ReactNode> = { id: TWINT_LOGO, twint: TWINT_LOGO, raisenow: "R", payrexx: "P", other: <Icon name="info" /> };
+/** Logos in `public/platforms`. The README names their sources. */
+const PLATFORM_LOGOS: Partial<Record<CodeType, string>> = { id: "/platforms/twint.svg", twint: "/platforms/twint.svg", raisenow: "/platforms/raisenow.png", payrexx: "/platforms/payrexx.svg" };
 
 /** Names of the platforms that can take an amount, such as "A, B oder C". */
 const LINK_NAMES = new Intl.ListFormat("de-CH", { type: "disjunction" }).format(Object.values(LINK_PLATFORMS).map((platform) => platform.name));
@@ -104,7 +101,8 @@ export default function TwintSheet({ stored, onSave, onClose }: TwintSheetProps)
         <h3 id="twint-code-title" className="text-lg font-bold">1. Code einrichten</h3>
         {code ? (
           <div role="status" className="platform-card">
-            <span className="platform-sign" aria-hidden="true">{PLATFORM_SIGNS[type]}</span>
+            {/* eslint-disable-next-line @next/next/no-img-element -- small logos gain nothing from the image optimizer. */}
+            <span className="platform-sign">{PLATFORM_LOGOS[type] ? <img src={PLATFORM_LOGOS[type]} alt="" className="h-full w-full" /> : <Icon name="info" />}</span>
             <span className="min-w-0 flex-1"><span className="muted block">Erkannt</span><strong className="block text-lg leading-tight">{PLATFORM_NAMES[type]}</strong></span>
             <button type="button" className="secondary-button compact" onClick={() => { setCode(""); setError(""); }}>Ändern</button>
           </div>

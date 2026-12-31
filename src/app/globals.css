@@ -197,7 +197,7 @@
   .option-list label[data-disabled] strong { color: #52615c; }
   .option-reason { display: block; margin-top: .25rem; font-size: .9375rem; line-height: 1.4; font-weight: 700; }
   .platform-card { display: flex; align-items: center; gap: .75rem; border: 2px solid #1f704c; border-radius: 18px; background: #fff; padding: .75rem; }
-  .platform-sign { display: grid; overflow: hidden; width: 3rem; height: 3rem; flex: none; place-items: center; border-radius: 12px; background: #101a17; color: #fff; font-size: 1.5rem; font-weight: 800; }
+  .platform-sign { display: grid; overflow: hidden; width: 3rem; height: 3rem; flex: none; place-items: center; border-radius: 10px; }
   .platform-card .compact { width: auto; }
   .option-list input { width: 1.5rem; height: 1.5rem; flex: none; accent-color: #1f704c; }
 

@@ -72,7 +72,7 @@ describe("bar editor", () => {
   it("lets the owner choose what the team sees in the bill", async () => {
     const config = { ...starterConfig("Bar"), twintCode: "https://example.com/twint" };
     open(config, config);
-    click("Rechnung anpassen");
+    click("Einstellungen"); click("Rechnung anpassen");
     const toggle = (name: RegExp) => fireEvent.click(screen.getByRole("switch", { name }));
     const preview = () => ["Mit Karte bezahlt", "Bar bezahlt", "TWINT-Code zeigen", "Der Gast gibt"].map((text) => screen.queryByText(text) !== null);
     expect(preview()).toEqual([true, true, true, true]);
@@ -85,7 +85,7 @@ describe("bar editor", () => {
     toggle(/^Bar/);
     click("Speichern");
     await waitFor(() => expect(saved().hiddenInBill).toEqual(["card", "twint"]));
-    click("Rechnung anpassen"); toggle(/^Karte/); toggle(/^TWINT/);
+    click("Einstellungen"); click("Rechnung anpassen"); toggle(/^Karte/); toggle(/^TWINT/);
     click("Speichern");
     await waitFor(() => expect(saved()).not.toHaveProperty("hiddenInBill"));
     expect(await screen.findByRole("link", { name: "Teilen" })).toBeTruthy();
@@ -94,7 +94,7 @@ describe("bar editor", () => {
   it("adds a TWINT code from a picture and removes it again", async () => {
     const config = starterConfig("Bar");
     open(config, config);
-    click("TWINT hinzufügen");
+    click("Einstellungen"); click("TWINT hinzufügen");
     const choose = () => fireEvent.change(screen.getByLabelText("Bild mit dem TWINT-Code"), { target: { files: [new File(["x"], "code.png", { type: "image/png" })] } });
     const id = `02:${"0a".repeat(16)}#${"1f".repeat(20)}#`;
     const flow = (name: RegExp) => screen.getByRole<HTMLInputElement>("radio", { name });
@@ -114,7 +114,7 @@ describe("bar editor", () => {
     await waitFor(() => expect(saved().twintCode).toBe(id));
     await screen.findByRole("button", { name: "Änderungen veröffentlichen" });
     expect(saved()).not.toHaveProperty("twintMode");
-    click("TWINT ändern"); click("Ändern");
+    click("Einstellungen"); click("TWINT ändern"); click("Ändern");
     type("Oder Zahlungslink einfügen", "https://example.com/pay");
     click("Link verwenden");
     expect(screen.getByRole("alert").textContent).toContain("Diesen Link kennen wir nicht");
@@ -125,12 +125,12 @@ describe("bar editor", () => {
     expect(screen.getByText(/mit der Handykamera/)).toBeTruthy();
     click("Speichern");
     await waitFor(() => expect(saved()).toMatchObject({ twintCode: "https://pay.raisenow.io/abcde", twintMode: "amount" }));
-    click("TWINT ändern");
+    click("Einstellungen"); click("TWINT ändern");
     fireEvent.click(flow(/Bestellung mit Trinkgeld/));
     expect(screen.getByRole("img", { name: /gibt Trinkgeld und bezahlt/ }).getAttribute("src")).toBe("/twint/bestellung.svg");
     click("Speichern");
     await waitFor(() => expect(saved()).toMatchObject({ twintCode: "https://pay.raisenow.io/abcde", twintMode: "order" }));
-    click("TWINT ändern"); click("TWINT entfernen");
+    click("Einstellungen"); click("TWINT ändern"); click("TWINT entfernen");
     await waitFor(() => expect(saved()).not.toHaveProperty("twintCode"));
     expect(await screen.findByRole("link", { name: "Teilen" })).toBeTruthy();
   });

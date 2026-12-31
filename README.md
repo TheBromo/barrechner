@@ -88,7 +88,7 @@ Unter `/dashboard/bars/{id}/verkauf` sehen Besitzer Umsatz, Getränke, Zahlungsa
 
 ## TWINT-Code
 
-Besitzer können im Editor ein Bild ihres eigenen TWINT-Codes wählen. `src/lib/twint.ts` liest den Code im Browser, das Bild wird nicht hochgeladen. Gespeichert wird nur der Text des Codes als `twintCode` in der Konfiguration der Bar, und der Rechner zeichnet ihn neu. Deshalb funktioniert die Anzeige auch ohne Internet.
+Besitzer können im Editor unter «Einstellungen» ein Bild ihres eigenen TWINT-Codes wählen. `src/lib/twint.ts` liest den Code im Browser, das Bild wird nicht hochgeladen. Gespeichert wird nur der Text des Codes als `twintCode` in der Konfiguration der Bar, und der Rechner zeichnet ihn neu. Deshalb funktioniert die Anzeige auch ohne Internet.
 
 Besitzer richten zuerst den Code ein. Der Editor erkennt die Plattform (`codeType`): [TWINT QR-Code-Sticker](https://www.twint.ch/geschaeftskunden/produkte/twint-vor-ort/qr-code-sticker/) (auch als Druckbogen), [TWINT Zahlungslink](https://www.twint.ch/geschaeftskunden/produkte/twint-im-onlineshop/zahlungslink/), RaiseNow, Payrexx oder einen anderen Code. Weitere Plattformen mit Zahlungslinks kommen in `LINK_PLATFORMS`. Die Logos in `public/platforms` stammen von den Anbietern: Payrexx aus der [Logo-Sammlung](https://payrexx.com/en-ch/downloads) (unverändert), RaiseNow aus dem [Press Kit](https://www.raisenow.com/en-ch/about/press) (Rand gekürzt) und das TWINT-Symbol aus dem npm-Paket `@raisenow/tamaro-core` (ausgeschnitten). TWINT erlaubt das Symbol ohne Schriftzug nur, wenn «TWINT» daneben geschrieben steht. Es braucht seinen schwarzen Hintergrund und rundum freien Platz, mindestens so viel wie die senkrechte Seite des Sechsecks (in Ausnahmen die Hälfte). Im Lauftext und in Knöpfen steht nur «TWINT» als Text. Danach wählen Besitzer einen von drei Abläufen. Abläufe, die mit dem Code nicht gehen, sind gesperrt und nennen den Grund:
 
@@ -102,7 +102,7 @@ Barrechner ist nicht mit TWINT verbunden und weiss nicht, ob eine Zahlung angeko
 
 ## Rechnung anpassen
 
-Besitzer wählen im Editor, was das Team in der Rechnung sieht: Bar, Rückgeld (Noten, Münzen und Betragsfeld), Karte und TWINT. Gespeichert wird nur, was ausgeblendet ist (`hiddenInBill`), deshalb zeigen bestehende Bars weiterhin alles. `src/lib/bill.ts` stellt sicher, dass immer eine Zahlungsart übrig bleibt.
+Besitzer wählen im Editor unter «Einstellungen», was das Team in der Rechnung sieht: Bar, Rückgeld (Noten, Münzen und Betragsfeld), Karte und TWINT. Gespeichert wird nur, was ausgeblendet ist (`hiddenInBill`), deshalb zeigen bestehende Bars weiterhin alles. `src/lib/bill.ts` stellt sicher, dass immer eine Zahlungsart übrig bleibt.
 
 ## Daten und Sicherheit
 

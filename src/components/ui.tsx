@@ -21,7 +21,8 @@ const ICON_PATHS = {
   play: "M7 5l11 7-11 7z",
   plus: "M12 5v14M5 12h14",
   qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM20 14v2M14 20h2M19 19h1v1h-1z",
-  settings: "M3.5 5.5H12.75M17.25 5.5H20.5M12.75 5.5a2.25 2.25 0 1 0 4.5 0a2.25 2.25 0 1 0 -4.5 0M3.5 12H6.25M10.75 12H20.5M6.25 12a2.25 2.25 0 1 0 4.5 0a2.25 2.25 0 1 0 -4.5 0M3.5 18.5H12.75M17.25 18.5H20.5M12.75 18.5a2.25 2.25 0 1 0 4.5 0a2.25 2.25 0 1 0 -4.5 0",
+  // "adjustments-horizontal" from Tabler Icons (MIT licence, https://tabler.io/icons).
+  settings: "M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 6l8 0M16 6l4 0M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 12l2 0M10 12l10 0M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M4 18l11 0M19 18l1 0",
   share: "M12 15V4M8 8l4-4 4 4M5 12v8h14v-8",
   trash: "M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5",
   up: "M12 19V5M6 11l6-6 6 6",

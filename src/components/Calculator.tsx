@@ -9,6 +9,7 @@ import { themeVariables } from "@/lib/theme";
 import { platformOrigin } from "@/lib/urls";
 import { decodeStoredOrder, encodeStoredOrder, type OrderLine } from "@/lib/order-storage";
 import { recordSale, startSendingSales, voidSale, type OutgoingSale, type Payment } from "@/lib/sales-outbox";
+import { calculatorTexts } from "@/lib/wording";
 import BillFooter from "./BillFooter";
 import FeedbackSheet from "./FeedbackSheet";
 import MenuBoard, { BarLogo } from "./MenuBoard";
@@ -18,9 +19,6 @@ import { Icon, Sheet } from "./ui";
 
 /** How long a finished order can be brought back, in milliseconds. */
 const UNDO_TIMEOUT_MS = 7000;
-
-/** What the bar at the bottom says after an order. */
-const PAID_LABELS: Record<Payment, string> = { cash: "Bar bezahlt", card: "Mit Karte bezahlt", twint: "Mit TWINT bezahlt" };
 
 /** Calls `notify` when the device goes online or offline. Returns a function that stops this. */
 function subscribeToConnection(notify: () => void) {
@@ -49,6 +47,7 @@ type Props = {
  * device, so it survives a reload. After the first visit, the calculator also works offline.
  */
 export default function Calculator({ menu, slug, preview = false, toolbar }: Props) {
+  const texts = calculatorTexts(menu.wording);
   const storageKey = `barrechner-order:${slug}`;
   const categories = menu.categories.filter((category) => category.drinks.some((drink) => drink.active));
   const [order, setOrder] = useState<OrderLine[]>([]);
@@ -141,16 +140,16 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
   }
 
   return (
-    <div className="calculator-theme calculator" style={themeVariables(menu.theme.background, menu.theme.accent) as CSSProperties}>
+    <div lang={texts.lang} className="calculator-theme calculator" style={themeVariables(menu.theme.background, menu.theme.accent) as CSSProperties}>
       <PageColor color={menu.theme.background} bottom="var(--bar-surface)" />
       <header className="calculator-header">
         <BarLogo config={menu} /><h1>{menu.displayName}</h1>
         {!preview && <button type="button" className="icon-button theme-muted" aria-label="Info" onClick={() => setInfoOpen(true)}><Icon name="info" size={22} /></button>}
       </header>
       {toolbar}
-      {!online && <p role="status" className="calculator-notice"><Icon name="offline" size={22} />Kein Internet. Rechnen geht trotzdem.</p>}
+      {!online && <p role="status" className="calculator-notice"><Icon name="offline" size={22} />{texts.offline}</p>}
 
-      <MenuBoard categories={categories}>
+      <MenuBoard categories={categories} label={texts.categories}>
         {(category) => (
           <>
             <h2 className="category-title">{category.name}</h2>
@@ -166,17 +165,17 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
                     const label = [drink.name, formatSize(variant.label)].filter(Boolean).join(" ");
                     return (
                       <div key={variant.id} className="drink-row">
-                        <button type="button" onClick={() => add(drink, variant)} aria-label={`${label} dazu, ${formatPrice(variant.price)}`} className="drink-info">
+                        <button type="button" onClick={() => add(drink, variant)} aria-label={texts.add(label, formatPrice(variant.price))} className="drink-info">
                           {single && <strong className="drink-name">{drink.name}</strong>}
                           {single && drink.note && <span className="drink-note">{drink.note}</span>}
                           {formatSize(variant.label) && <span className="drink-size">{variant.label}</span>}
                           <strong className="drink-price">{formatPrice(variant.price)}</strong>
                         </button>
                         {quantity > 0 && <>
-                          <button type="button" onClick={() => removeOne(key)} aria-label={`${label} weniger`} className="step-button"><Icon name="minus" /></button>
+                          <button type="button" onClick={() => removeOne(key)} aria-label={texts.less(label)} className="step-button"><Icon name="minus" /></button>
                           <strong className="drink-quantity">{quantity}</strong>
                         </>}
-                        <button type="button" onClick={() => add(drink, variant)} aria-label={`${label} mehr`} className={`step-button add ${quantity > 0 ? "active" : ""}`}><Icon name="plus" /></button>
+                        <button type="button" onClick={() => add(drink, variant)} aria-label={texts.more(label)} className={`step-button add ${quantity > 0 ? "active" : ""}`}><Icon name="plus" /></button>
                       </div>
                     );
                   })}
@@ -189,34 +188,34 @@ export default function Calculator({ menu, slug, preview = false, toolbar }: Pro
 
       {cleared && (
         <div role="status" className="undo-bar">
-          <span>{PAID_LABELS[cleared.payment]}. Nächster Gast.</span>
-          <button type="button" className="link-button" onClick={() => restoreOrder(cleared)}>Zurückholen</button>
+          <span>{texts.paid[cleared.payment]}. {texts.nextGuest}</span>
+          <button type="button" className="link-button" onClick={() => restoreOrder(cleared)}>{texts.undo}</button>
         </div>
       )}
       <footer className="calculator-footer">
         {count > 0
-          ? <button type="button" onClick={openBill} className="total-button"><span>{count === 1 ? "1 Getränk" : `${count} Getränke`}</span><strong aria-live="polite">CHF {formatPrice(total)}</strong></button>
-          : <p>Tippe auf ein Getränk</p>}
+          ? <button type="button" onClick={openBill} className="total-button"><span>{texts.drinks(count)}</span><strong aria-live="polite">CHF {formatPrice(total)}</strong></button>
+          : <p>{texts.empty}</p>}
       </footer>
 
       {billOpen && <Bill order={order} total={total} menu={menu} onTwintShown={() => { if (!preview) track("twint_code_shown"); }} onRemove={removeOne} onClose={() => setBillOpen(false)} onDone={completeOrder} />}
       {infoOpen && (
         <Sheet label="Info" onClose={() => setInfoOpen(false)}>
           <h2 className="sheet-title">Info</h2>
-          <p>Wir werten aus, wie der Rechner genutzt wird, um ihn zu verbessern. Wer die Bar betreibt, sieht die Verkäufe.</p>
+          <p>{texts.info}</p>
           {/* The link leads to the platform, because the address of a bar does not serve the privacy policy. */}
-          <a href={`${platformOrigin()}/datenschutz`} target="_blank" rel="noreferrer" className="link-button -ml-2 justify-self-start">Datenschutz</a>
-          <button type="button" className="secondary-button" onClick={() => { setInfoOpen(false); setFeedbackOpen(true); }}>Feedback geben</button>
-          <button type="button" className="primary-button" onClick={() => setInfoOpen(false)}>Schliessen</button>
+          <a href={`${platformOrigin()}/datenschutz`} target="_blank" rel="noreferrer" className="link-button -ml-2 justify-self-start">{texts.privacy}</a>
+          <button type="button" className="secondary-button" onClick={() => { setInfoOpen(false); setFeedbackOpen(true); }}>{texts.feedback.open}</button>
+          <button type="button" className="primary-button" onClick={() => setInfoOpen(false)}>{texts.close}</button>
         </Sheet>
       )}
-      {feedbackOpen && <FeedbackSheet onClose={() => setFeedbackOpen(false)} />}
+      {feedbackOpen && <FeedbackSheet texts={texts} onClose={() => setFeedbackOpen(false)} />}
       {staleOrder.length > 0 && (
-        <Sheet label="Es gibt neue Preise" onClose={() => setStaleOrder([])}>
-          <h2 className="sheet-title">Es gibt neue Preise</h2>
-          <p>Die Bestellung ist jetzt leer. Bitte nochmals eintippen:</p>
+        <Sheet label={texts.newPrices.title} onClose={() => setStaleOrder([])}>
+          <h2 className="sheet-title">{texts.newPrices.title}</h2>
+          <p>{texts.newPrices.text}</p>
           <ul className="text-lg leading-8 font-bold">{staleOrder.map((line) => <li key={line.key}>{line.qty} × {line.drinkName} {formatSize(line.variantLabel)}</li>)}</ul>
-          <button type="button" className="primary-button" onClick={() => setStaleOrder([])}>Verstanden</button>
+          <button type="button" className="primary-button" onClick={() => setStaleOrder([])}>{texts.newPrices.confirm}</button>
         </Sheet>
       )}
     </div>
@@ -227,7 +226,7 @@ type BillProps = {
   order: OrderLine[];
   /** Total in Rappen. */
   total: number;
-  /** Decides what the bill offers. */
+  /** Decides what the bill offers and how it is worded. */
   menu: Menu;
   /** Called when the TWINT code is shown to the guest. */
   onTwintShown: () => void;
@@ -240,11 +239,12 @@ type BillProps = {
 
 /** The bill for the current order. */
 function Bill({ order, total, menu, onTwintShown, onRemove, onClose, onDone }: BillProps) {
+  const texts = calculatorTexts(menu.wording);
   const [twintOpen, setTwintOpen] = useState(false);
   return (
-    <Sheet label="Rechnung" onClose={onClose} variant="bill">
+    <Sheet label={texts.bill} onClose={onClose} variant="bill">
       <BottomEdge color="var(--bar-surface)" />
-      <button type="button" className="bill-back" onClick={onClose}><Icon name="back" />Noch etwas dazu</button>
+      <button type="button" className="bill-back" onClick={onClose}><Icon name="back" />{texts.backToMenu}</button>
       <div className="bill-total"><span>CHF</span><strong className={total >= 100_000 ? "long" : ""}>{formatPrice(total)}</strong></div>
       <ul className="bill-lines">
         {order.map((line) => (
@@ -252,12 +252,12 @@ function Bill({ order, total, menu, onTwintShown, onRemove, onClose, onDone }: B
             <strong className="w-10 text-xl">{line.qty} ×</strong>
             <span className="min-w-0 flex-1">{line.drinkName}{formatSize(line.variantLabel) && <span className="theme-muted block text-[15px]">{line.variantLabel}</span>}</span>
             <strong>{formatPrice(line.price * line.qty)}</strong>
-            <button type="button" onClick={() => onRemove(line.key)} aria-label={`${line.drinkName} ${formatSize(line.variantLabel)} weniger`} className="step-button"><Icon name="minus" /></button>
+            <button type="button" onClick={() => onRemove(line.key)} aria-label={texts.less(`${line.drinkName} ${formatSize(line.variantLabel)}`)} className="step-button"><Icon name="minus" /></button>
           </li>
         ))}
       </ul>
       <BillFooter menu={menu} total={total} onDone={onDone} onShowTwint={() => { onTwintShown(); setTwintOpen(true); }} />
-      {menu.twintCode && twintOpen && <TwintPayment code={menu.twintCode} total={total} onPaid={() => onDone("twint")} onClose={() => setTwintOpen(false)} />}
+      {menu.twintCode && twintOpen && <TwintPayment code={menu.twintCode} total={total} texts={texts} onPaid={() => onDone("twint")} onClose={() => setTwintOpen(false)} />}
     </Sheet>
   );
 }

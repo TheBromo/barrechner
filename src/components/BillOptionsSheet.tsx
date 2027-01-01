@@ -5,15 +5,17 @@ import { BILL_OPTIONS, type BillOption } from "@/lib/bill";
 import { formatPrice } from "@/lib/format";
 import { themeVariables } from "@/lib/theme";
 import type { BarConfig } from "@/lib/types";
+import { calculatorTexts, type CalculatorTexts } from "@/lib/wording";
 import BillFooter from "./BillFooter";
 import { FormPage } from "./EditorSheets";
 
-const TEXTS: Record<BillOption, { title: string; text: string }> = {
-  cash: { title: "Bar", text: "Knopf «Bar bezahlt»" },
+/** Explains each option. The buttons are quoted in the wording that the team sees. */
+const describe = (texts: CalculatorTexts): Record<BillOption, { title: string; text: string }> => ({
+  cash: { title: "Bar", text: `Knopf «${texts.paid.cash}»` },
   change: { title: "Rückgeld", text: "Noten und Münzen antippen, Rückgeld ablesen" },
-  card: { title: "Karte", text: "Knopf «Mit Karte bezahlt»" },
-  twint: { title: "TWINT", text: "Knopf «TWINT-Code zeigen»" },
-};
+  card: { title: "Karte", text: `Knopf «${texts.paid.card}»` },
+  twint: { title: "TWINT", text: `Knopf «${texts.showTwint}»` },
+});
 
 /** Total in the preview, in Rappen. */
 const SAMPLE_TOTAL = 1850;
@@ -30,6 +32,7 @@ type BillOptionsSheetProps = {
 /** Form in which the owner chooses what the team sees in the bill. */
 export default function BillOptionsSheet({ config, onSave, onClose }: BillOptionsSheetProps) {
   const [hidden, setHidden] = useState<BillOption[]>(config.hiddenInBill ?? []);
+  const descriptions = describe(calculatorTexts(config.wording));
   const shows = (option: BillOption) => !hidden.includes(option);
   // The change belongs to cash, and TWINT needs a code.
   const offered = BILL_OPTIONS.filter((option) => (option === "change" ? shows("cash") : option !== "twint" || config.twintCode));
@@ -41,7 +44,7 @@ export default function BillOptionsSheet({ config, onSave, onClose }: BillOption
       <div className="card-list">
         {offered.map((option) => (
           <button key={option} type="button" role="switch" aria-checked={shows(option)} onClick={() => setHidden(shows(option) ? [...hidden, option] : hidden.filter((other) => other !== option))}>
-            <span className="min-w-0 flex-1"><strong className="block">{TEXTS[option].title}</strong><span className="muted block">{TEXTS[option].text}</span></span>
+            <span className="min-w-0 flex-1"><strong className="block">{descriptions[option].title}</strong><span className="muted block">{descriptions[option].text}</span></span>
             <span className="switch" aria-hidden="true"><span /></span>
           </button>
         ))}
@@ -53,7 +56,7 @@ export default function BillOptionsSheet({ config, onSave, onClose }: BillOption
           {/* These are the real buttons of the bill, but they do nothing here. */}
           <div inert className="bill-preview calculator-theme" style={themeVariables(config.theme.background, config.theme.accent) as CSSProperties}>
             <div className="bill-total"><strong>{formatPrice(SAMPLE_TOTAL)}</strong></div>
-            <BillFooter menu={{ twintCode: config.twintCode, hiddenInBill: hidden }} total={SAMPLE_TOTAL} onDone={ignore} onShowTwint={ignore} />
+            <BillFooter menu={{ twintCode: config.twintCode, hiddenInBill: hidden, wording: config.wording }} total={SAMPLE_TOTAL} onDone={ignore} onShowTwint={ignore} />
           </div>
         </section>
       )}

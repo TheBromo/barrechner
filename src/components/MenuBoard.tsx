@@ -28,6 +28,8 @@ export function CategoryIcon({ category }: { category: Pick<Category, "image" | 
 
 type Props = {
   categories: Category[];
+  /** Name of the bar of categories for screen readers. */
+  label?: string;
   /** Renders the title and the drinks of one category. */
   children: (category: Category) => ReactNode;
   /** Shown below the last category. */
@@ -40,7 +42,7 @@ type Props = {
  * The bar highlights the category that is in view. A tap on a category scrolls to it. The calculator
  * and the editor both use this layout.
  */
-export default function MenuBoard({ categories, children, footer }: Props) {
+export default function MenuBoard({ categories, label = "Kategorien", children, footer }: Props) {
   const chips = useRef<HTMLElement>(null);
   const list = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
@@ -85,7 +87,7 @@ export default function MenuBoard({ categories, children, footer }: Props) {
 
   return (
     <>
-      <nav ref={chips} aria-label="Kategorien" className="category-bar">
+      <nav ref={chips} aria-label={label} className="category-bar">
         {categories.map((category, index) => (
           <button key={category.id} type="button" onClick={() => jump(index)} aria-current={index === active || undefined} className="category-chip">
             <CategoryIcon category={category} />{category.name}

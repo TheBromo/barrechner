@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Calculator from "@/components/Calculator";
 import PageColor from "@/components/PageColor";
 import { getPublicBar } from "@/lib/data";
+import { calculatorTexts } from "@/lib/wording";
 import { platformOrigin, tenantOrigin } from "@/lib/urls";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const result = await getPublicBar(slug);
   if (result.kind !== "published") return { title: "Barrechner", robots: { index: false, follow: false } };
-  return { title: result.config.displayName, description: `Preisrechner für ${result.config.displayName}`, applicationName: result.config.displayName, appleWebApp: { capable: true, title: result.config.displayName, statusBarStyle: "black-translucent" }, manifest: "/manifest.webmanifest" };
+  return { title: result.config.displayName, description: calculatorTexts(result.config.wording).description(result.config.displayName), applicationName: result.config.displayName, appleWebApp: { capable: true, title: result.config.displayName, statusBarStyle: "black-translucent" }, manifest: "/manifest.webmanifest" };
 }
 
 export async function generateViewport({ params }: { params: Promise<{ slug: string }> }): Promise<Viewport> {

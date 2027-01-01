@@ -1,7 +1,7 @@
 import "server-only";
 import { ServiceError } from "./errors";
 import { logError } from "./log";
-import { MAX_IMPORT_PAGES, type ImportMimeType, type ImportProposal, validateImportProposal } from "./bar-import";
+import { MAX_IMPORT_PAGES, type ImportFile, type ImportProposal, validateImportProposal } from "./bar-import";
 
 const MISTRAL_API = "https://api.mistral.ai/v1";
 const MAX_OCR_CONTEXT_CHARS = 160_000;
@@ -139,10 +139,11 @@ function ocrContext(pages: OcrPage[]): string {
   return context;
 }
 
-export async function importBarCard(downloadUrl: string, mimeType: ImportMimeType): Promise<ImportProposal> {
+/** Recognises the text of one file. Mistral accepts only one document per request. */
+async function readPages({ url, mimeType }: ImportFile): Promise<OcrPage[]> {
   const document = mimeType === "application/pdf"
-    ? { type: "document_url", document_url: downloadUrl }
-    : { type: "image_url", image_url: downloadUrl };
+    ? { type: "document_url", document_url: url }
+    : { type: "image_url", image_url: url };
   const ocrResponse = await mistralFetch("/ocr", {
     model: "mistral-ocr-latest",
     document,
@@ -152,9 +153,24 @@ export async function importBarCard(downloadUrl: string, mimeType: ImportMimeTyp
     confidence_scores_granularity: "block",
     table_format: "markdown",
   }, 65_000) as { pages?: OcrPage[] };
-  const pages = ocrResponse.pages;
-  if (!Array.isArray(pages) || pages.length === 0) throw new Error("Mistral OCR konnte keinen Inhalt erkennen.");
+  return Array.isArray(ocrResponse.pages) ? ocrResponse.pages : [];
+}
+
+/**
+ * Reads the drinks and prices of one menu.
+ *
+ * @param files - The files of the menu in page order, for example one photo per page.
+ */
+export async function importBarCard(files: ImportFile[]): Promise<ImportProposal> {
+  const pagesByFile = await Promise.all(files.map(readPages));
+  const pages = pagesByFile.flat();
+  if (pages.length === 0) throw new Error("Mistral OCR konnte keinen Inhalt erkennen.");
   if (pages.length > MAX_IMPORT_PAGES) throw new Error(`Die Barkarte darf höchstens ${MAX_IMPORT_PAGES} Seiten enthalten.`);
+  // Chat models only accept images; a PDF relies on the block positions. A photo without text has no page to refer to.
+  const photos = files.flatMap(({ url, mimeType }, index) => {
+    if (mimeType === "application/pdf" || !pagesByFile[index].length) return [];
+    return [{ page: pagesByFile.slice(0, index).flat().length + 1, url }];
+  });
 
   const chatResponse = await mistralFetch("/chat/completions", {
     model: "mistral-5-flash",
@@ -170,6 +186,7 @@ export async function importBarCard(downloadUrl: string, mimeType: ImportMimeTyp
           "Du extrahierst Barkarten in strukturiertes JSON.",
           "Du erhältst den erkannten Text mit der Position jedes Blocks als box=[links, oben, rechts, unten] in Pixeln und bei Fotos zusätzlich das Bild.",
           "Ordne Preise und Grössen den Getränken nach ihrer Lage auf der Karte zu: was auf derselben Höhe steht, gehört zusammen, auch wenn der Text es getrennt aufführt. Wenn ein Bild vorliegt, ist es massgebend.",
+          "Alle Seiten gehören zur selben Karte und stehen in ihrer Reihenfolge. Die Positionen gelten nur innerhalb einer Seite. Geht eine Kategorie auf der nächsten Seite weiter, führe sie als eine Kategorie. Zeigen zwei Fotos denselben Ausschnitt der Karte, nimm jedes Getränk nur einmal auf.",
           "Bewahre ausdrücklich gedruckte Kategorien und deren Reihenfolge. Gruppiere nur ungeordnete oder unklare Positionen sinnvoll.",
           "Erfinde keine Getränke, Grössen oder Preise. Eine gedruckte Zahl ist in CHF.",
           "Wenn eine Preis- oder Grössenzuordnung auch nach der Lage auf der Karte plausibel, aber nicht sicher ist, gib den besten Wert aus, setze uncertain=true und erkläre ihn kurz auf Deutsch.",
@@ -184,8 +201,7 @@ export async function importBarCard(downloadUrl: string, mimeType: ImportMimeTyp
         role: "user",
         content: [
           { type: "text", text: ocrContext(pages) },
-          // Chat models only accept images; a PDF relies on the block positions.
-          ...(document.type === "image_url" ? [document] : []),
+          ...photos.flatMap(({ page, url }) => [{ type: "text", text: `Bild von Seite ${page}:` }, { type: "image_url", image_url: url }]),
         ],
       },
     ],

@@ -13,16 +13,16 @@ export type ImportState =
   | { status: "ready"; proposal: ImportProposal };
 
 /**
- * Uploads a menu file and reads its drinks and prices.
+ * Uploads the files of a menu and reads its drinks and prices.
  *
- * Call `start` with the bar and the file, and follow the progress in `state`. If `start` is called
- * again, only the newest file counts. `reset` ignores a running import and returns to `idle`.
+ * Call `start` with the bar and the files in page order, and follow the progress in `state`. If
+ * `start` is called again, only the newest menu counts. `reset` ignores a running import and returns to `idle`.
  */
 export function useMenuImport() {
   const [state, setState] = useState<ImportState>({ status: "idle" });
   const latest = useRef(0);
 
-  const start = useCallback(async (barId: string, file: File) => {
+  const start = useCallback(async (barId: string, files: File[]) => {
     const run = ++latest.current;
     const show = (next: ImportState) => { if (latest.current === run) setState(next); };
     show({ status: "reading" });
@@ -31,23 +31,24 @@ export function useMenuImport() {
       track("menu_import_finished", {
         ok: next.status === "ready",
         seconds: Math.round((Date.now() - startedAt) / 1000),
+        files: files.length,
         ...(next.status === "ready" ? { drinks: next.proposal.categories.flatMap((category) => category.items).length } : { reason: next.error }),
       });
       show(next);
     };
-    let importId = "";
     try {
-      const prepared = await prepareBarImportAction(barId, { size: file.size, type: file.type });
+      const prepared = await prepareBarImportAction(barId, files.map(({ size, type }) => ({ size, type })));
       if (!prepared.ok) return finish({ status: "failed", error: prepared.error });
-      importId = prepared.importId;
-      // The upload URL is signed, so the browser needs no credentials for the storage.
-      const uploaded = await fetch(prepared.uploadUrl, { method: "PUT", headers: { "content-type": file.type }, body: file }).catch(() => null);
-      if (!uploaded?.ok) {
-        finish({ status: "failed", error: "Die Datei konnte nicht hochgeladen werden." });
-        await cancelBarImportAction(barId, importId);
+      const importIds = prepared.uploads.map((upload) => upload.importId);
+      // The upload URLs are signed, so the browser needs no credentials for the storage.
+      const uploaded = await Promise.all(prepared.uploads.map(({ uploadUrl }, index) =>
+        fetch(uploadUrl, { method: "PUT", headers: { "content-type": files[index].type }, body: files[index] }).then((response) => response.ok, () => false)));
+      if (uploaded.includes(false)) {
+        finish({ status: "failed", error: files.length === 1 ? "Die Datei konnte nicht hochgeladen werden." : "Die Dateien konnten nicht hochgeladen werden." });
+        await cancelBarImportAction(barId, importIds);
         return;
       }
-      const response = await fetch("/api/menu-import", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ barId, importId }) });
+      const response = await fetch("/api/menu-import", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ barId, importIds }) });
       const processed = await response.json() as ProcessImportResult;
       finish(processed.ok ? { status: "ready", proposal: processed.proposal } : { status: "failed", error: processed.error });
     } catch {

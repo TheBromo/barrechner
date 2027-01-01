@@ -50,7 +50,7 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>5. Wenn du eine Getränkekarte hochlädst</h2>
-        <p>Das Foto oder PDF wird zwischengespeichert und von der künstlichen Intelligenz von Mistral AI gelesen. Danach löschen wir die Datei. Bricht der Vorgang ab, wird sie beim nächsten täglichen Aufräumen gelöscht. Während des Lesens ist die Datei unter einer zufälligen, nicht veröffentlichten Adresse abrufbar.</p>
+        <p>Die Fotos oder PDFs werden zwischengespeichert und von der künstlichen Intelligenz von Mistral AI gelesen. Danach löschen wir die Dateien. Bricht der Vorgang ab, werden sie beim nächsten täglichen Aufräumen gelöscht. Während des Lesens ist jede Datei unter einer zufälligen, nicht veröffentlichten Adresse abrufbar.</p>
         <p>Mistral kann die Karte und das Ergebnis nach eigenen Angaben bis zu 30 Tage aufbewahren, um Missbrauch zu erkennen. Die Verwendung zur Verbesserung seiner Modelle haben wir ausgeschaltet. Lade trotzdem nur Karten ohne Personendaten hoch. Du kannst die Getränke auch von Hand eintragen.</p>
       </section>
       <section>

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { saveDraftAction } from "@/app/dashboard/actions";
 import { track } from "@/lib/analytics";
 import type { BarConfig, Category } from "@/lib/types";
-import { FileButton, IMPORT_NOTE, ImportFailed, ImportProgress, ImportReview, StepHeader } from "./ImportParts";
+import { FileButton, IMPORT_NOTE, ImportFailed, ImportProgress, ImportReview, MenuPages, StepHeader, mayMissPages } from "./ImportParts";
 import { useAttempt } from "./useAttempt";
 import { useMenuImport } from "./useMenuImport";
 import { useUnloadWarning } from "./useUnloadWarning";
@@ -19,14 +19,19 @@ import { useUnloadWarning } from "./useUnloadWarning";
 export default function MenuReimport({ barId, config }: { barId: string; config: BarConfig }) {
   const router = useRouter();
   const editor = `/dashboard/bars/${barId}`;
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const { busy, error, attempt } = useAttempt();
   const { state, start, reset } = useMenuImport();
   const filled = config.categories.some((category) => category.drinks.length);
 
-  useUnloadWarning(state.status !== "idle");
+  useUnloadWarning(state.status !== "idle" || files.length > 0);
 
-  const choose = (next: File) => { track("menu_chosen", { file_type: next.type }); setFile(next); void start(barId, next); };
+  const choose = (next: File[]) => {
+    track("menu_chosen", { file_type: next[0].type });
+    setFiles(next);
+    if (mayMissPages(next)) reset();
+    else void start(barId, next);
+  };
 
   const save = (categories: Category[]) => attempt(async () => {
     const result = await saveDraftAction(barId, JSON.stringify({ ...config, categories }));
@@ -37,7 +42,7 @@ export default function MenuReimport({ barId, config }: { barId: string; config:
   if (state.status === "ready") {
     return (
       <div className="screen">
-        <ImportReview proposal={state.proposal} file={file} onBack={reset}>
+        <ImportReview proposal={state.proposal} files={files} onBack={reset}>
           {(menu) => (
             <>
               {error && <p role="alert" className="form-message error">{error}</p>}
@@ -49,14 +54,15 @@ export default function MenuReimport({ barId, config }: { barId: string; config:
       </div>
     );
   }
+  if (state.status === "idle" && files.length) return <MenuPages files={files} onChange={setFiles} onDone={() => void start(barId, files)} onBack={() => setFiles([])} />;
   return (
     <div className="screen">
       <StepHeader onBack={() => router.push(editor)} />
       {state.status === "reading" ? <ImportProgress />
-        : state.status === "failed" ? <ImportFailed error={state.error} onRetry={() => void start(barId, file!)} onFile={choose}><button type="button" className="link-button" onClick={() => router.push(editor)}>Von Hand eintragen</button></ImportFailed>
+        : state.status === "failed" ? <ImportFailed error={state.error} onRetry={() => void start(barId, files)} onFiles={choose}><button type="button" className="link-button" onClick={() => router.push(editor)}>Von Hand eintragen</button></ImportFailed>
           : <>
             <main className="screen-body"><h1 className="screen-title">Fotografiere deine Getränkekarte</h1>{filled && <p>Danach entscheidest du, ob sie die bisherige Karte ersetzt oder ergänzt.</p>}</main>
-            <div className="screen-actions"><FileButton label="Foto oder PDF wählen" onFile={choose} /><p className="muted text-center">{IMPORT_NOTE}</p></div>
+            <div className="screen-actions"><FileButton label="Fotos oder PDF wählen" onFiles={choose} /><p className="muted text-center">{IMPORT_NOTE}</p></div>
           </>}
     </div>
   );

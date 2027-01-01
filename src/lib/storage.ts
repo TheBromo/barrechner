@@ -53,13 +53,17 @@ export async function prepareImport(barId: string, mimeType: ImportMimeType, siz
   return { importId: id, uploadUrl: presignedUrl };
 }
 
-/** Takes a pending import exactly once. The row stays until the cleanup, because its upload URL is still valid. */
-export async function claimImport(barId: string, importId: string) {
-  const [row] = await query<{ pathname: string; mime_type: string; byte_size: number }>(
-    "update bar_import_uploads set status = 'processing' where id = $1 and bar_id = $2 and status = 'pending' returning pathname, mime_type, byte_size",
-    [importId, barId],
+/**
+ * Takes pending uploads exactly once. The rows stay until the cleanup, because their upload URLs are still valid.
+ *
+ * @returns The uploads in the order of `importIds`. Uploads that are unknown or already taken are missing.
+ */
+export async function claimImports(barId: string, importIds: string[]) {
+  const rows = await query<{ id: string; pathname: string; mime_type: string; byte_size: number }>(
+    "update bar_import_uploads set status = 'processing' where id = any($1::uuid[]) and bar_id = $2 and status = 'pending' returning id, pathname, mime_type, byte_size",
+    [importIds, barId],
   );
-  return row ?? null;
+  return rows.sort((a, b) => importIds.indexOf(a.id) - importIds.indexOf(b.id));
 }
 
 export async function readFile(pathname: string): Promise<{ url: string; bytes: Uint8Array }> {

@@ -30,7 +30,7 @@ type Events = {
   setup_without_menu: undefined;
   signed_up: undefined;
   signed_in: undefined;
-  menu_import_finished: { ok: boolean; seconds: number; drinks?: number; reason?: string };
+  menu_import_finished: { ok: boolean; seconds: number; files: number; drinks?: number; reason?: string };
   bar_named: undefined;
   bar_published: { first: boolean };
   draft_discarded: undefined;

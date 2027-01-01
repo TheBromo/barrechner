@@ -29,6 +29,10 @@ describe("bar configuration", () => {
     config.categories[1].drinks[0].id = config.categories[0].drinks[0].id;
     expect(() => sanitizeBarConfig(config)).toThrow("Doppelte Getränke-ID");
   });
+  it("keeps a known wording and drops an unknown one", () => {
+    expect(sanitizeBarConfig({ ...starterConfig(), wording: "ticino" }).wording).toBe("ticino");
+    for (const wording of ["", "x", "toString", null]) expect(sanitizeBarConfig({ ...starterConfig(), wording })).not.toHaveProperty("wording");
+  });
   it("accepts single emoji graphemes and normalizes legacy configs", () => {
     expect(isSingleEmoji("🍺")).toBe(true);
     expect(isSingleEmoji("👨‍👩‍👧‍👦")).toBe(true);

@@ -12,6 +12,8 @@ export const CONNECTION_ERROR = "Keine Verbindung. Bitte versuche es erneut.";
  * Pass a function to `attempt`. If it returns a message, the message becomes `error`. If it throws,
  * `error` is {@link CONNECTION_ERROR}. While it runs, `busy` is `true`.
  *
+ * @param connectionError - Replaces {@link CONNECTION_ERROR}, for users who read another language.
+ *
  * @example
  * const { busy, error, attempt } = useAttempt();
  * const publish = () => attempt(async () => {
@@ -19,13 +21,13 @@ export const CONNECTION_ERROR = "Keine Verbindung. Bitte versuche es erneut.";
  *   if (!result.ok) return result.error;
  * });
  */
-export function useAttempt() {
+export function useAttempt(connectionError = CONNECTION_ERROR) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function attempt(work: () => Promise<string | void>) {
     setBusy(true);
     setError("");
-    const problem = await work().catch(() => CONNECTION_ERROR) ?? "";
+    const problem = await work().catch(() => connectionError) ?? "";
     if (problem) track("problem_shown", { message: problem });
     setError(problem);
     setBusy(false);

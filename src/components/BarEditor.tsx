@@ -15,6 +15,7 @@ import { AppearanceSheet, CategorySheet, ConfirmSheet, DrinkSheet } from "./Edit
 import MenuBoard, { BarLogo } from "./MenuBoard";
 import PageColor from "./PageColor";
 import TwintSheet from "./TwintSheet";
+import WordingSheet from "./WordingSheet";
 import { useAttempt } from "./useAttempt";
 import { useDraft } from "./useDraft";
 import { Icon, Sheet } from "./ui";
@@ -26,6 +27,7 @@ type OpenSheet =
   | { kind: "settings" }
   | { kind: "twint" }
   | { kind: "bill" }
+  | { kind: "wording" }
   | { kind: "category"; category: Category | null }
   // A new `round` gives the owner an empty form when they add several drinks in a row.
   | { kind: "drink"; category: Category; drink: Drink | null; round: number };
@@ -188,12 +190,14 @@ export default function BarEditor({ barId, slug, initial, published }: Props) {
           <div className="card-list">
             <button type="button" onClick={() => setOpen({ kind: "twint" })}><Icon name="qr" /><strong className="flex-1">{config.twintCode ? "TWINT-Code ändern" : "TWINT-Code hinzufügen"}</strong><Icon name="forward" /></button>
             <button type="button" onClick={() => setOpen({ kind: "bill" })}><Icon name="card" /><strong className="flex-1">Rechnung anpassen</strong><Icon name="forward" /></button>
+            <button type="button" onClick={() => setOpen({ kind: "wording" })}><Icon name="language" /><strong className="flex-1">Sprache des Rechners</strong><Icon name="forward" /></button>
           </div>
           <button type="button" className="secondary-button" onClick={close}>Schliessen</button>
         </Sheet>
       )}
       {open?.kind === "twint" && <TwintSheet code={config.twintCode ?? ""} onSave={saveTwintCode} onClose={() => setOpen({ kind: "settings" })} />}
       {open?.kind === "bill" && <BillOptionsSheet config={config} onSave={(hidden) => { setNotice(""); update({ ...config, hiddenInBill: hidden.length ? hidden : undefined }); close(); }} onClose={() => setOpen({ kind: "settings" })} />}
+      {open?.kind === "wording" && <WordingSheet config={config} onSave={(wording) => { setNotice(""); update({ ...config, wording }); close(); }} onClose={() => setOpen({ kind: "settings" })} />}
       {open?.kind === "discard" && <ConfirmSheet title="Änderungen verwerfen?" confirmLabel="Verwerfen" busy={busy} onConfirm={() => void discard()} onClose={close}>Der Rechner bleibt, wie er jetzt live ist.</ConfirmSheet>}
     </div>
   );

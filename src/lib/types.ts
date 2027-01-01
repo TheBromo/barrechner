@@ -1,5 +1,6 @@
 import { BILL_OPTIONS, type BillOption } from "./bill";
 import { MAX_TWINT_CODE_LENGTH } from "./twint";
+import { WORDINGS, type Wording } from "./wording";
 
 export type Variant = {
   id: string;
@@ -41,6 +42,8 @@ export type BarConfig = {
   twintCode?: string;
   /** Parts of the bill that the team does not see. Missing if it shows everything. */
   hiddenInBill?: BillOption[];
+  /** Language and wording of the calculator. Missing if it is the standard one. */
+  wording?: Wording;
   categories: Category[];
 };
 
@@ -189,6 +192,7 @@ export function sanitizeBarConfig(input: unknown): BarConfig {
   const twintCode = safeTwintCode(raw.twintCode);
   const hidden: unknown[] = Array.isArray(raw.hiddenInBill) ? raw.hiddenInBill : [];
   const hiddenInBill = BILL_OPTIONS.filter((option) => hidden.includes(option));
+  const wording = WORDINGS.find((option) => option === raw.wording);
 
   return {
     schemaVersion: 1,
@@ -203,6 +207,7 @@ export function sanitizeBarConfig(input: unknown): BarConfig {
     },
     ...(twintCode ? { twintCode } : {}),
     ...(hiddenInBill.length ? { hiddenInBill } : {}),
+    ...(wording ? { wording } : {}),
     categories,
   };
 }

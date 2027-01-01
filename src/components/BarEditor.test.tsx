@@ -131,4 +131,17 @@ describe("bar editor", () => {
     click("Lager ändern"); click("Getränk löschen"); click("Löschen");
     await waitFor(() => expect(saved().categories[0].drinks.map((drink) => drink.name)).toEqual(["Panaché"]));
   });
+
+  it("changes the language of the calculator and back", async () => {
+    const config = starterConfig("Bar");
+    open(config, config);
+    const choose = (name: RegExp) => { click("Einstellungen"); click("Sprache des Rechners"); fireEvent.click(screen.getByRole("radio", { name })); };
+    choose(/Festa di paese/);
+    expect(screen.getByText("Pagato in contanti")).toBeTruthy();
+    click("Speichern");
+    await waitFor(() => expect(saved().wording).toBe("ticino"));
+    choose(/Hochdeutsch/);
+    click("Speichern");
+    await waitFor(() => expect(saved()).not.toHaveProperty("wording"));
+  });
 });

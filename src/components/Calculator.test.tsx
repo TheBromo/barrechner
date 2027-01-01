@@ -170,4 +170,20 @@ describe("calculator", () => {
     expect(screen.getByRole("dialog", { name: "Es gibt neue Preise" }).textContent).toContain("2 × Lager 3 dl");
     expect(screen.queryByRole("button", { name: /Getränke$/ })).toBeNull();
   });
+
+  it("speaks the wording that the owner chose, also when feedback fails", async () => {
+    const { container } = render(<Calculator menu={{ ...starterConfig(), twintCode: "https://example.com/twint", wording: "romandie" }} slug="bar" />);
+    expect(container.querySelector(".calculator")!.getAttribute("lang")).toBe("fr-CH");
+    click("Lager 3 dl en plus"); click("Lager 3 dl en plus"); click(/2 boissons/);
+    click("Ajouter 20.00 francs");
+    expect(screen.getByRole("status").textContent).toBe("À rendre10.00");
+    click("Montrer le code TWINT"); click("Payé avec TWINT");
+    expect(screen.getByText("Payé avec TWINT. Santé! Au suivant!")).toBeTruthy();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "Zu viele Versuche." }, { status: 400 })));
+    click("Info"); click("Donner un avis");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Bravo" } });
+    click("Envoyer");
+    await vi.waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/^Ton avis n’a pas pu/));
+    vi.unstubAllGlobals();
+  });
 });

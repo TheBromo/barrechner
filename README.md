@@ -94,6 +94,10 @@ Besitzer können im Editor unter «Einstellungen» ein Bild ihres eigenen TWINT-
 
 Besitzer wählen im Editor unter «Einstellungen», was das Team in der Rechnung sieht: Bar, Rückgeld (Noten, Münzen und Betragsfeld), Karte und TWINT. Gespeichert wird nur, was ausgeblendet ist (`hiddenInBill`), deshalb zeigen bestehende Bars weiterhin alles. `src/lib/bill.ts` stellt sicher, dass immer eine Zahlungsart übrig bleibt.
 
+## Sprache des Rechners
+
+Besitzer wählen im Editor unter «Einstellungen», wie der Rechner mit dem Team spricht: Hochdeutsch (Standard), Volksfest (Deutschland), Dorffest (Schweizerdeutsch), Fête villageoise (Romandie) oder Festa di paese (Tessin). Alle Texte stehen in `src/lib/wording.ts`, gespeichert wird die Wahl als `wording` in der Konfiguration der Bar. Neue Texte im Rechner gehören in jede Variante. Die Namen der Getränke, der Verwaltungsbereich und die Seite zum Datenschutz werden nicht übersetzt.
+
 ## Daten und Sicherheit
 
 Was mit Daten passiert, steht für Besucher unter `/datenschutz`, die Nutzungsregeln unter `/agb`. Beide Texte beschreiben das tatsächliche Verhalten: Neue Dienste, Cookies oder Aufbewahrungsfristen müssen dort nachgeführt werden.

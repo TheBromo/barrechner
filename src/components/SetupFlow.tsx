@@ -14,7 +14,7 @@ import type { BarTheme, Category } from "@/lib/types";
 import { configuredRootDomain } from "@/lib/urls";
 import ColorPicker from "./ColorPicker";
 import LegalLinks from "./LegalLinks";
-import { FileButton, IMPORT_NOTE, ImportFailed, ImportProgress, ImportReview, StepHeader } from "./ImportParts";
+import { FileButton, IMPORT_NOTE, ImportFailed, ImportProgress, ImportReview, MenuPages, StepHeader, mayMissPages } from "./ImportParts";
 import { useAttempt } from "./useAttempt";
 import { useMenuImport, type ImportState } from "./useMenuImport";
 import { useSlugCheck } from "./useSlugCheck";
@@ -22,7 +22,7 @@ import { useUnloadWarning } from "./useUnloadWarning";
 import { Icon, Spinner } from "./ui";
 
 /** Steps of the setup as they appear in the address, for example `?schritt=name`. */
-type SetupStep = "konto" | "name" | "karte" | "farben";
+type SetupStep = "seiten" | "konto" | "name" | "karte" | "farben";
 
 /**
  * Opens a step of the setup.
@@ -46,17 +46,19 @@ type Props = {
 /**
  * Guides the owner from a photo of the menu to a published bar.
  *
- * The steps are account, name, menu check and colours. The menu is read in the background while the
+ * The steps are pages of the menu, account, name, menu check and colours. The menu is read in the background while the
  * owner names the bar. Owners can also start without a menu and add the drinks in the editor.
  *
- * All steps share one page. The chosen file stays in the browser until the account exists, and opening
- * another page would lose it.
+ * All steps share one page. The chosen files stay in the browser until the account exists, and opening
+ * another page would lose them.
  */
 export default function SetupFlow({ signedIn, landing = false }: Props) {
   const router = useRouter();
   const requested = useSearchParams().get("schritt") as SetupStep | null;
   const [authenticated, setAuthenticated] = useState(signedIn);
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  /** The files that were last sent to be read. */
+  const [sent, setSent] = useState<File[]>([]);
   const [barId, setBarId] = useState("");
   const [named, setNamed] = useState({ name: "", slug: "" });
   const [categories, setCategories] = useState<Category[] | null>(null);
@@ -65,16 +67,17 @@ export default function SetupFlow({ signedIn, landing = false }: Props) {
   const { state: reading, start, reset } = useMenuImport();
 
   // The data is lost on a reload. A step that needs missing data shows the start instead.
-  const step = requested === "konto" && !barId ? "konto"
+  const step = requested === "seiten" && files.length ? "seiten"
+    : requested === "konto" && !barId ? "konto"
     : requested === "name" && barId ? "name"
-      : requested === "karte" && barId && file ? "karte"
+      : requested === "karte" && barId && files.length ? "karte"
         : requested === "farben" && barId && categories ? "farben" : null;
 
-  useUnloadWarning(Boolean(file));
+  useUnloadWarning(files.length > 0);
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
 
-  /** Creates the bar if necessary, starts reading the menu and opens the step for the name. */
-  async function openBar(menu: File | null, fromAccount: boolean): Promise<string | void> {
+  /** Creates the bar if necessary, starts reading the menu and opens the next step. */
+  async function openBar(menu: File[], fromAccount: boolean): Promise<string | void> {
     let id = barId;
     if (!id) {
       const started = await startBarAction();
@@ -82,15 +85,29 @@ export default function SetupFlow({ signedIn, landing = false }: Props) {
       id = started.barId;
       setBarId(id);
     }
-    if (menu) void start(id, menu);
-    openStep("name", fromAccount);
+    // An owner who only went back and forth keeps the result.
+    if (menu.length && (menu !== sent || reading.status === "failed" || reading.status === "idle")) read(id, menu);
+    // An owner who chose other files after a failed attempt has already named the bar.
+    const next = menu.length && named.name ? "karte" : "name";
+    openStep(next, fromAccount || step === next);
   }
 
-  function choose(menu: File | null) {
-    if (menu) track("menu_chosen", { file_type: menu.type });
+  function read(id: string, menu: File[]) {
+    setSent(menu);
+    void start(id, menu);
+  }
+
+  /** Takes the files from the file chooser. An empty list starts without a menu. */
+  function choose(menu: File[]) {
+    if (menu.length) track("menu_chosen", { file_type: menu[0].type });
     else track("setup_without_menu");
-    setFile(menu);
-    if (!menu) reset();
+    setFiles(menu);
+    if (!menu.length) reset();
+    if (menu.length && mayMissPages(menu)) openStep("seiten");
+    else submit(menu);
+  }
+
+  function submit(menu: File[]) {
     if (authenticated) void attempt(() => openBar(menu, false));
     else openStep("konto");
   }
@@ -103,7 +120,7 @@ export default function SetupFlow({ signedIn, landing = false }: Props) {
         track(mode === "signup" ? "signed_up" : "signed_in");
         setAuthenticated(true);
       }
-      return openBar(file, true);
+      return openBar(files, true);
     });
   }
 
@@ -113,7 +130,7 @@ export default function SetupFlow({ signedIn, landing = false }: Props) {
       if (!result.ok) return result.error;
       track("bar_named");
       setNamed({ name, slug });
-      if (!file) router.push(`/dashboard/bars/${barId}`);
+      if (!files.length) router.push(`/dashboard/bars/${barId}`);
       else openStep("karte");
     });
   }
@@ -142,7 +159,9 @@ export default function SetupFlow({ signedIn, landing = false }: Props) {
 
   const message = error && <p role="alert" className="form-message error">{error}</p>;
 
-  if (step === "konto") return <AccountStep file={file} busy={busy} error={error} authenticated={authenticated} onBack={goBack} onSubmit={authenticate} />;
+  if (step === "seiten") return <MenuPages files={files} busy={busy} error={error} onChange={(next) => { setFiles(next); if (!next.length) goBack(); }} onDone={() => submit(files)} onBack={goBack} />;
+
+  if (step === "konto") return <AccountStep files={files} busy={busy} error={error} authenticated={authenticated} onBack={goBack} onSubmit={authenticate} />;
 
   if (step === "name") {
     return <NameStep saved={named} reading={reading} busy={busy} error={error} onBack={goBack} onSave={saveName} />;
@@ -152,7 +171,7 @@ export default function SetupFlow({ signedIn, landing = false }: Props) {
     if (reading.status === "ready") {
       return (
         <div className="screen">
-          <ImportReview proposal={reading.proposal} file={file} step={3} onBack={goBack}>
+          <ImportReview proposal={reading.proposal} files={files} step={3} onBack={goBack}>
             {(menu) => <>{message}<button type="button" className="primary-button" disabled={busy || menu.length === 0} onClick={() => saveMenu(menu)}>{busy ? "Bitte warten…" : "Alles übernehmen"}</button></>}
           </ImportReview>
         </div>
@@ -162,7 +181,7 @@ export default function SetupFlow({ signedIn, landing = false }: Props) {
       <div className="screen">
         <StepHeader step={2} onBack={goBack} />
         {reading.status === "failed"
-          ? <ImportFailed error={reading.error} onRetry={() => void start(barId, file!)} onFile={(next) => { setFile(next); void start(barId, next); }}><Link href={`/dashboard/bars/${barId}`} className="link-button">Von Hand eintragen</Link></ImportFailed>
+          ? <ImportFailed error={reading.error} onRetry={() => read(barId, files)} onFiles={choose}><Link href={`/dashboard/bars/${barId}`} className="link-button">Von Hand eintragen</Link></ImportFailed>
           : <ImportProgress />}
       </div>
     );
@@ -206,9 +225,9 @@ export default function SetupFlow({ signedIn, landing = false }: Props) {
       </main>
       <div className="screen-actions">
         {message}
-        <FileButton label={busy ? "Bitte warten…" : "Foto oder PDF wählen"} disabled={busy} onFile={choose} />
+        <FileButton label={busy ? "Bitte warten…" : "Fotos oder PDF wählen"} disabled={busy} onFiles={choose} />
         <p className="muted text-center">{IMPORT_NOTE}</p>
-        <button type="button" className="link-button no-underline" disabled={busy} onClick={() => choose(null)}>Ohne Karte starten</button>
+        <button type="button" className="link-button no-underline" disabled={busy} onClick={() => choose([])}>Ohne Karte starten</button>
         {landing && <LegalLinks />}
       </div>
     </div>
@@ -216,7 +235,7 @@ export default function SetupFlow({ signedIn, landing = false }: Props) {
 }
 
 type AccountStepProps = {
-  file: File | null;
+  files: File[];
   busy: boolean;
   error: string;
   /** `true` if the login worked but the bar could not be created. The button then says "try again". */
@@ -226,7 +245,7 @@ type AccountStepProps = {
 };
 
 /** Creates an account or logs in. */
-function AccountStep({ file, busy, error, authenticated, onBack, onSubmit }: AccountStepProps) {
+function AccountStep({ files, busy, error, authenticated, onBack, onSubmit }: AccountStepProps) {
   const [mode, setMode] = useState<"signup" | "login">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -236,7 +255,7 @@ function AccountStep({ file, busy, error, authenticated, onBack, onSubmit }: Acc
       <StepHeader step={1} onBack={onBack} />
       <main className="screen-body">
         <h1 className="screen-title">{login ? "Anmelden" : "Konto erstellen"}</h1>
-        {file && <p className="file-chip"><Icon name="check" /><span className="min-w-0"><strong className="block truncate">{file.name}</strong><span className="muted">Wird gelesen, sobald du {login ? "angemeldet bist" : "ein Konto hast"}</span></span></p>}
+        {files.length > 0 && <p className="file-chip"><Icon name="check" /><span className="min-w-0"><strong className="block truncate">{files.length === 1 ? files[0].name : `${files.length} Dateien`}</strong><span className="muted">{files.length === 1 ? "Wird" : "Werden"} gelesen, sobald du {login ? "angemeldet bist" : "ein Konto hast"}</span></span></p>}
         <label className="field-label">E-Mail<input type="email" name="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} className="field-input" /></label>
         <label className="field-label">Passwort<input type="password" name="password" minLength={login ? undefined : 8} autoComplete={login ? "current-password" : "new-password"} required placeholder={login ? undefined : "Mindestens 8 Zeichen"} value={password} onChange={(event) => setPassword(event.target.value)} className="field-input" /></label>
       </main>

@@ -4,7 +4,7 @@ Multi-Tenant-Preisrechner für Vereinsfeste und kleine Bars. Besitzer verwalten 
 
 ## Ablauf
 
-1. Auf der Startseite die Getränkekarte fotografieren oder als PDF wählen. Die Datei bleibt im Browser, bis das Konto besteht.
+1. Auf der Startseite die Getränkekarte fotografieren oder als PDF wählen. Eine Karte kann aus mehreren Fotos oder einem mehrseitigen PDF bestehen. Die Dateien bleiben im Browser, bis das Konto besteht.
 2. Konto erstellen oder anmelden, danach die Bar benennen. Die Karte wird währenddessen gelesen.
 3. Unsichere Preise einzeln bestätigen, Farben wählen und veröffentlichen.
 4. Link oder QR-Code mit dem Team teilen.

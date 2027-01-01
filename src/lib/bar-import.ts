@@ -2,10 +2,16 @@ import { createId } from "./menu";
 import { isSingleEmoji } from "./types";
 
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
+/** Files that one import may consist of, for example one photo per page. */
+export const MAX_IMPORT_FILES = 10;
+/** Pages of all files together. A photo counts as one page. */
 export const MAX_IMPORT_PAGES = 20;
 export const IMPORT_MIME_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"] as const;
 
 export type ImportMimeType = (typeof IMPORT_MIME_TYPES)[number];
+
+/** A file of a menu, at an address that Mistral can read. */
+export type ImportFile = { url: string; mimeType: ImportMimeType };
 
 export type ImportVariant = {
   id: string;

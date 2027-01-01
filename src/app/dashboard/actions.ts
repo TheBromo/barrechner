@@ -12,14 +12,14 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { logError } from "@/lib/log";
 import { reportBars } from "@/lib/report";
 import { validateSlug } from "@/lib/slug";
-import { claimImport, deleteFiles, prepareImport, storeBarImage } from "@/lib/storage";
+import { claimImports, deleteFiles, prepareImport, storeBarImage } from "@/lib/storage";
 import { sanitizeBarConfig } from "@/lib/types";
-import { MAX_IMPORT_BYTES, isImportMimeType } from "@/lib/bar-import";
+import { MAX_IMPORT_BYTES, MAX_IMPORT_FILES, isImportMimeType, type ImportMimeType } from "@/lib/bar-import";
 
 export type SaveResult = { ok: true } | { ok: false; error: string };
 export type UploadResult = { url: string } | { error: string };
 export type PrepareImportResult =
-  | { ok: true; importId: string; uploadUrl: string }
+  | { ok: true; uploads: Array<{ importId: string; uploadUrl: string }> }
   | { ok: false; error: string };
 
 const errorMessage = (error: unknown) => userMessage(error);
@@ -36,18 +36,28 @@ const listBarLater = (barId: string) => after(async () => {
 const ASSET_FORMATS = new Set(["png", "jpeg", "webp"]);
 const MAX_ASSET_PIXELS = 24_000_000;
 
+/**
+ * Prepares the upload of a menu.
+ *
+ * @param files - The files of the menu in page order.
+ * @returns One upload for each file, in the same order.
+ */
 export async function prepareBarImportAction(
   barId: string,
-  metadata: { size: number; type: string },
+  files: Array<{ size: number; type: string }>,
 ): Promise<PrepareImportResult> {
   try {
     const user = await requireUser();
     await enforceRateLimit("bar-import-prepare", 20, 60 * 60);
-    if (!isImportMimeType(metadata.type)) throw new Error("Erlaubt sind PDF, PNG, JPEG und WebP.");
-    if (!Number.isInteger(metadata.size) || metadata.size <= 0) throw new Error("Die Datei ist leer oder ungültig.");
-    if (metadata.size > MAX_IMPORT_BYTES) throw new Error("Die Datei ist grösser als 10 MB.");
+    if (!Array.isArray(files) || !files.length) throw new Error("Es wurde keine Datei gewählt.");
+    if (files.length > MAX_IMPORT_FILES) throw new Error(`Höchstens ${MAX_IMPORT_FILES} Dateien sind möglich.`);
+    for (const { type, size } of files) {
+      if (!isImportMimeType(type)) throw new Error("Erlaubt sind PDF, PNG, JPEG und WebP.");
+      if (!Number.isInteger(size) || size <= 0) throw new Error("Die Datei ist leer oder ungültig.");
+      if (size > MAX_IMPORT_BYTES) throw new Error("Die Datei ist grösser als 10 MB.");
+    }
     await assertOwnsBar(user.id, barId);
-    return { ok: true, ...await prepareImport(barId, metadata.type, metadata.size) };
+    return { ok: true, uploads: await Promise.all(files.map(({ type, size }) => prepareImport(barId, type as ImportMimeType, size))) };
   } catch (error) {
     unstable_rethrow(error);
     logError("bar.import.prepare", error, { barId });
@@ -55,15 +65,15 @@ export async function prepareBarImportAction(
   }
 }
 
-export async function cancelBarImportAction(barId: string, importId: string): Promise<void> {
+export async function cancelBarImportAction(barId: string, importIds: string[]): Promise<void> {
   try {
     const user = await requireUser();
     await assertOwnsBar(user.id, barId);
-    const upload = await claimImport(barId, importId);
-    if (upload) await deleteFiles([upload.pathname]);
+    const uploads = await claimImports(barId, importIds);
+    await deleteFiles(uploads.map((upload) => upload.pathname));
   } catch (error) {
     unstable_rethrow(error);
-    logError("bar.import.cancel", error, { barId, importId });
+    logError("bar.import.cancel", error, { barId, importIds: String(importIds) });
   }
 }
 
